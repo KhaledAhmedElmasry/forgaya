@@ -8,9 +8,8 @@ use forgaya_actions::{
 };
 use forgaya_core::{EpisodePlace, TitleKey, VideoKey, episode_after, join_same_titles};
 use forgaya_store::SqliteStore;
-use time::OffsetDateTime;
 
-use super::{AppLibrary, known_library};
+use super::{AppLibrary, known_library, now};
 use crate::messages::{PlayEventMessage, PlayRequestMessage, Problem, VideoKeyMessage};
 
 /// How often to ask the player where it is. A video of a minute is still noticed to be
@@ -146,9 +145,4 @@ impl Rhythm for RealTime<'_> {
     fn now(&self) -> i64 {
         now()
     }
-}
-
-/// Seconds since 1970.
-fn now() -> i64 {
-    OffsetDateTime::now_utc().unix_timestamp()
 }

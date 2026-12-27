@@ -3,11 +3,10 @@
 use std::time::Duration;
 
 use forgaya_actions::{ProgressStore, StoreError};
-use forgaya_core::{
-    EpisodePlace, PlaybackPosition, Progress, TitleKey, TitleKind, VideoKey, Watch,
-};
+use forgaya_core::{EpisodePlace, PlaybackPosition, Progress, TitleKey, VideoKey, Watch};
 use rusqlite::{Connection, OptionalExtension, Row, TransactionBehavior, params};
 
+use crate::catalog::{kind_from, name_of_kind};
 use crate::{Failure, SqliteStore};
 
 impl ProgressStore for SqliteStore {
@@ -61,7 +60,7 @@ fn change_watches(
         )?;
 
         for VideoKey { title, episode } in videos {
-            let kind = name_of(title.kind);
+            let kind = name_of_kind(title.kind);
             let year = title.year.unwrap_or(0);
             let (season, episode) = episode.map_or((-1, -1), |place| {
                 (i32::from(place.season), i32::from(place.episode))
@@ -112,17 +111,12 @@ fn watch_from(row: &Row) -> rusqlite::Result<Watch> {
 }
 
 fn video_from(row: &Row) -> rusqlite::Result<VideoKey> {
-    let kind = if row.get_ref(5)?.as_str()? == name_of(TitleKind::Series) {
-        TitleKind::Series
-    } else {
-        TitleKind::Movie
-    };
     let year = row.get(7)?;
     let season: i32 = row.get(8)?;
 
     Ok(VideoKey {
         title: TitleKey {
-            kind,
+            kind: kind_from(&row.get::<_, String>(5)?),
             name: row.get(6)?,
             year: (year != 0).then_some(year),
         },
@@ -135,13 +129,6 @@ fn video_from(row: &Row) -> rusqlite::Result<VideoKey> {
             })
         },
     })
-}
-
-fn name_of(kind: TitleKind) -> &'static str {
-    match kind {
-        TitleKind::Movie => "movie",
-        TitleKind::Series => "series",
-    }
 }
 
 fn milliseconds(time: Duration) -> u64 {

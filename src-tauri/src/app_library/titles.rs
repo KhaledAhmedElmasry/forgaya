@@ -11,9 +11,8 @@ use forgaya_actions::{
 };
 use forgaya_core::WantedTitle;
 use forgaya_tmdb::{Tmdb, TmdbKey};
-use time::OffsetDateTime;
 
-use super::AppLibrary;
+use super::{AppLibrary, now};
 use crate::messages::{HitMessage, KeyMessage, MatchProgressMessage, Problem, TitleKindMessage};
 
 /// More would not be read, and each one brings a poster.
@@ -176,9 +175,4 @@ impl AppLibrary {
         });
         HitMessage::new(hit, poster)
     }
-}
-
-/// Seconds since 1970.
-fn now() -> i64 {
-    OffsetDateTime::now_utc().unix_timestamp()
 }

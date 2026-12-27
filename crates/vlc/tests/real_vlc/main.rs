@@ -90,6 +90,30 @@ fn it_resumes_a_film_and_reports_the_position_moving_on() {
     assert_eq!(session.status().unwrap(), PlaybackStatus::Closed);
 }
 
+// VLC takes some of these letters for the parts of an address.
+#[test]
+#[ignore = "opens the real VLC"]
+fn odd_letters_in_a_name_change_nothing() {
+    let folder = tempfile::tempdir().unwrap();
+    let film = make_film(folder.path());
+
+    for name in [
+        "-- 50% %41 #1 + it's, a; b=c!.mp4",
+        ":start-time=5.mp4",
+        "[Grp] Tide {x} ~ ^ @ $HOME `y`.mp4",
+        "e\u{301}t\u{e9} \u{1f3ac} \u{200f}مد.mp4",
+    ] {
+        let film_with_odd_name = folder.path().join(name);
+        std::fs::copy(&film, &film_with_odd_name).unwrap();
+
+        let mut session = open(&film_with_odd_name, Duration::from_secs(60));
+
+        let position = first_position(&mut *session);
+        assert!(position.elapsed().as_secs() >= 59, "{name}: {position:?}");
+        session.close().unwrap();
+    }
+}
+
 #[test]
 #[ignore = "opens the real VLC"]
 fn vlc_closes_by_itself_when_the_film_ends() {

@@ -264,14 +264,14 @@ fn forget_all_but_choices(connection: &mut Connection) -> Result<(), Failure> {
     Ok(())
 }
 
-fn name_of_kind(kind: TitleKind) -> &'static str {
+pub(crate) fn name_of_kind(kind: TitleKind) -> &'static str {
     match kind {
         TitleKind::Movie => "movie",
         TitleKind::Series => "series",
     }
 }
 
-fn kind_from(name: &str) -> TitleKind {
+pub(crate) fn kind_from(name: &str) -> TitleKind {
     if name == "series" {
         TitleKind::Series
     } else {

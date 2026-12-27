@@ -13,8 +13,9 @@ use std::path::Path;
 use std::thread;
 use std::time::{Duration, Instant};
 
-/// The other one may just be opening or closing, so it gets this long to answer.
-const PATIENCE: Duration = Duration::from_secs(5);
+/// The other one may just be opening or closing, so it gets this long to answer. The
+/// first window after the computer started can take that long.
+const PATIENCE: Duration = Duration::from_secs(15);
 const TRY_AGAIN_AFTER: Duration = Duration::from_millis(100);
 const ANSWER_WITHIN: Duration = Duration::from_secs(1);
 

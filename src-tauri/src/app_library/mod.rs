@@ -160,6 +160,11 @@ pub fn posters_folder(data: &Path) -> PathBuf {
     data.join("posters")
 }
 
+/// Seconds since 1970.
+fn now() -> i64 {
+    OffsetDateTime::now_utc().unix_timestamp()
+}
+
 fn locked(mutex: &Mutex<()>) -> MutexGuard<'_, ()> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
