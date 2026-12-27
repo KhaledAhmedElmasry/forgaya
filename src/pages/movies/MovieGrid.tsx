@@ -33,7 +33,7 @@ export function MovieCard({ movie }: MovieCardProps) {
       <Link
         to={linkToTitle(key)}
         aria-label={year === null ? title : `${title} ${year}`}
-        aria-describedby={helpId}
+        aria-describedby={needsHelp(movie) ? helpId : undefined}
         draggable={false}
         className="group block"
       >
@@ -55,13 +55,14 @@ type SetCardProps = {
 export function SetCard({ set }: SetCardProps) {
   const helpId = useId();
   const holds = useHolds()(set);
+  const asksForHelp = set.movies.some(needsHelp);
 
   return (
     <li>
       <Link
         to={linkToSet(set)}
         aria-label={`${set.name} ${holds}`}
-        aria-describedby={helpId}
+        aria-describedby={asksForHelp ? helpId : undefined}
         draggable={false}
         className="group block"
       >
@@ -72,7 +73,7 @@ export function SetCard({ set }: SetCardProps) {
           </span>
         </span>
         <Caption title={set.name}>{holds}</Caption>
-        {set.movies.some(needsHelp) && <HelpNote id={helpId} />}
+        {asksForHelp && <HelpNote id={helpId} />}
       </Link>
     </li>
   );
