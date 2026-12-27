@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
 import type { Series, Watch } from '@/shared/bridge/library';
@@ -11,6 +11,7 @@ import {
   series,
   UNTOUCHED,
 } from '../setup/rust';
+import { madeUpVlc } from '../setup/vlc';
 import { openApp } from './openApp';
 
 const WATCHED: Watch = { ...UNTOUCHED, watched: true, changedAt: 100 };
@@ -241,6 +242,76 @@ test('any episode can be played from its row', async () => {
   );
   const started = within(screen.getByRole('group', { name: 'Northern Line' }));
   expect(started.getByRole('button', { name: 'Continue' })).toBeVisible();
+});
+
+test('the row of an episode says that it plays, also when its minutes are unknown', async () => {
+  const vlc = madeUpVlc();
+  openPage(() => HARBOUR, { play_video: vlc.play_video });
+  const user = userEvent.setup();
+  await screen.findByRole('region', { name: 'Season 2' });
+  const last = within(screen.getByRole('group', { name: 'Episode 3' }));
+
+  await user.click(last.getByRole('button', { name: 'Play' }));
+  await act(async () => vlc.last().says({ kind: 'noLength' }));
+
+  // Without the mouse on its row, a button is hidden. This one has news.
+  const button = last.getByRole('button', { name: 'Playing in VLC' });
+  expect(button.closest('.opacity-0')).toBeNull();
+});
+
+test('marking the last episode of a season by hand stays in that season', async () => {
+  let watch = UNTOUCHED;
+  const tide = () => {
+    const seasons = [
+      { number: 1, zips: 0, episodes: [episode(1, { watch })] },
+      season(2, [1]),
+    ];
+    const next = { season: watch.watched ? 2 : 1, episode: 1 };
+    return series('Tide', null, seasons, { next });
+  };
+  openPage(tide, {
+    set_watched: (args) => {
+      watch = (args as { watched: boolean }).watched ? WATCHED : UNTOUCHED;
+    },
+  });
+  const user = userEvent.setup();
+  await screen.findByRole('region', { name: 'Season 1' });
+  const mark = screen.getByRole('button', { name: 'Episode 1' });
+
+  await user.click(mark);
+
+  expect(await screen.findByRole('button', { name: 'Continue S2 E1' })).toBeVisible();
+  expect(screen.getByRole('region', { name: 'Season 1' })).toBeVisible();
+  expect(mark).toHaveFocus();
+});
+
+test('when the last episode of a season is over, the page goes on with the next', async () => {
+  let watch = UNTOUCHED;
+  const vlc = madeUpVlc();
+  const tide = () => {
+    const seasons = [
+      { number: 1, zips: 0, episodes: [episode(1, { watch })] },
+      season(2, [1]),
+    ];
+    const next = { season: watch.watched ? 2 : 1, episode: 1 };
+    return series('Tide', null, seasons, { next });
+  };
+  openPage(tide, { play_video: vlc.play_video });
+  const user = userEvent.setup();
+
+  await user.click(await screen.findByRole('button', { name: 'Play S1 E1' }));
+  watch = WATCHED;
+  await act(async () =>
+    vlc.last().says({ kind: 'closed', isFinished: true, next: null }),
+  );
+
+  expect(await screen.findByRole('region', { name: 'Season 2' })).toBeVisible();
+});
+
+test('a series that has only specials says nothing about seasons', async () => {
+  openPage(() => series('Tide', 2013, [season(0, [1, 2])]));
+
+  expect(await screen.findByText('2013, 2 episodes')).toBeVisible();
 });
 
 test('the season that was chosen is still open after a look at the match', async () => {

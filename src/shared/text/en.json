@@ -40,6 +40,8 @@
     "openSettings": "Open Settings",
     "stoppedAt": "You stopped at {{time}}.",
     "episodeStopped": "{{episode}}. You stopped at {{time}}.",
+    "playing": "Playing now.",
+    "episodePlaying": "{{episode}}. Playing now.",
     "episodeNext": "{{episode}}. Not started yet.",
     "episodes": "Episodes",
     "details": "Details",

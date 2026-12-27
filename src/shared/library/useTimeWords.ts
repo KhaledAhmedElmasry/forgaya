@@ -6,9 +6,9 @@ export function useTimeWords() {
   const { t } = useText();
 
   return {
-    /** `2 h 4 min` */
+    /** `2 h 4 min`, and never zero of them. */
     length: (all: number) => {
-      const { hours, minutes } = split(all);
+      const { hours, minutes } = split(Math.max(1, all));
       if (hours === 0) {
         return t('time.minutes', { minutes });
       }

@@ -65,11 +65,28 @@ function SeriesDetails({ series }: SeriesDetailsProps) {
       {open && (
         <div className="flex flex-col gap-5">
           <SeasonChoice seasons={seasons} open={open.number} onChoose={choose} />
-          <SeasonPart key={open.number} series={series} season={open} />
+          <SeasonPart
+            key={open.number}
+            series={series}
+            season={open}
+            // The next episode can be in another season then, but the viewer is here.
+            onMark={() => choose(open.number)}
+          />
         </div>
       )}
     </div>
   );
+}
+
+function useHolds(seasons: number, episodes: number) {
+  const { t } = useText();
+
+  if (seasons === 0) {
+    return t('count.episodes', { count: episodes });
+  }
+  return episodes === 0
+    ? t('series.holdsZips', { seasons })
+    : t('series.holds', { seasons, episodes });
 }
 
 /** `2021 to 2024, 3 seasons, 26 episodes` */
@@ -79,10 +96,7 @@ function useFacts(series: Series) {
 
   const seasons = series.seasons.filter((season) => !isSpecials(season)).length;
   const episodes = countEpisodes(episodesOf(series));
-  const holds =
-    episodes === 0
-      ? t('series.holdsZips', { seasons })
-      : t('series.holds', { seasons, episodes });
+  const holds = useHolds(seasons, episodes);
   if (year === null) {
     return holds;
   }

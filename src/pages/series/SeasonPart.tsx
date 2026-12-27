@@ -8,10 +8,12 @@ import { useSeasonName } from './useSeasonName';
 type SeasonPartProps = {
   series: Series;
   season: Season;
+  /** The viewer marked one of its episodes by hand. */
+  onMark: () => void;
 };
 
 /** The episodes of the season that is open. */
-export function SeasonPart({ series, season }: SeasonPartProps) {
+export function SeasonPart({ series, season, onMark }: SeasonPartProps) {
   const { t } = useText();
   const id = useId();
   const nameOf = useSeasonName();
@@ -35,6 +37,7 @@ export function SeasonPart({ series, season }: SeasonPartProps) {
               video={videoOf(series, season.number, episode)}
               episode={episode}
               isNext={episode === next}
+              onMark={onMark}
             />
           ))}
         </ol>

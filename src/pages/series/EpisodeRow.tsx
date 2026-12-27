@@ -4,6 +4,7 @@ import { countEpisodes, numbersOf } from '@/shared/library/episodes';
 import { Poster } from '@/shared/library/Poster';
 import { useTimeWords } from '@/shared/library/useTimeWords';
 import { PlayButton } from '@/shared/playing/PlayButton';
+import { useIsOpen } from '@/shared/playing/PlayingContext';
 import { ProgressBar } from '@/shared/playing/ProgressBar';
 import { WatchedMark } from '@/shared/playing/WatchedMark';
 import { useText } from '@/shared/text';
@@ -13,11 +14,14 @@ type EpisodeRowProps = {
   episode: Episode;
   /** Continue plays this one. */
   isNext: boolean;
+  /** The viewer marked it by hand. */
+  onMark: () => void;
 };
 
-export function EpisodeRow({ video, episode, isNext }: EpisodeRowProps) {
+export function EpisodeRow({ video, episode, isNext, onMark }: EpisodeRowProps) {
   const { t } = useText();
   const { still, watch, versions } = episode;
+  const isOpen = useIsOpen(video);
   const numbers = numbersOf(episode);
   const name =
     episode.title ?? t('episode.untitled', { count: countEpisodes([episode]), numbers });
@@ -51,7 +55,7 @@ export function EpisodeRow({ video, episode, isNext }: EpisodeRowProps) {
       <div role="group" aria-label={name} className="flex shrink-0 items-center gap-5">
         <span
           className={
-            isNext
+            isNext || isOpen
               ? ''
               : 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100'
           }
@@ -60,7 +64,7 @@ export function EpisodeRow({ video, episode, isNext }: EpisodeRowProps) {
             {watch.position ? t('play.continue') : t('play.play')}
           </PlayButton>
         </span>
-        <WatchedMark video={video} watch={watch} name={name} />
+        <WatchedMark video={video} watch={watch} name={name} onPress={onMark} />
       </div>
     </li>
   );

@@ -22,7 +22,7 @@ export function HomePage() {
     <div className="flex min-h-full flex-col gap-6">
       {last ? <StartedBanner started={last} /> : <LibraryBanner />}
       <TitlesNotice />
-      <ContinueWatching started={started} />
+      {library !== undefined && <ContinueWatching started={started} />}
       {library && <NewestFiles library={library} />}
     </div>
   );

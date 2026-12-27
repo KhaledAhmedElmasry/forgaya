@@ -9,10 +9,16 @@ type WatchedMarkProps = {
   watch: Watch;
   /** The name of the video, for a screen reader. */
   name: string;
+  onPress?: () => void;
 };
 
 /** A circle with a tick when the video is watched. Pressing it changes that. */
-export function WatchedMark({ video, watch: { watched }, name }: WatchedMarkProps) {
+export function WatchedMark({
+  video,
+  watch: { watched },
+  name,
+  onPress,
+}: WatchedMarkProps) {
   const { t } = useText();
   const { mark } = usePlayingStore();
 
@@ -22,7 +28,10 @@ export function WatchedMark({ video, watch: { watched }, name }: WatchedMarkProp
       aria-pressed={watched}
       aria-label={name}
       title={watched ? t('playing.markNotWatched') : t('playing.markWatched')}
-      onClick={() => mark([video], !watched)}
+      onClick={() => {
+        onPress?.();
+        mark([video], !watched);
+      }}
       className="flex size-[26px] shrink-0 items-center justify-center rounded-full border-2 border-line text-deep hover:border-main aria-pressed:border-main aria-pressed:bg-main"
     >
       {watched && <Icon name="tick" />}
