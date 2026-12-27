@@ -31,6 +31,9 @@ pub struct Watch {
     pub version: Option<String>,
     /// Seconds since 1970. It is 0 for what was never touched.
     pub changed_at: i64,
+    /// When the viewer said here that it is not watched, unless it was watched after that.
+    /// Without this, a video that was only started looks the same.
+    pub unmarked_at: Option<i64>,
 }
 
 /// Everything that is known about what the viewer watched.
@@ -51,6 +54,7 @@ impl Watch {
             position: (is_started && !is_finished).then_some(position),
             version: Some(version.to_owned()),
             changed_at: now,
+            unmarked_at: self.unmarked_at.filter(|_| !is_finished),
         }
     }
 
@@ -66,20 +70,27 @@ impl Watch {
             watched,
             position: self.position.filter(|_| !watched),
             changed_at: now,
+            unmarked_at: (!watched).then_some(now),
             ..self
         }
     }
 
     /// What is known when both are about the same video, under two names.
-    fn and(self, other: Self) -> Self {
+    #[must_use]
+    pub fn and(self, other: Self) -> Self {
         let watched = self.watched || other.watched;
+        let unmarked_at = self.unmarked_at.max(other.unmarked_at);
         let newest = if self.changed_at >= other.changed_at {
             self
         } else {
             other
         };
 
-        Self { watched, ..newest }
+        Self {
+            watched,
+            unmarked_at,
+            ..newest
+        }
     }
 
     fn is_unfinished(&self) -> bool {

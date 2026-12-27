@@ -1,0 +1,194 @@
+//! A computer with Forgaya and an account, without anything between them.
+
+use std::collections::BTreeMap;
+use std::time::Duration;
+
+use forgaya_core::{
+    AccountPlace, AccountTitle, AccountVideo, EpisodePlace, JoinedTitle, Moment, PlaceToSend,
+    PlaybackPosition, RememberedTitle, TitleHere, VideoHere, VideoToSend, Watch, join_title,
+};
+
+pub const COPY: &str = "Tide/Tide S01E01.mkv";
+
+pub type Video = Option<EpisodePlace>;
+
+pub fn episode(episode: u16) -> Video {
+    Some(EpisodePlace { season: 1, episode })
+}
+
+/// A place in a video of 100 seconds.
+pub fn second(second: u64) -> PlaybackPosition {
+    PlaybackPosition::new(Duration::from_secs(second), Duration::from_secs(100)).unwrap()
+}
+
+/// One title on one computer.
+#[derive(Clone, Default)]
+pub struct Computer {
+    pub here: TitleHere,
+    pub remembered: Option<RememberedTitle>,
+    pub starts_at: i64,
+}
+
+impl Computer {
+    pub fn newest(&self) -> i64 {
+        let times = self.here.values().map(|video| video.watch.changed_at);
+        times.max().unwrap_or(0)
+    }
+
+    /// Changes a video as the viewer does. It is always newer than all before.
+    pub fn change(&mut self, video: Video, now: i64, change: impl FnOnce(Watch, i64) -> Watch) {
+        let now = now.max(self.newest() + 1);
+        let here = self.here.entry(video).or_insert_with(|| VideoHere {
+            watch: Watch::default(),
+            last: video.map_or(0, |place| place.episode),
+        });
+        here.watch = change(here.watch.clone(), now);
+    }
+
+    pub fn mark(&mut self, video: Video, watched: bool, now: i64) {
+        self.change(video, now, |watch, now| watch.marked(watched, now));
+    }
+
+    pub fn play(&mut self, video: Video, to: u64, now: i64) {
+        self.change(video, now, |watch, now| {
+            watch.reached(second(to), COPY, now)
+        });
+    }
+
+    /// Its file holds the episodes from this one to `last`.
+    pub fn holds_until(&mut self, first: u16, last: u16) {
+        self.change(episode(first), 0, |watch, _| watch);
+        self.here.get_mut(&episode(first)).unwrap().last = last;
+    }
+
+    /// Watched or not, the second and the time.
+    pub fn known(&self, video: Video) -> (bool, Option<u64>, i64) {
+        let watch = self.here.get(&video).map(|here| here.watch.clone());
+        let watch = watch.unwrap_or_default();
+        let second = watch.position.map(|position| position.elapsed().as_secs());
+        (watch.watched, second, watch.changed_at)
+    }
+
+    pub fn join(&mut self, account: &Account, now: i64, is_answer: bool) -> JoinedTitle {
+        let newest = self.newest();
+        let moment = Moment {
+            now: now.max(newest),
+            newest,
+            starts_at: self.starts_at,
+            is_answer,
+        };
+        let joined = join_title(
+            &self.here,
+            self.remembered.as_ref(),
+            account.0.as_ref(),
+            moment,
+        );
+        for (video, watch) in &joined.here {
+            let last = video.map_or(0, |place| place.episode);
+            self.here
+                .entry(*video)
+                .or_insert(VideoHere {
+                    watch: Watch::default(),
+                    last,
+                })
+                .watch = watch.clone();
+        }
+        if let Some(remembered) = &joined.remember {
+            self.remembered = Some(remembered.clone());
+        }
+        joined
+    }
+
+    /// Syncs once, and gives what was sent.
+    pub fn sync(&mut self, account: &mut Account, now: i64) -> Vec<VideoToSend> {
+        let mut sent = self.join(account, now, false).send;
+        let all = sent.clone();
+        for _ in 0..3 {
+            if sent.is_empty() {
+                break;
+            }
+            account.receive(&sent, now);
+            sent = self.join(account, now, true).send;
+        }
+        all
+    }
+
+    /// Syncs, but the connection is lost before the account answers.
+    pub fn sync_without_an_answer(&mut self, account: &mut Account, now: i64) {
+        let sent = self.join(account, now, false).send;
+        account.receive(&sent, now);
+    }
+}
+
+/// The title in the account, with the rules of `docs/trackit.md`.
+#[derive(Clone, Default, Debug)]
+pub struct Account(pub Option<AccountTitle>);
+
+impl Account {
+    pub fn receive(&mut self, videos: &[VideoToSend], now: i64) {
+        let is_wanted = videos
+            .iter()
+            .any(|video| video.watched == Some(true) || matches!(video.place, PlaceToSend::At(_)));
+        if videos.is_empty() || (self.0.is_none() && !is_wanted) {
+            return;
+        }
+        let before = self.0.clone();
+        let title = self.0.get_or_insert_default();
+        for video in videos {
+            let known = title.videos.entry(video.episode).or_default();
+            known.watched = video.watched.unwrap_or(known.watched);
+            if known.place.is_some_and(|place| place.at > video.at) {
+                continue;
+            }
+            match video.place {
+                PlaceToSend::Unchanged => {}
+                PlaceToSend::Nowhere => known.place = None,
+                PlaceToSend::At(position) => {
+                    known.place = Some(AccountPlace {
+                        position,
+                        at: video.at,
+                    });
+                }
+            }
+        }
+        title
+            .videos
+            .retain(|_, video| *video != AccountVideo::default());
+        if before.as_ref() != Some(&*title) {
+            title.changed_at = now;
+        }
+    }
+
+    pub fn watched(videos: &[Video], changed_at: i64) -> Self {
+        let mut account = Self::default();
+        for video in videos {
+            account.mark(*video, true, changed_at);
+        }
+        account
+    }
+
+    /// Marks it on the website. A place stays, because the website may leave it.
+    pub fn mark(&mut self, video: Video, watched: bool, now: i64) {
+        let title = self.0.get_or_insert_default();
+        title.videos.entry(video).or_default().watched = watched;
+        title
+            .videos
+            .retain(|_, video| *video != AccountVideo::default());
+        title.changed_at = now;
+    }
+
+    pub fn known(&self, video: Video) -> (bool, Option<u64>) {
+        let title = self.0.as_ref().expect("the account has the title");
+        let known = title.videos.get(&video).copied().unwrap_or_default();
+        let second = known.place.map(|place| place.position.elapsed().as_secs());
+        (known.watched, second)
+    }
+
+    pub fn has(&self) -> bool {
+        self.0.is_some()
+    }
+
+    pub fn all(&self) -> BTreeMap<Video, AccountVideo> {
+        self.0.clone().unwrap_or_default().videos
+    }
+}

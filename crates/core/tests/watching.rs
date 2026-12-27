@@ -25,6 +25,7 @@ fn stopping_in_the_middle_remembers_the_minute_the_copy_and_the_time() {
             position: Some(minute(40)),
             version: Some(COPY.to_owned()),
             changed_at: 1000,
+            unmarked_at: None,
         }
     );
 }
@@ -48,6 +49,18 @@ fn a_video_stays_watched_while_it_is_watched_again() {
 
     assert!(watch.watched);
     assert_eq!(watch.position, Some(minute(10)));
+}
+
+#[test]
+fn it_is_known_when_the_viewer_took_a_mark_away() {
+    let unmarked = Watch::default().marked(true, 1000).marked(false, 2000);
+    assert_eq!(unmarked.unmarked_at, Some(2000));
+
+    // Starting it says nothing about the mark, and finishing it does.
+    let started = unmarked.reached(minute(10), COPY, 3000);
+    assert_eq!(started.unmarked_at, Some(2000));
+    assert_eq!(started.clone().marked(true, 4000).unmarked_at, None);
+    assert_eq!(started.reached(minute(95), COPY, 4000).unmarked_at, None);
 }
 
 #[test]
@@ -83,6 +96,7 @@ fn unmarking_keeps_the_minute_of_a_video_that_is_being_watched_again() {
         Watch {
             watched: false,
             changed_at: 3000,
+            unmarked_at: Some(3000),
             ..again
         }
     );
