@@ -1,5 +1,6 @@
 //! Matching a library with a catalog, a store and posters kept in memory.
 
+mod details;
 mod fakes;
 
 use std::sync::Mutex;
@@ -26,6 +27,7 @@ struct App {
 
 impl App {
     fn matching<'a>(&'a mut self, catalog: &'a FakeCatalog, now: i64) -> Matching<'a> {
+        self.posters.now = now;
         Matching {
             catalog,
             posters: &self.posters,
@@ -56,6 +58,7 @@ fn movie(title: &str, year: Option<u16>) -> WantedTitle {
         key: TitleKey::new(TitleKind::Movie, title, year),
         title: title.to_owned(),
         last_season: None,
+        episodes: Vec::new(),
     }
 }
 
@@ -130,6 +133,7 @@ fn a_series_is_told_apart_by_its_seasons() {
         key: TitleKey::new(TitleKind::Series, "Harbor Patrol", None),
         title: "Harbor Patrol".to_owned(),
         last_season: Some(6),
+        episodes: Vec::new(),
     };
     let mut app = App::default();
 
@@ -150,6 +154,7 @@ fn a_series_with_too_few_seasons_is_not_sure_even_when_a_search_finds_no_other()
         key: TitleKey::new(TitleKind::Series, "Harbor Patrol", None),
         title: "Harbor Patrol".to_owned(),
         last_season: Some(6),
+        episodes: Vec::new(),
     };
     let state_with = |series| {
         let catalog = FakeCatalog {
@@ -276,9 +281,10 @@ fn a_poster_that_was_not_read_again_in_time_is_asked_for_the_next_time() {
             breaks: Some((answers, CatalogError::Unreachable)),
             ..lantern().0
         };
-        app.matching(&broken, later)
-            .match_library(&titles, &|_| {}, &|| true)
-            .unwrap_err();
+        // It ends well when only a picture failed, and with a problem otherwise.
+        let _ = app
+            .matching(&broken, later)
+            .match_library(&titles, &|_| {}, &|| true);
         let read_again = broken.questions().len() - broken.failed();
         catalog.asked.lock().unwrap().clear();
 
@@ -297,12 +303,38 @@ fn a_missing_poster_is_fetched_the_next_time() {
     let mut app = App::default();
     app.run(&catalog, &titles, NOW);
     catalog.asked.lock().unwrap().clear();
-    app.posters.0.lock().unwrap().remove("/2.jpg");
-    app.posters.0.lock().unwrap().remove("/3.jpg");
+    app.posters.lose("/2.jpg");
+    app.posters.lose("/3.jpg");
 
     app.run(&catalog, &titles, NOW + DAY);
 
     assert_eq!(catalog.questions(), ["poster /2.jpg", "poster /3.jpg"]);
+}
+
+#[test]
+fn a_poster_that_can_not_be_reached_does_not_stop_the_other_titles() {
+    let entries = vec![
+        entry(1, "Copper Tide", 1999),
+        entry(2, "Quiet Engines", 1987),
+    ];
+    let catalog = FakeCatalog {
+        broken_pictures: vec!["/1.jpg".to_owned()],
+        ..FakeCatalog::with_movies(entries.clone())
+    };
+    let titles = [
+        movie("Copper Tide", Some(1999)),
+        movie("Quiet Engines", Some(1987)),
+    ];
+    let mut app = App::default();
+
+    app.run(&catalog, &titles, NOW);
+
+    assert_eq!(app.state(&titles[0]), sure("Copper Tide"));
+    assert_eq!(app.posters.names(), ["/2.jpg"]);
+
+    let catalog = FakeCatalog::with_movies(entries);
+    app.run(&catalog, &titles, NOW);
+    assert_eq!(catalog.questions(), ["poster /1.jpg"]);
 }
 
 #[test]

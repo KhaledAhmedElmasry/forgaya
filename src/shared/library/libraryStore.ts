@@ -178,6 +178,9 @@ export function createLibraryStore() {
     scan,
     match,
 
+    /** Shows what is saved now. If that fails, every page says why. */
+    reload: () => attempt(refresh),
+
     /** Tells whether the folders were saved, once they are scanned. */
     choose: async (folders: LibraryFolders) => {
       change({ scan: { state: 'running' } });

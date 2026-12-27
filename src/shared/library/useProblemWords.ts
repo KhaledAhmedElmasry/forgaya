@@ -17,6 +17,10 @@ export function useProblemWords() {
         return t('problems.keyStoreUnusable', { details: problem.details });
       case 'tmdbStrange':
         return t('problems.tmdbStrange', { details: problem.details });
+      case 'vlcFailed':
+        return t('problems.vlcFailed', { details: problem.details });
+      case 'videoMissing':
+        return t('problems.videoMissing', { path: problem.path });
       case 'fault':
         return t('problems.fault', { details: problem.details });
       default:

@@ -16,7 +16,7 @@ pub(super) fn sort(files: &[FoundFile]) -> (Vec<Series>, Vec<Unclear>) {
     let mut unclear = Vec::new();
 
     let mut placed = Vec::new();
-    let mut sizes = Vec::new();
+    let mut about = Vec::new();
     for video in videos {
         let series = shelf.series_of(&video.path);
         match place(&video.path, &shelf.all[series].title) {
@@ -25,7 +25,7 @@ pub(super) fn sort(files: &[FoundFile]) -> (Vec<Series>, Vec<Unclear>) {
                     path: video.path.as_str(),
                     place: (series, place),
                 });
-                sizes.push(video.size);
+                about.push((video.size, video.modified));
             }
             Err(reason) => unclear.push(Unclear {
                 path: video.path.clone(),
@@ -46,7 +46,7 @@ pub(super) fn sort(files: &[FoundFile]) -> (Vec<Series>, Vec<Unclear>) {
             },
         ))
     });
-    for ((video, size), subtitles) in placed.iter().zip(sizes).zip(subtitles) {
+    for ((video, (size, modified)), subtitles) in placed.iter().zip(about).zip(subtitles) {
         let (series, place) = video.place;
         shelf.all[series]
             .seasons
@@ -58,6 +58,7 @@ pub(super) fn sort(files: &[FoundFile]) -> (Vec<Series>, Vec<Unclear>) {
             .push(VideoFile {
                 path: video.path.to_owned(),
                 size,
+                modified,
                 subtitles,
             });
     }

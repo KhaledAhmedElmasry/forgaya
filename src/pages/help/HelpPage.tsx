@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { Title } from '@/shared/bridge/library';
 import { useLibrary } from '@/shared/library/LibraryContext';
-import { linkToTitle, titlesToFix } from '@/shared/library/titles';
+import { linkToMatch, titlesToFix } from '@/shared/library/titles';
 import { useText } from '@/shared/text';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Page } from '@/shared/ui/Page';
@@ -27,7 +27,7 @@ export function HelpPage() {
         <Section title={t('count.titles', { count: titles.length })}>
           <List>
             {titles.map((title) => (
-              <TitleRow key={linkToTitle(title.key)} title={title} />
+              <TitleRow key={linkToMatch(title.key)} title={title} />
             ))}
           </List>
         </Section>
@@ -76,7 +76,7 @@ function TitleRow({ title }: { title: Title }) {
   return (
     <li>
       <Link
-        to={linkToTitle(title.key)}
+        to={linkToMatch(title.key)}
         draggable={false}
         className="block px-6 py-4 hover:bg-raised"
       >

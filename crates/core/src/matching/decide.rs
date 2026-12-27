@@ -79,6 +79,7 @@ mod tests {
             key: TitleKey::new(TitleKind::Movie, title, year),
             title: title.to_owned(),
             last_season: None,
+            episodes: Vec::new(),
         }
     }
 
@@ -87,6 +88,7 @@ mod tests {
             key: TitleKey::new(TitleKind::Series, title, None),
             title: title.to_owned(),
             last_season: Some(last_season),
+            episodes: Vec::new(),
         }
     }
 

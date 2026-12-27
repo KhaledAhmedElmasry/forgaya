@@ -29,13 +29,22 @@ export function findTitle(
   return titles.find(({ key }) => key.name === name && key.year === year);
 }
 
+/** The set that a movie is in, if it is in one. */
+export const setWith = (cards: MovieCard[], movie: Movie) =>
+  setsOf(cards).find(({ movies }) => movies.some(({ path }) => path === movie.path));
+
 export const linkToSet = ({ id }: MovieSet) => generatePath('/movies/sets/:id', { id });
 
-/** The address of the page about one title. A name of signs alone, as `$`, is empty. */
-export function linkToTitle({ kind, name, year }: TitleKey) {
-  const path = generatePath(
-    kind === 'movie' ? '/movies/title/:name?' : '/series/title/:name?',
-    { name },
-  );
+/** The address of the page about one title. */
+export const linkToTitle = (key: TitleKey) =>
+  addressOf(key, key.kind === 'movie' ? '/movies/title/:name?' : '/series/title/:name?');
+
+/** The address where the viewer puts a wrong match right. */
+export const linkToMatch = (key: TitleKey) =>
+  addressOf(key, key.kind === 'movie' ? '/movies/match/:name?' : '/series/match/:name?');
+
+/** A name of signs alone, as `$`, is empty. */
+function addressOf({ name, year }: TitleKey, page: string) {
+  const path = generatePath(page, { name });
   return year === null ? path : `${path}?year=${year}`;
 }

@@ -152,56 +152,6 @@ test('an open set stays open when TMDB says which set it is', async () => {
   expect(screen.getAllByRole('listitem')).toHaveLength(2);
 });
 
-test('a series opens to show its seasons and episodes', async () => {
-  openWith(
-    {
-      series: [
-        series('Tide', 2013, [
-          season(0, [1]),
-          season(1, [1, 2, 3]),
-          { number: 2, episodes: [{ first: 1, last: 2 }], zips: 0 },
-        ]),
-      ],
-    },
-    '#/series',
-  );
-  const user = userEvent.setup();
-
-  const tide = await screen.findByRole('button', { name: /^Tide/ });
-  expect(tide).toHaveTextContent('Tide20133 seasons, 5 episodes');
-  expect(tide).toHaveAttribute('aria-expanded', 'false');
-  expect(screen.queryByText('Season 1')).not.toBeInTheDocument();
-
-  await user.click(tide);
-
-  expect(tide).toHaveAttribute('aria-expanded', 'true');
-  const seasons = screen.getAllByRole('region').map((region) => region.textContent);
-  expect(seasons).toEqual(['Specials1', 'Season 1123', 'Season 21–2']);
-});
-
-test('a season that is only zips says to unzip it', async () => {
-  openWith(
-    {
-      series: [series('Old Riders', 2008, [season(1, [], 1), season(2, [], 3)])],
-    },
-    '#/series',
-  );
-  const user = userEvent.setup();
-
-  const riders = await screen.findByRole('button', { name: /^Old Riders/ });
-  expect(riders).toHaveTextContent('2 seasons, still zipped');
-  await user.click(riders);
-
-  const first = screen.getByRole('region', { name: 'Season 1' });
-  expect(first).toHaveTextContent(
-    'This season is in a zip file. Unzip it to watch it here.',
-  );
-  const second = screen.getByRole('region', { name: 'Season 2' });
-  expect(second).toHaveTextContent(
-    'This season is in 3 zip files. Unzip them to watch it here.',
-  );
-});
-
 test('Home says what is in the library', async () => {
   openWith({
     movies: [LANTERN],

@@ -1,7 +1,8 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use forgaya_core::{
-    Candidate, CatalogTitle, Collection, Knowledge, KnownTitle, MatchState, TitleKey, TitleKind,
+    Candidate, CatalogEpisode, CatalogTitle, Collection, Knowledge, KnownTitle, MatchState,
+    TitleKey, TitleKind,
 };
 use thiserror::Error;
 
@@ -19,6 +20,23 @@ pub struct SearchHit {
 pub struct TitleDetails {
     pub about: CatalogTitle,
     pub candidate: Candidate,
+}
+
+/// A series, with the episodes of the seasons that were asked for.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct SeriesDetails {
+    pub about: CatalogTitle,
+    pub episodes: Vec<CatalogEpisode>,
+}
+
+/// What a picture is for, which decides how large it has to be.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PictureKind {
+    Poster,
+    /// The wide picture of a movie or a series.
+    Backdrop,
+    /// The picture of an episode.
+    Still,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
@@ -52,17 +70,27 @@ pub trait TitleCatalog: Sync {
 
     fn collection(&self, id: u32) -> Result<Collection, CatalogError>;
 
-    /// The picture behind the name of a poster.
-    fn poster(&self, name: &str) -> Result<Vec<u8>, CatalogError>;
+    /// A series with all episodes of these seasons. A season that the catalog does
+    /// not have is left out.
+    fn series(&self, id: u32, seasons: &[u16]) -> Result<SeriesDetails, CatalogError>;
+
+    /// The picture behind a name.
+    fn picture(&self, kind: PictureKind, name: &str) -> Result<Vec<u8>, CatalogError>;
 }
 
 #[derive(Debug, Error)]
-#[error("a poster can not be saved: {0}")]
+#[error("a picture can not be saved: {0}")]
 pub struct PosterError(#[source] pub std::io::Error);
 
-/// Keeps posters on the disk, so they show without the internet.
+/// Keeps posters, and all other pictures, on the disk, so they show without the
+/// internet.
 pub trait PosterFolder: Sync {
-    fn has(&self, name: &str) -> bool;
+    /// When it was saved, in seconds since 1970, or `None` if it is not there.
+    fn saved_at(&self, name: &str) -> Option<i64>;
+
+    fn has(&self, name: &str) -> bool {
+        self.saved_at(name).is_some()
+    }
 
     fn save(&self, name: &str, picture: &[u8]) -> Result<(), PosterError>;
 }
@@ -88,6 +116,11 @@ pub struct SavedCatalog {
     pub matches: HashMap<TitleKey, SavedMatch>,
     pub titles: HashMap<(TitleKind, u32), Dated<CatalogTitle>>,
     pub collections: HashMap<u32, Dated<Collection>>,
+    /// The titles that an older Forgaya saved, which asked for less than this one.
+    pub incomplete: HashSet<(TitleKind, u32)>,
+    /// The episodes that the viewer has, by the number of their series. One that the
+    /// catalog does not know is here with nothing but its place.
+    pub episodes: HashMap<u32, Vec<Dated<CatalogEpisode>>>,
 }
 
 impl SavedCatalog {
@@ -108,10 +141,15 @@ impl SavedCatalog {
             .collections
             .iter()
             .map(|(id, collection)| (*id, collection.value.clone()));
+        let episodes = self.episodes.iter().map(|(series, episodes)| {
+            let episodes = episodes.iter().map(|episode| episode.value.clone());
+            (*series, episodes.collect())
+        });
 
         Knowledge {
             titles: titles.collect(),
             collections: collections.collect(),
+            episodes: episodes.collect(),
         }
     }
 }
@@ -131,6 +169,14 @@ pub trait MatchStore: Send {
     ) -> Result<(), StoreError>;
 
     fn save_collection(&mut self, collection: &Dated<Collection>) -> Result<(), StoreError>;
+
+    /// Saves what the catalog said about these episodes of a series. What is saved
+    /// about its other episodes stays.
+    fn save_episodes(
+        &mut self,
+        series: u32,
+        episodes: &Dated<Vec<CatalogEpisode>>,
+    ) -> Result<(), StoreError>;
 
     /// Forgets what the catalog said before this time, and keeps the matches.
     fn forget_catalog_before(&mut self, time: i64) -> Result<(), StoreError>;

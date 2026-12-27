@@ -9,10 +9,11 @@ mod same_title;
 pub(crate) use same_title::TitleWords;
 
 use crate::names::key;
-use crate::{Movie, Series};
+use crate::{EpisodePlace, Movie, Season, Series};
 
 pub use catalog::{
-    CatalogTitle, Collection, CollectionPart, Knowledge, KnownTitle, MatchState, is_poster_name,
+    CatalogEpisode, CatalogTitle, Collection, CollectionPart, Knowledge, KnownTitle, MatchState,
+    is_poster_name,
 };
 pub use decide::{Verdict, decide};
 
@@ -62,6 +63,8 @@ pub struct WantedTitle {
     pub title: String,
     /// The number of the last season there is, for a series.
     pub last_season: Option<u16>,
+    /// The episodes that the viewer has.
+    pub episodes: Vec<EpisodePlace>,
 }
 
 impl From<&Movie> for WantedTitle {
@@ -70,6 +73,7 @@ impl From<&Movie> for WantedTitle {
             key: movie.into(),
             title: movie.title.clone(),
             last_season: None,
+            episodes: Vec::new(),
         }
     }
 }
@@ -80,8 +84,16 @@ impl From<&Series> for WantedTitle {
             key: series.into(),
             title: series.title.clone(),
             last_season: series.seasons.iter().map(|season| season.number).max(),
+            episodes: series.seasons.iter().flat_map(places_of).collect(),
         }
     }
+}
+
+fn places_of(season: &Season) -> impl Iterator<Item = EpisodePlace> {
+    season.episodes.iter().map(|episode| EpisodePlace {
+        season: season.number,
+        episode: episode.first,
+    })
 }
 
 /// A title that the catalog gave for a search.
@@ -97,4 +109,44 @@ pub struct Candidate {
     pub votes: u32,
     /// The number of its last season, if it is a series and that was asked for.
     pub last_season: Option<u16>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Episode;
+
+    #[test]
+    fn a_series_wants_the_episodes_that_are_there() {
+        let episode = |first, last| Episode {
+            first,
+            last,
+            versions: Vec::new(),
+        };
+        let season = |number, episodes| Season {
+            number,
+            episodes,
+            zips: Vec::new(),
+        };
+        let series = Series {
+            title: "Harbor Patrol".to_owned(),
+            year: None,
+            seasons: vec![
+                season(0, vec![episode(3, 3)]),
+                season(2, vec![episode(1, 2), episode(3, 3)]),
+                // It is there only as a zip.
+                season(4, Vec::new()),
+            ],
+        };
+
+        let wanted = WantedTitle::from(&series);
+
+        let places: Vec<_> = wanted
+            .episodes
+            .iter()
+            .map(|place| (place.season, place.episode))
+            .collect();
+        assert_eq!(places, [(0, 3), (2, 1), (2, 3)]);
+        assert_eq!(wanted.last_season, Some(4));
+    }
 }

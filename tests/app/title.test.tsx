@@ -6,7 +6,7 @@ import type { FoundTitle } from '@/shared/bridge/titles';
 import { madeUpLibrary, movie, NOTHING_NEW, rustAnswers } from '../setup/rust';
 import { openApp } from './openApp';
 
-const PAGE = '#/movies/title/looseends';
+const PAGE = '#/movies/match/looseends';
 const FOUND: FoundTitle = { id: 8, title: 'Loose Ends', year: 2001, poster: null };
 
 const looseEnds = (state: MatchState) => movie('Loose Ends', null, { state });
@@ -147,4 +147,23 @@ test('a title that needs help leads back to the page for help', async () => {
   expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
     'Needs your help',
   );
+});
+
+test('once a title is put right, the way back leads to its own page', async () => {
+  let state: MatchState = 'unsure';
+  rustAnswers({
+    ...answersOf(() => looseEnds(state)),
+    search_titles: () => [FOUND],
+    pick_title: () => {
+      state = 'picked';
+    },
+  });
+  const user = userEvent.setup();
+  openApp(PAGE);
+  await user.click(await screen.findByRole('button', { name: 'Loose Ends 2001' }));
+
+  await user.click(await screen.findByRole('link', { name: 'Back to Loose Ends' }));
+
+  expect(await screen.findByRole('button', { name: 'Play' })).toBeVisible();
+  expect(screen.queryByText('Name in your files')).not.toBeInTheDocument();
 });

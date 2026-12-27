@@ -4,12 +4,13 @@
 //! documentation (<https://developer.themoviedb.org/reference>), with made-up
 //! titles in them.
 
+mod details;
 mod server;
 
 use std::net::{Ipv4Addr, TcpListener};
 use std::time::{Duration, Instant};
 
-use forgaya_actions::{CatalogError, TitleCatalog};
+use forgaya_actions::{CatalogError, PictureKind, TitleCatalog};
 use forgaya_core::{CatalogTitle, TitleKind};
 use forgaya_tmdb::{Addresses, Tmdb, TmdbKey};
 
@@ -136,6 +137,7 @@ fn the_details_of_a_movie_bring_its_set_and_its_other_names() {
             year: Some(1999),
             poster: Some("/p.jpg".to_owned()),
             collection: Some(70),
+            ..CatalogTitle::default()
         }
     );
     assert_eq!(details.candidate.other_titles, ["The Copper Sea"]);
@@ -278,7 +280,9 @@ fn a_poster_comes_without_the_key() {
     };
     let server = Server::with(vec![picture]);
 
-    let answer = tmdb(&server).poster("/pB8_-1.jpg").unwrap();
+    let answer = tmdb(&server)
+        .picture(PictureKind::Poster, "/pB8_-1.jpg")
+        .unwrap();
 
     assert_eq!(answer, [0xff, 0xd8, 0x00, 0x01]);
     assert_eq!(server.asked(), ["GET /t/p/w342/pB8_-1.jpg"]);
@@ -297,7 +301,10 @@ fn a_strange_poster_name_is_not_asked_for() {
         "/a.jpg?x",
     ] {
         assert!(
-            matches!(tmdb(&server).poster(name), Err(CatalogError::Strange(_))),
+            matches!(
+                tmdb(&server).picture(PictureKind::Still, name),
+                Err(CatalogError::Strange(_))
+            ),
             "{name}"
         );
     }
@@ -391,7 +398,9 @@ fn an_answer_that_is_much_too_large_is_only_strange() {
     let server = Server::with(vec![huge]);
 
     for problem in [
-        tmdb(&server).poster("/a.jpg").map(drop),
+        tmdb(&server)
+            .picture(PictureKind::Poster, "/a.jpg")
+            .map(drop),
         tmdb(&server).collection(1).map(drop),
     ] {
         assert!(

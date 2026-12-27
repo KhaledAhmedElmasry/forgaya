@@ -1,24 +1,65 @@
-import { useLibrary } from '@/shared/library/LibraryContext';
-import { moviesOf } from '@/shared/library/titles';
+import { useMemo } from 'react';
+import type { Library } from '@/shared/bridge/library';
+import { MovieCard, SeriesCard, SetCard } from '@/shared/library/cards/cards';
+import { useLibrary, useSavedLibrary } from '@/shared/library/LibraryContext';
+import { linkToTitle, moviesOf } from '@/shared/library/titles';
+import { continueList } from '@/shared/playing/continueList';
 import { useText } from '@/shared/text';
 import { ButtonLink } from '@/shared/ui/Button';
-import { Section } from '@/shared/ui/Section';
 import { Banner } from './Banner';
+import { ContinueWatching } from './ContinueWatching';
+import { newestMovies, newestSeries } from './newestFirst';
+import { Shelf } from './Shelf';
+import { StartedBanner } from './StartedBanner';
 import { TitlesNotice } from './TitlesNotice';
 
 export function HomePage() {
-  const { t } = useText();
+  const library = useSavedLibrary();
+  const started = useMemo(() => (library ? continueList(library) : []), [library]);
+  const [last] = started;
 
   return (
-    <div className="flex min-h-full flex-col gap-8">
-      <LibraryBanner />
+    <div className="flex min-h-full flex-col gap-6">
+      {last ? <StartedBanner started={last} /> : <LibraryBanner />}
       <TitlesNotice />
-      <Section title={t('home.continueTitle')}>
-        <p className="rounded-item bg-surface px-6 py-5 text-info">
-          {t('home.continueEmpty')}
-        </p>
-      </Section>
+      <ContinueWatching started={started} />
+      {library && <NewestFiles library={library} />}
     </div>
+  );
+}
+
+function NewestFiles({ library }: { library: Library }) {
+  const { t } = useText();
+  const movies = useMemo(() => newestMovies(library.movies), [library.movies]);
+  const series = useMemo(() => newestSeries(library.series), [library.series]);
+
+  return (
+    <>
+      {movies.length > 0 && (
+        <Shelf
+          title={t('movies.title')}
+          to="/movies"
+          toLabel={t('movies.all')}
+          items={movies}
+          keyOf={(card) => ('set' in card ? card.set.id : card.movie.path)}
+        >
+          {(card) =>
+            'set' in card ? <SetCard set={card.set} /> : <MovieCard movie={card.movie} />
+          }
+        </Shelf>
+      )}
+      {series.length > 0 && (
+        <Shelf
+          title={t('series.title')}
+          to="/series"
+          toLabel={t('series.all')}
+          items={series}
+          keyOf={({ key }) => linkToTitle(key)}
+        >
+          {(one) => <SeriesCard series={one} />}
+        </Shelf>
+      )}
+    </>
   );
 }
 

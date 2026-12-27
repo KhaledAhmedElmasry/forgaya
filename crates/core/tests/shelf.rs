@@ -1,7 +1,5 @@
 //! Movies, sets and the parts that are missing from them, with made-up titles.
 
-use std::collections::HashMap;
-
 use forgaya_core::{
     CatalogTitle, Collection, CollectionPart, Knowledge, KnownMovie, KnownTitle, MatchState, Movie,
     MovieCard, TitleKey, arrange_movies,
@@ -23,7 +21,7 @@ impl Shelf {
         Self {
             knowledge: Knowledge {
                 collections: collections.into_iter().map(|c| (c.id, c)).collect(),
-                titles: HashMap::new(),
+                ..Knowledge::default()
             },
             ..Self::default()
         }
@@ -56,6 +54,7 @@ impl Shelf {
             year: movie.year,
             poster: None,
             collection,
+            ..CatalogTitle::default()
         };
         self.knowledge.titles.insert(
             movie.into(),

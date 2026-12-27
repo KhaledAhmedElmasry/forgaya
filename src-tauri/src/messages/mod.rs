@@ -1,0 +1,13 @@
+//! What Rust and the screens say to each other. The same shapes are written in
+//! TypeScript in `src/shared/bridge`.
+
+mod folders;
+mod library;
+mod playing;
+mod problem;
+mod titles;
+
+pub use folders::{CheckMessage, FoldersMessage, PickedFolderMessage, UnclearMessage};
+pub use library::{LibraryMessage, Shown};
+pub use problem::Problem;
+pub use titles::{HitMessage, KeyMessage, MatchProgressMessage, TitleKindMessage};

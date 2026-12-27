@@ -1,16 +1,16 @@
 use std::collections::HashSet;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
-use std::thread;
 
 use forgaya_core::{CatalogTitle, Collection, MatchState, TitleKey, TitleKind, WantedTitle};
 use thiserror::Error;
 
 use super::find_title::{Found, find_title};
+use super::pictures::Pictures;
 use super::stoppable::Stoppable;
+use super::work::{Count, work_through};
 use super::{
-    CatalogError, Dated, MatchStore, PosterError, PosterFolder, SavedCatalog, SavedMatch,
-    TitleCatalog, TitleDetails,
+    CatalogError, Dated, MatchStore, PictureKind, PosterError, PosterFolder, SavedCatalog,
+    SavedMatch, TitleCatalog, TitleDetails,
 };
 use crate::StoreError;
 
@@ -18,15 +18,13 @@ use crate::StoreError;
 /// again by then is forgotten.
 pub const KEEP_FOR: i64 = 180 * DAY;
 /// Early enough to be read again before it has to be forgotten.
-const READ_AGAIN_AFTER: i64 = 150 * DAY;
-/// A new film may be added to the catalog later.
-const LOOK_AGAIN_AFTER: i64 = 30 * DAY;
+pub(super) const READ_AGAIN_AFTER: i64 = 150 * DAY;
+/// A new film or episode may be added to the catalog later.
+pub(super) const LOOK_AGAIN_AFTER: i64 = 30 * DAY;
 const DAY: i64 = 24 * 60 * 60;
 
-/// How many titles are looked up at the same time.
-const WORKERS: usize = 6;
-
-/// How far matching has come.
+/// How far matching has come. The names count first, and then the titles that get
+/// their details, which are added to the total once the names are there.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct MatchProgress {
     pub done: usize,
@@ -45,7 +43,7 @@ pub enum MatchError {
 
 impl MatchError {
     /// Whether only this one title has a problem, so the others can go on.
-    fn is_about_one_title(&self) -> bool {
+    pub(super) fn is_about_one_title(&self) -> bool {
         matches!(
             self,
             Self::Catalog(CatalogError::Gone | CatalogError::Strange(_))
@@ -68,7 +66,8 @@ pub struct Matching<'a> {
 
 impl Matching<'_> {
     /// Finds the names, posters and sets of all titles that still need them, and
-    /// saves each one as soon as it is known.
+    /// then their descriptions, wide pictures and episodes. It saves each one as
+    /// soon as it is known.
     ///
     /// It stops when the catalog refuses the key or can not be reached, or when
     /// `go_on` says no. What was saved until then stays, and the next call goes
@@ -83,48 +82,32 @@ impl Matching<'_> {
             catalog: self.catalog,
             go_on,
         };
-        let run = Run::start(self, &catalog)?;
+        let count = Count::new(on_progress);
+        match self.bring_all(titles, &catalog, &count) {
+            Err(problem) if !problem.is_a_stop() => Err(problem),
+            _ => Ok(count.now()),
+        }
+    }
+
+    fn bring_all(
+        &self,
+        titles: &[WantedTitle],
+        catalog: &dyn TitleCatalog,
+        count: &Count,
+    ) -> Result<(), MatchError> {
+        let mut run = Run::start(self, catalog)?;
         let due: Vec<_> = titles.iter().filter(|title| run.is_due(title)).collect();
-        let progress = Mutex::new(MatchProgress {
-            done: 0,
-            total: due.len(),
-        });
-        if due.is_empty() {
-            return Ok(MatchProgress::default());
+        if !due.is_empty() {
+            work_through(&due, |title| run.settle(title), count)?;
+            // The titles that were just found need their details too.
+            run = Run::start(self, catalog)?;
         }
-        on_progress(*locked(&progress));
 
-        let next = AtomicUsize::new(0);
-        let is_over = AtomicBool::new(false);
-        let problem = Mutex::new(None);
-        thread::scope(|scope| {
-            for _ in 0..WORKERS.min(due.len()) {
-                scope.spawn(|| {
-                    while !is_over.load(Ordering::SeqCst) {
-                        let Some(title) = due.get(next.fetch_add(1, Ordering::SeqCst)) else {
-                            return;
-                        };
-                        match run.settle(title) {
-                            Err(error) if !error.is_about_one_title() => {
-                                is_over.store(true, Ordering::SeqCst);
-                                locked(&problem).get_or_insert(error);
-                                return;
-                            }
-                            _ => {
-                                let mut progress = locked(&progress);
-                                progress.done += 1;
-                                on_progress(*progress);
-                            }
-                        }
-                    }
-                });
-            }
-        });
-
-        match problem.into_inner().unwrap_or_else(PoisonError::into_inner) {
-            Some(error) if !error.is_a_stop() => Err(error),
-            _ => Ok(*locked(&progress)),
-        }
+        let bare: Vec<_> = titles
+            .iter()
+            .filter(|title| run.lacks_details(title))
+            .collect();
+        work_through(&bare, |title| run.add_details(title), count)
     }
 
     /// Saves the title that the viewer chose. The rules never change it again.
@@ -136,7 +119,7 @@ impl Matching<'_> {
         let run = Run::start(self, self.catalog)?;
         run.save_title(key.kind, &details.about)?;
         run.save_match(key, MatchState::Picked, Some(id))?;
-        match run.save_pictures_and_set(&details.about, true) {
+        match run.save_poster_and_set(&details.about) {
             Err(MatchError::Catalog(_)) => Ok(()),
             end => end,
         }
@@ -154,24 +137,25 @@ pub fn keep_name(store: &mut dyn MatchStore, key: &TitleKey, now: i64) -> Result
 }
 
 /// One run over the library, which reads nothing twice.
-struct Run<'r, 'a> {
-    parts: &'r Matching<'a>,
-    catalog: &'r dyn TitleCatalog,
+pub(super) struct Run<'r, 'a> {
+    pub(super) parts: &'r Matching<'a>,
+    pub(super) catalog: &'r dyn TitleCatalog,
     /// What was saved before the run.
-    saved: SavedCatalog,
+    pub(super) saved: SavedCatalog,
+    pub(super) pictures: Pictures<'r>,
     collections: Mutex<HashSet<u32>>,
-    posters: Mutex<HashSet<String>>,
 }
 
 impl<'r, 'a> Run<'r, 'a> {
     fn start(parts: &'r Matching<'a>, catalog: &'r dyn TitleCatalog) -> Result<Self, StoreError> {
         let saved = locked(&parts.store).catalog()?;
+        let pictures = Pictures::new(catalog, parts.posters, parts.now);
         Ok(Self {
             parts,
             catalog,
             saved,
+            pictures,
             collections: Mutex::default(),
-            posters: Mutex::default(),
         })
     }
 
@@ -183,7 +167,7 @@ impl<'r, 'a> Run<'r, 'a> {
             (MatchState::Kept, _) => false,
             (MatchState::Sure | MatchState::Picked, Some(id)) => {
                 self.fresh_title(title.key.kind, id).is_none_or(|about| {
-                    self.lacks_poster(about.poster.as_ref())
+                    self.pictures.lacks(about.poster.as_ref())
                         || about.collection.is_some_and(|id| self.lacks_collection(id))
                 })
             }
@@ -205,13 +189,9 @@ impl<'r, 'a> Run<'r, 'a> {
             .map(|saved| &saved.value)
     }
 
-    fn lacks_poster(&self, name: Option<&String>) -> bool {
-        name.is_some_and(|name| !self.parts.posters.has(name))
-    }
-
     fn lacks_collection(&self, id: u32) -> bool {
         self.fresh_collection(id).is_none_or(|collection| {
-            posters_of(collection).any(|name| !self.parts.posters.has(name))
+            posters_of(collection).any(|name| self.pictures.lacks(Some(name)))
         })
     }
 
@@ -222,7 +202,7 @@ impl<'r, 'a> Run<'r, 'a> {
             && let (MatchState::Sure | MatchState::Picked, Some(id)) = (saved.state, saved.id)
         {
             if let Some(about) = self.fresh_title(kind, id) {
-                return self.save_pictures_and_set(about, false);
+                return self.save_poster_and_set(about);
             }
             match self.catalog.title(kind, id) {
                 Ok(details) => return self.save_details(kind, &details.about),
@@ -235,7 +215,7 @@ impl<'r, 'a> Run<'r, 'a> {
         match find_title(self.catalog, title)? {
             Found::Sure(details) => {
                 let TitleDetails { about, .. } = *details;
-                // The match comes last. If a poster fails, the title is still due.
+                // The match comes last. If something fails, the title is still due.
                 self.save_details(kind, &about)?;
                 self.save_match(&title.key, MatchState::Sure, Some(about.id))
             }
@@ -255,32 +235,30 @@ impl<'r, 'a> Run<'r, 'a> {
             id,
             decided_at: self.parts.now,
         };
-        Ok(locked(&self.parts.store).save_match(key, saved)?)
+        Ok(self.store().save_match(key, saved)?)
     }
 
-    /// Saves what was just read about a title. The poster comes first: if it can
-    /// not be read again now, the title stays old, and both are asked for next time.
-    fn save_details(&self, kind: TitleKind, about: &CatalogTitle) -> Result<(), MatchError> {
-        self.save_poster_of(about, true)?;
+    /// Saves what was just read about a title. The poster comes first, so the title
+    /// never shows without it when it had one.
+    pub(super) fn save_details(
+        &self,
+        kind: TitleKind,
+        about: &CatalogTitle,
+    ) -> Result<(), MatchError> {
+        self.pictures
+            .save(PictureKind::Poster, about.poster.as_ref())?;
         self.save_title(kind, about)?;
         self.save_set_of(about)
     }
 
     fn save_title(&self, kind: TitleKind, about: &CatalogTitle) -> Result<(), MatchError> {
-        let dated = self.dated(about.clone());
-        Ok(locked(&self.parts.store).save_title(kind, &dated)?)
+        Ok(self.store().save_title(kind, &self.dated(about.clone()))?)
     }
 
-    fn save_pictures_and_set(&self, about: &CatalogTitle, again: bool) -> Result<(), MatchError> {
-        self.save_poster_of(about, again)?;
+    fn save_poster_and_set(&self, about: &CatalogTitle) -> Result<(), MatchError> {
+        self.pictures
+            .save(PictureKind::Poster, about.poster.as_ref())?;
         self.save_set_of(about)
-    }
-
-    fn save_poster_of(&self, about: &CatalogTitle, again: bool) -> Result<(), MatchError> {
-        about
-            .poster
-            .as_ref()
-            .map_or(Ok(()), |name| self.save_poster(name, again))
     }
 
     fn save_set_of(&self, about: &CatalogTitle) -> Result<(), MatchError> {
@@ -295,7 +273,7 @@ impl<'r, 'a> Run<'r, 'a> {
         }
 
         if let Some(collection) = self.fresh_collection(id) {
-            return self.save_posters_of(collection, false);
+            return self.save_posters_of(collection);
         }
         let collection = match self.catalog.collection(id) {
             Ok(collection) => self.dated(collection),
@@ -303,33 +281,22 @@ impl<'r, 'a> Run<'r, 'a> {
             Err(CatalogError::Gone | CatalogError::Strange(_)) => return Ok(()),
             Err(problem) => return Err(problem.into()),
         };
-        self.save_posters_of(&collection.value, true)?;
-        Ok(locked(&self.parts.store).save_collection(&collection)?)
+        self.save_posters_of(&collection.value)?;
+        Ok(self.store().save_collection(&collection)?)
     }
 
-    fn save_posters_of(&self, collection: &Collection, again: bool) -> Result<(), MatchError> {
+    fn save_posters_of(&self, collection: &Collection) -> Result<(), MatchError> {
         for name in posters_of(collection) {
-            self.save_poster(name, again)?;
+            self.pictures.save(PictureKind::Poster, Some(name))?;
         }
         Ok(())
     }
 
-    /// `again` is for a poster that is there, but too old to keep.
-    fn save_poster(&self, name: &str, again: bool) -> Result<(), MatchError> {
-        let is_there = !again && self.parts.posters.has(name);
-        if is_there || !locked(&self.posters).insert(name.to_owned()) {
-            return Ok(());
-        }
-
-        match self.catalog.poster(name) {
-            Ok(picture) => Ok(self.parts.posters.save(name, &picture)?),
-            // A title without its picture is still a title.
-            Err(CatalogError::Gone | CatalogError::Strange(_)) => Ok(()),
-            Err(problem) => Err(problem.into()),
-        }
+    pub(super) fn store(&self) -> MutexGuard<'_, &'a mut dyn MatchStore> {
+        locked(&self.parts.store)
     }
 
-    fn dated<T>(&self, value: T) -> Dated<T> {
+    pub(super) fn dated<T>(&self, value: T) -> Dated<T> {
         Dated {
             value,
             read_at: self.parts.now,
@@ -346,6 +313,6 @@ fn posters_of(collection: &Collection) -> impl Iterator<Item = &String> {
     )
 }
 
-fn locked<T: ?Sized>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(super) fn locked<T: ?Sized>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }

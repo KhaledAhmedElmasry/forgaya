@@ -1,6 +1,7 @@
 //! Posters as real files in a real folder.
 
 use std::collections::HashSet;
+use std::time::{Duration, SystemTime};
 use std::{fs, thread};
 
 use forgaya_actions::PosterFolder;
@@ -86,11 +87,41 @@ fn posters_that_nothing_shows_are_removed() {
     }
 
     posters
-        .keep_only(&HashSet::from(["/b.jpg".to_owned()]))
+        .keep_only(&HashSet::from(["/b.jpg".to_owned()]), 0)
         .unwrap();
 
     assert_eq!(names(disk.path()), ["b.jpg"]);
     PosterFiles::new(disk.path().join("nowhere"))
-        .keep_only(&HashSet::new())
+        .keep_only(&HashSet::new(), 0)
         .unwrap();
+}
+
+// TMDB lets nobody keep a picture for longer than 6 months.
+#[test]
+fn a_picture_knows_its_age_and_goes_when_it_is_too_old() {
+    let disk = tempfile::tempdir().unwrap();
+    let posters = PosterFiles::new(disk.path().to_owned());
+    let now = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_secs()
+        .cast_signed();
+    for name in ["/old.jpg", "/new.jpg"] {
+        posters.save(name, b"picture").unwrap();
+        assert!((now..now + 60).contains(&posters.saved_at(name).unwrap()));
+    }
+    let old = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000);
+    fs::File::options()
+        .write(true)
+        .open(disk.path().join("old.jpg"))
+        .unwrap()
+        .set_modified(old)
+        .unwrap();
+    assert_eq!(posters.saved_at("/old.jpg"), Some(1_000));
+
+    let both = HashSet::from(["/old.jpg".to_owned(), "/new.jpg".to_owned()]);
+    posters.keep_only(&both, 1_000).unwrap();
+    assert_eq!(names(disk.path()), ["new.jpg", "old.jpg"]);
+    posters.keep_only(&both, 1_001).unwrap();
+    assert_eq!(names(disk.path()), ["new.jpg"]);
 }

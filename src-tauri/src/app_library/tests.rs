@@ -7,6 +7,8 @@ use forgaya_core::{CatalogTitle, TitleKind};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
+mod details;
+
 use super::fake_tmdb::FakeTmdb;
 use super::*;
 use crate::memory_vault::MemoryVault;
@@ -56,9 +58,35 @@ fn file_only(title: &str, year: u16, path: &str) -> Value {
         "title": title,
         "year": year,
         "poster": null,
+        "backdrop": null,
+        "overview": null,
         "state": "waiting",
         "fileTitle": title,
+        "minutes": null,
+        "watch": untouched(),
+        "versions": [{ "path": path, "size": 0 }],
     })
+}
+
+/// What was never played.
+fn untouched() -> Value {
+    json!({ "watched": false, "position": null, "version": null, "changedAt": 0 })
+}
+
+/// The library without what is different on every run: the times of the files.
+fn without_times(mut library: Value) -> Value {
+    fn clear(value: &mut Value) {
+        match value {
+            Value::Object(fields) => {
+                fields.remove("addedAt");
+                fields.values_mut().for_each(clear);
+            }
+            Value::Array(values) => values.iter_mut().for_each(clear),
+            _ => {}
+        }
+    }
+    clear(&mut library);
+    library
 }
 
 fn json_of(message: &impl serde::Serialize) -> Value {
@@ -98,7 +126,7 @@ fn from_choosing_the_folders_to_the_library_on_the_screen() {
 
     app.choose(&folders(&disk)).unwrap();
     let check = json_of(&app.check().unwrap());
-    let library = json_of(&app.saved().unwrap().unwrap());
+    let library = without_times(json_of(&app.saved().unwrap().unwrap()));
 
     assert_eq!(check["added"], 5);
     assert_eq!(check["unreadable"], json!([]));
@@ -125,11 +153,26 @@ fn from_choosing_the_folders_to_the_library_on_the_screen() {
                 "title": "Tide",
                 "year": null,
                 "poster": null,
+                "backdrop": null,
+                "overview": null,
                 "state": "waiting",
                 "fileTitle": "Tide",
-                "seasons": [
-                    { "number": 1, "episodes": [{ "first": 1, "last": 2 }], "zips": 0 }
-                ],
+                "lastYear": null,
+                "next": null,
+                "seasons": [{
+                    "number": 1,
+                    "episodes": [{
+                        "first": 1,
+                        "last": 2,
+                        "title": null,
+                        "overview": null,
+                        "still": null,
+                        "minutes": null,
+                        "watch": untouched(),
+                        "versions": [{ "path": "Tide/Season 1/Tide S01E01-E02.mkv", "size": 0 }],
+                    }],
+                    "zips": 0,
+                }],
             }],
             "unclear": [{
                 "path": "Tide/Season 1/episode without a number.mkv",
@@ -414,6 +457,7 @@ fn assert_nothing_of_tmdb(disk: &TempDir, app: &AppLibrary) {
     let catalog = app.store().unwrap().catalog().unwrap();
     assert!(catalog.titles.is_empty(), "{:?}", catalog.titles);
     assert!(catalog.collections.is_empty(), "{:?}", catalog.collections);
+    assert!(catalog.episodes.is_empty(), "{:?}", catalog.episodes);
 }
 
 #[test]

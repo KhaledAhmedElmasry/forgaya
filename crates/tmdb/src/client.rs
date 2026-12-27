@@ -1,7 +1,9 @@
 use std::fmt;
 use std::time::Duration;
 
-use forgaya_actions::{CatalogError, SearchHit, TitleCatalog, TitleDetails};
+use forgaya_actions::{
+    CatalogError, PictureKind, SearchHit, SeriesDetails, TitleCatalog, TitleDetails,
+};
 use forgaya_core::{Collection, TitleKind, is_poster_name};
 use serde::de::DeserializeOwned;
 use ureq::http::{Response, StatusCode};
@@ -9,7 +11,7 @@ use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 use ureq::{Agent, Body};
 
 use crate::TmdbKey;
-use crate::answers::{CollectionAnswer, SearchAnswer, TitleAnswer};
+use crate::answers::{CollectionAnswer, SearchAnswer, SeriesAnswer, TitleAnswer};
 use crate::pace::Pace;
 
 /// TMDB allows about 40 questions in a second. This is well below that.
@@ -18,9 +20,12 @@ const TIMEOUT: Duration = Duration::from_secs(20);
 /// How long one question waits in all when TMDB is busy. If TMDB asks for more,
 /// the question is given up, and never asked too early.
 const PATIENCE: Duration = Duration::from_secs(10);
-/// Wide enough for a poster on a sharp screen, and about 30 KB.
-const POSTER_WIDTH: &str = "w342";
-const LARGEST_ANSWER: u64 = 10 * 1024 * 1024;
+/// TMDB adds no more than this to one answer.
+const SEASONS_AT_ONCE: usize = 20;
+const MEGABYTE: u64 = 1024 * 1024;
+const LARGEST_ANSWER: u64 = 10 * MEGABYTE;
+/// Seasons are long, because everyone who worked on an episode is named in them.
+const LARGEST_SERIES: u64 = 60 * MEGABYTE;
 
 /// Where TMDB is. Tests put their own small server here.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -80,11 +85,12 @@ impl Tmdb {
         &self,
         path: &str,
         words: &[(&str, &str)],
+        largest: u64,
     ) -> Result<T, CatalogError> {
         self.ask(path, words)?
             .body_mut()
             .with_config()
-            .limit(LARGEST_ANSWER)
+            .limit(largest)
             .read_json()
             .map_err(|error| problem_of(&error))
     }
@@ -114,6 +120,22 @@ impl Tmdb {
     }
 }
 
+impl Tmdb {
+    /// A series with all episodes of up to 20 seasons, in one question.
+    fn some_seasons(&self, id: u32, seasons: &[u16]) -> Result<SeriesDetails, CatalogError> {
+        let added: Vec<_> = seasons.iter().map(|n| format!("season/{n}")).collect();
+        let added = added.join(",");
+        let mut words = vec![("language", "en-US")];
+        if !added.is_empty() {
+            words.push(("append_to_response", &added));
+        }
+
+        self.read::<SeriesAnswer>(&format!("tv/{id}"), &words, LARGEST_SERIES)?
+            .into_details()
+            .ok_or_else(without_a_name)
+    }
+}
+
 impl TitleCatalog for Tmdb {
     fn search(
         &self,
@@ -133,7 +155,7 @@ impl TitleCatalog for Tmdb {
         ];
         words.extend(year.as_deref().map(|year| (name_of_year, year)));
 
-        self.read::<SearchAnswer>(path, &words)
+        self.read::<SearchAnswer>(path, &words, LARGEST_ANSWER)
             .map(SearchAnswer::into_hits)
     }
 
@@ -147,24 +169,34 @@ impl TitleCatalog for Tmdb {
             ("append_to_response", "alternative_titles"),
         ];
 
-        self.read::<TitleAnswer>(&path, &words).and_then(|answer| {
-            answer
-                .into_details()
-                .ok_or_else(|| CatalogError::Strange("a title without a name".to_owned()))
-        })
+        self.read::<TitleAnswer>(&path, &words, LARGEST_ANSWER)?
+            .into_details()
+            .ok_or_else(without_a_name)
     }
 
     fn collection(&self, id: u32) -> Result<Collection, CatalogError> {
-        self.read::<CollectionAnswer>(&format!("collection/{id}"), &[("language", "en-US")])
+        let path = format!("collection/{id}");
+        self.read::<CollectionAnswer>(&path, &[("language", "en-US")], LARGEST_ANSWER)
             .map(Collection::from)
     }
 
-    fn poster(&self, name: &str) -> Result<Vec<u8>, CatalogError> {
+    fn series(&self, id: u32, seasons: &[u16]) -> Result<SeriesDetails, CatalogError> {
+        let (first, others) = seasons.split_at(seasons.len().min(SEASONS_AT_ONCE));
+        let mut details = self.some_seasons(id, first)?;
+        for seasons in others.chunks(SEASONS_AT_ONCE) {
+            details
+                .episodes
+                .extend(self.some_seasons(id, seasons)?.episodes);
+        }
+        Ok(details)
+    }
+
+    fn picture(&self, kind: PictureKind, name: &str) -> Result<Vec<u8>, CatalogError> {
         if !is_poster_name(name) {
-            return Err(CatalogError::Strange("the name of a poster".to_owned()));
+            return Err(CatalogError::Strange("the name of a picture".to_owned()));
         }
 
-        let address = format!("{}/{POSTER_WIDTH}{name}", self.addresses.pictures);
+        let address = format!("{}/{}{name}", self.addresses.pictures, width_of(kind));
         let answer = self
             .agent
             .get(address)
@@ -182,6 +214,20 @@ impl TitleCatalog for Tmdb {
             .read_to_vec()
             .map_err(|error| problem_of(&error))
     }
+}
+
+/// Wide enough for a sharp screen: about 30 KB for a poster, 20 KB for the picture
+/// of an episode and 150 KB for a wide one. TMDB lists the widths it has for each.
+fn width_of(kind: PictureKind) -> &'static str {
+    match kind {
+        PictureKind::Poster => "w342",
+        PictureKind::Backdrop => "w1280",
+        PictureKind::Still => "w300",
+    }
+}
+
+fn without_a_name() -> CatalogError {
+    CatalogError::Strange("a title without a name".to_owned())
 }
 
 /// The key stays out of this, and `TmdbKey` hides it once more.

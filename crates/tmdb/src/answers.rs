@@ -1,9 +1,12 @@
 //! The answers of TMDB, as its documentation describes them. Anything can be
 //! missing, because people fill TMDB in by hand.
 
-use forgaya_actions::{SearchHit, TitleDetails};
-use forgaya_core::{Candidate, CatalogTitle, Collection, CollectionPart};
+use std::collections::BTreeMap;
+
+use forgaya_actions::{SearchHit, SeriesDetails, TitleDetails};
+use forgaya_core::{Candidate, CatalogEpisode, CatalogTitle, Collection, CollectionPart};
 use serde::Deserialize;
+use serde_json::Value;
 
 #[derive(Debug, Deserialize)]
 pub(crate) struct SearchAnswer {
@@ -25,6 +28,29 @@ pub(crate) struct TitleAnswer {
     belongs_to_collection: Option<SetAnswer>,
     alternative_titles: Option<OtherTitlesAnswer>,
     seasons: Option<Vec<SeasonAnswer>>,
+    overview: Option<String>,
+    backdrop_path: Option<String>,
+    runtime: Option<u32>,
+    status: Option<String>,
+    last_air_date: Option<String>,
+}
+
+/// A series with some of its seasons, each under a name such as `season/2`.
+#[derive(Debug, Deserialize)]
+pub(crate) struct SeriesAnswer {
+    #[serde(flatten)]
+    series: TitleAnswer,
+    #[serde(flatten)]
+    others: BTreeMap<String, Value>,
+}
+
+#[derive(Debug, Deserialize)]
+struct EpisodeAnswer {
+    episode_number: u16,
+    name: Option<String>,
+    overview: Option<String>,
+    still_path: Option<String>,
+    runtime: Option<u32>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -74,20 +100,21 @@ impl SearchAnswer {
 impl TitleAnswer {
     /// It is `None` without a name, because then nobody can tell what it is.
     pub(crate) fn into_details(self) -> Option<TitleDetails> {
-        let year = self.year();
-        let poster = self.poster_path.clone();
-        let collection = self.belongs_to_collection.as_ref().map(|set| set.id);
-        let candidate = self.into_candidate()?;
+        let about = CatalogTitle {
+            id: self.id,
+            title: self.title.clone().or_else(|| self.name.clone())?,
+            year: self.year(),
+            poster: self.poster_path.clone(),
+            collection: self.belongs_to_collection.as_ref().map(|set| set.id),
+            overview: self.overview.clone().and_then(filled_in),
+            backdrop: self.backdrop_path.clone(),
+            minutes: self.runtime.and_then(minutes),
+            last_year: self.last_year(),
+        };
 
         Some(TitleDetails {
-            about: CatalogTitle {
-                id: candidate.id,
-                title: candidate.title.clone(),
-                year,
-                poster,
-                collection,
-            },
-            candidate,
+            about,
+            candidate: self.into_candidate()?,
         })
     }
 
@@ -127,12 +154,69 @@ impl TitleAnswer {
 
     /// `1999-10-15` came out in 1999. TMDB writes an unknown date as nothing.
     fn year(&self) -> Option<u16> {
-        let date = self
-            .release_date
-            .as_ref()
-            .or(self.first_air_date.as_ref())?;
-        date.get(..4)?.parse().ok()
+        year_of(
+            self.release_date
+                .as_ref()
+                .or(self.first_air_date.as_ref())?,
+        )
     }
+
+    /// Every series has a last date, but most only of their newest episode.
+    fn last_year(&self) -> Option<u16> {
+        matches!(self.status.as_deref(), Some("Ended" | "Canceled"))
+            .then(|| year_of(self.last_air_date.as_ref()?))?
+    }
+}
+
+impl SeriesAnswer {
+    pub(crate) fn into_details(self) -> Option<SeriesDetails> {
+        let episodes = self
+            .others
+            .into_iter()
+            .filter_map(|(name, season)| {
+                Some((name.strip_prefix("season/")?.parse().ok()?, season))
+            })
+            .flat_map(|(number, season)| episodes_of(number, season))
+            .collect();
+
+        Some(SeriesDetails {
+            about: self.series.into_details()?.about,
+            episodes,
+        })
+    }
+}
+
+/// A season that TMDB does not have holds no episodes, and an odd episode does not
+/// hide the others.
+fn episodes_of(season: u16, mut answer: Value) -> Vec<CatalogEpisode> {
+    let Some(Value::Array(episodes)) = answer.get_mut("episodes").map(Value::take) else {
+        return Vec::new();
+    };
+    episodes
+        .into_iter()
+        .filter_map(|episode| serde_json::from_value::<EpisodeAnswer>(episode).ok())
+        .map(|episode| CatalogEpisode {
+            season,
+            number: episode.episode_number,
+            title: episode.name.and_then(filled_in),
+            overview: episode.overview.and_then(filled_in),
+            still: episode.still_path,
+            minutes: episode.runtime.and_then(minutes),
+        })
+        .collect()
+}
+
+/// TMDB writes what nobody filled in as nothing, or as a length of 0.
+fn filled_in(words: String) -> Option<String> {
+    (!words.trim().is_empty()).then_some(words)
+}
+
+fn minutes(runtime: u32) -> Option<u16> {
+    u16::try_from(runtime).ok().filter(|minutes| *minutes > 0)
+}
+
+fn year_of(date: &str) -> Option<u16> {
+    date.get(..4)?.parse().ok()
 }
 
 impl From<CollectionAnswer> for Collection {

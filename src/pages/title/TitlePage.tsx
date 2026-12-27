@@ -1,10 +1,11 @@
 import { type ReactNode, type Ref, useRef } from 'react';
-import { Navigate, useParams, useSearchParams } from 'react-router';
+import { Navigate } from 'react-router';
 import type { Movie, Series, Title, TitleKind } from '@/shared/bridge/library';
 import { HelpLink } from '@/shared/library/HelpLink';
 import { useLibrary } from '@/shared/library/LibraryContext';
 import { Poster } from '@/shared/library/Poster';
 import { findTitle, linkToTitle, needsHelp } from '@/shared/library/titles';
+import { useTitleKey } from '@/shared/library/useTitleKey';
 import { useText } from '@/shared/text';
 import { BackLink } from '@/shared/ui/BackLink';
 import { ButtonLink } from '@/shared/ui/Button';
@@ -15,11 +16,10 @@ type TitlePageProps = {
   kind: TitleKind;
 };
 
-/** What Forgaya knows about one title, and where a wrong match is put right. */
+/** Where the viewer says which title of TMDB one of theirs is. */
 export function TitlePage({ kind }: TitlePageProps) {
   const { t } = useText();
-  const { name = '' } = useParams();
-  const [search] = useSearchParams();
+  const key = useTitleKey(kind);
   const { library, hasKey } = useLibrary();
   const state = useRef<HTMLParagraphElement>(null);
 
@@ -27,15 +27,13 @@ export function TitlePage({ kind }: TitlePageProps) {
     return null;
   }
 
-  const year = search.has('year') ? Number(search.get('year')) : null;
-  const title = library && findTitle(library, { kind, name, year });
+  const title = library && findTitle(library, key);
   if (!title) {
     return <Navigate to={kind === 'movie' ? '/movies' : '/series'} replace />;
   }
 
   return (
-    <Page title={title.title}>
-      <WayBack title={title} />
+    <Page title={title.title} back={<Above title={title} />}>
       <Facts title={title} hasKey={hasKey} stateRef={state} />
       {!needsHelp(title) && <HelpAfterThis state={title.state} />}
       {hasKey ? (
@@ -54,17 +52,16 @@ export function TitlePage({ kind }: TitlePageProps) {
   );
 }
 
-/** An open question belongs to the page for help, and everything else to its shelf. */
-function WayBack({ title }: { title: Title }) {
+/** An open question belongs to the page for help, and everything else to its title. */
+function Above({ title }: { title: Title }) {
   const { t } = useText();
 
-  if (needsHelp(title)) {
-    return <BackLink to="/settings/help">{t('help.title')}</BackLink>;
-  }
-  return title.key.kind === 'movie' ? (
-    <BackLink to="/movies">{t('movies.all')}</BackLink>
+  return needsHelp(title) ? (
+    <BackLink to="/settings/help">{t('help.title')}</BackLink>
   ) : (
-    <BackLink to="/series">{t('titlePage.allSeries')}</BackLink>
+    <BackLink to={linkToTitle(title.key)}>
+      {t('titlePage.back', { title: title.title })}
+    </BackLink>
   );
 }
 
