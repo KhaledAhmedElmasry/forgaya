@@ -54,7 +54,10 @@ Everything that Forgaya has to know about the account, in one answer:
         "watchedEpisodes": [
           {
             "season": 1,
-            "ranges": [[1, 5], [7, 7]]
+            "ranges": [
+              [1, 5],
+              [7, 7]
+            ]
           }
         ],
         "positions": [
@@ -156,8 +159,8 @@ there:
 
 - **The first time** there is nothing to compare with. What is watched on one side becomes watched
   on both, and the newest minute wins.
-- **`yearRange`** is one year for a movie and for a series that goes on, or two for one that ended.
-  It and `posterPath` can be `null`.
+- **`yearRange`** is one year for a movie and for a series that goes on, two for one that ended, and
+  empty text when the year is not known. `posterPath` can be `null`.
 - **A title that was removed in TrackIt** keeps its marks here, and is not sent. When the viewer
   watches it again, it goes back with all its marks.
 - **A file with two episodes** counts as watched there for both. It becomes watched here when both
