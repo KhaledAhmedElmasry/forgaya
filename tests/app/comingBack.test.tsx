@@ -10,6 +10,7 @@ import {
   season,
   series,
   set,
+  UNTOUCHED,
 } from '../setup/rust';
 import { openApp } from './openApp';
 
@@ -100,6 +101,35 @@ test('the keyboard goes on from the new page, and back from the card it left', a
   expect(await title()).toHaveFocus();
   screen.getByRole('link', { name: 'All movies' }).focus();
   await user.keyboard('{Enter}');
+
+  expect(await card('Paper Boats 2011')).toHaveFocus();
+});
+
+test('of two links to one page, the keyboard comes back to the one it pressed', async () => {
+  const watch = { ...UNTOUCHED, position: { seconds: 60, length: 6000 }, changedAt: 9 };
+  const boats = movie('Paper Boats', 2011, { watch });
+  const kites = movie('Kites', 2014, { addedAt: 5 });
+  const user = openWith(
+    '#/',
+    madeUpLibrary({ movies: [{ movie: kites }, { movie: boats }] }),
+  );
+  // The banner leads there too, and stands before it.
+  (await card('Paper Boats 2011')).focus();
+
+  await user.keyboard('{Enter}');
+  await waitFor(async () => expect(await title()).toHaveFocus());
+  window.history.back();
+
+  await waitFor(async () => expect(await card('Paper Boats 2011')).toHaveFocus());
+});
+
+test('back in the search, the keyboard goes on from the card it left', async () => {
+  const user = openWith('#/search');
+  await user.type(await screen.findByRole('searchbox'), 'boats');
+  (await card('Paper Boats 2011')).focus();
+
+  await user.keyboard('{Enter}');
+  await user.click(await card('Back to search'));
 
   expect(await card('Paper Boats 2011')).toHaveFocus();
 });

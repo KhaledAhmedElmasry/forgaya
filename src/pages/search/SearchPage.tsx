@@ -44,8 +44,11 @@ function SearchIn({ library }: { library: Library }) {
   const names = useMemo(() => listNames(library), [library]);
   const found = useMemo(() => findTitles(names, typed), [names, typed]);
 
+  // Who comes back to what they typed goes on from the card they pressed.
   useLayoutEffect(() => {
-    box.current?.focus({ preventScroll: true });
+    if (box.current?.value === '') {
+      box.current.focus({ preventScroll: true });
+    }
   }, []);
 
   return (

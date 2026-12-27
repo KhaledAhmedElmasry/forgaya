@@ -37,3 +37,15 @@ test('two copies with the same file name show their folders', () => {
     'Boats.mkv',
   ]);
 });
+
+test('copies in folders with the same name show the first folder that differs', () => {
+  const all = ['Tide\\Season 1\\E01.mkv', 'Tide 1080p\\Season 1\\E01.mkv', 'E01.mkv'].map(
+    (path) => ({ path, size: 1 }),
+  );
+
+  expect(all.map(({ path }) => nameOfCopy(path, all))).toEqual([
+    'Tide\\Season 1\\E01.mkv',
+    'Tide 1080p\\Season 1\\E01.mkv',
+    'E01.mkv',
+  ]);
+});
