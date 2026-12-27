@@ -7,7 +7,17 @@ import {
   loadLibrary,
   type Problem,
   problemFrom,
+  type TitleKey,
 } from '@/shared/bridge/library';
+import {
+  forgetTmdbKey,
+  hasTmdbKey,
+  keepName,
+  type MatchProgress,
+  matchTitles,
+  pickTitle,
+  saveTmdbKey,
+} from '@/shared/bridge/titles';
 
 export type Scan =
   | { state: 'notYet' }
@@ -15,23 +25,61 @@ export type Scan =
   | { state: 'done'; check: LibraryCheck }
   | { state: 'failed'; problem: Problem };
 
+/** The search for names and posters. */
+export type Matching =
+  | { state: 'idle' }
+  | { state: 'running'; progress: MatchProgress }
+  | { state: 'failed'; problem: Problem };
+
 export type LibraryState = {
   /** `undefined` until Rust answers, and `null` until folders are chosen. */
   library: Library | null | undefined;
   scan: Scan;
+  /** `undefined` until Rust answers. */
+  hasKey: boolean | undefined;
+  matching: Matching;
 };
 
 export type LibraryStore = ReturnType<typeof createLibraryStore>;
 
+/** How often new names and posters show while they are still being found. */
+const SHOW_EVERY = 3000;
+
+const IDLE: Matching = { state: 'idle' };
+
+/** A key that is gone is asked for again. Every other problem is said. */
+const stoppedBy = (problem: Problem): Partial<LibraryState> =>
+  problem.kind === 'noKey'
+    ? { hasKey: false, matching: IDLE }
+    : { matching: { state: 'failed', problem } };
+
 /** The library that all the pages share. */
 export function createLibraryStore() {
-  let state: LibraryState = { library: undefined, scan: { state: 'notYet' } };
+  let state: LibraryState = {
+    library: undefined,
+    scan: { state: 'notYet' },
+    hasKey: undefined,
+    matching: IDLE,
+  };
   const listeners = new Set<() => void>();
 
   const change = (changes: Partial<LibraryState>) => {
     state = { ...state, ...changes };
     for (const listener of listeners) {
       listener();
+    }
+  };
+
+  let loads = 0;
+  let shown = 0;
+  /** Shows what is saved now. A slow answer never replaces a newer one. */
+  const refresh = async () => {
+    loads += 1;
+    const load = loads;
+    const library = await loadLibrary();
+    if (load > shown) {
+      shown = load;
+      change({ library });
     }
   };
 
@@ -49,15 +97,65 @@ export function createLibraryStore() {
     }
   };
 
-  const scan = () =>
-    attempt(async () => {
+  let runs = 0;
+  /** Finds the names and posters that are missing, if there is a key. */
+  const match = async () => {
+    runs += 1;
+    const run = runs;
+    const isLast = () => run === runs;
+    if (!state.hasKey || !state.library) {
+      return;
+    }
+
+    let shownAt = Date.now();
+    let isOver = false;
+    change({ matching: { state: 'running', progress: { done: 0, total: 0 } } });
+    const ending = await matchTitles((progress) => {
+      // The last word on the progress can come after the end itself.
+      if (isOver || !isLast()) {
+        return;
+      }
+      change({ matching: { state: 'running', progress } });
+      if (Date.now() - shownAt > SHOW_EVERY) {
+        shownAt = Date.now();
+        refresh().catch(() => {});
+      }
+    }).then(
+      () => ({ matching: IDLE }),
+      (thrown) => stoppedBy(problemFrom(thrown)),
+    );
+    isOver = true;
+
+    if (isLast()) {
+      await attempt(refresh);
+    }
+    // While that loaded, a new run or the end of the key can have come.
+    if (isLast()) {
+      change(ending);
+    }
+  };
+
+  const scan = async () => {
+    await attempt(async () => {
       change({ scan: { state: 'running' } });
       const check = await checkLibrary();
       if (check.added + check.changed + check.removed > 0) {
-        change({ library: await loadLibrary() });
+        await refresh();
       }
       change({ scan: { state: 'done', check } });
     });
+    // Nobody has to wait for the names. They show as they come.
+    match();
+  };
+
+  const askForKey = async () => {
+    try {
+      change({ hasKey: await hasTmdbKey() });
+    } catch (thrown) {
+      const problem = problemFrom(thrown);
+      change({ hasKey: false, matching: { state: 'failed', problem } });
+    }
+  };
 
   return {
     getState: () => state,
@@ -71,25 +169,56 @@ export function createLibraryStore() {
 
     /** Shows what is saved at once, then looks in the folders for changes. */
     open: async () => {
-      await attempt(async () => change({ library: await loadLibrary() }));
+      await Promise.all([attempt(refresh), askForKey()]);
       if (state.library) {
         await scan();
       }
     },
 
     scan,
+    match,
 
     /** Tells whether the folders were saved, once they are scanned. */
     choose: async (folders: LibraryFolders) => {
       change({ scan: { state: 'running' } });
       const isSaved = await attempt(async () => {
         await chooseFolders(folders);
-        change({ library: await loadLibrary() });
+        await refresh();
       });
       if (isSaved) {
         await scan();
       }
       return isSaved;
+    },
+
+    forgetKey: async () => {
+      runs += 1;
+      try {
+        await forgetTmdbKey();
+        change({ hasKey: false, matching: IDLE });
+      } catch (thrown) {
+        change({ matching: { state: 'failed', problem: problemFrom(thrown) } });
+      }
+      await attempt(refresh);
+    },
+
+    // The rest throws what went wrong, for the page that asked to say it.
+
+    saveKey: async (key: string) => {
+      await saveTmdbKey(key);
+      change({ hasKey: true, matching: IDLE });
+      match();
+    },
+
+    /** Saves which title of TMDB a title of the viewer is. */
+    pick: async (key: TitleKey, id: number) => {
+      await pickTitle(key, id);
+      await refresh();
+    },
+
+    keepName: async (key: TitleKey) => {
+      await keepName(key);
+      await refresh();
     },
   };
 }

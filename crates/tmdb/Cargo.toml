@@ -1,0 +1,22 @@
+[package]
+name = "forgaya-tmdb"
+description = "The TMDB part of Forgaya: names, posters and sets of movies and series."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+forgaya-core.workspace = true
+forgaya-actions.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+ureq = { workspace = true, features = ["native-tls-no-default", "json", "win-system-proxy"] }
+
+[dev-dependencies]
+serde_json.workspace = true

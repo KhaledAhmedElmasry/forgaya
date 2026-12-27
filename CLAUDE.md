@@ -45,8 +45,8 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
-The slower tests, with the real VLC and the real window, are in
-[docs/development.md](docs/development.md). Run them when you touch VLC or the screens.
+The slower tests, with the real VLC, the real password store and the real window, are in
+[docs/development.md](docs/development.md). Run them when you touch one of those or the screens.
 
 ## Where things go
 
@@ -55,6 +55,7 @@ The slower tests, with the real VLC and the real window, are in
 | A rule about titles, positions or file names | `crates/core`                                                    |
 | Something the app can do, or a port          | `crates/actions`                                                 |
 | A real service or player behind a port       | its own crate in `crates/`                                       |
+| A question to TMDB                           | `crates/tmdb`, by the rules in [docs/tmdb.md](docs/tmdb.md)      |
 | A command the screens can call               | `src-tauri`: `commands.rs`, `build.rs`, `capabilities/main.json` |
 | A page                                       | `src/pages/<name>`                                               |
 | Something several pages know, as the library | `src/shared/library`                                             |

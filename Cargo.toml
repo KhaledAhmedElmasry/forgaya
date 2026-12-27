@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*", "src-tauri", "tools/*"]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.100"
 authors = ["Khaled Elmasry"]
@@ -15,21 +15,28 @@ forgaya-core = { path = "crates/core" }
 forgaya-actions = { path = "crates/actions" }
 forgaya-folders = { path = "crates/folders" }
 forgaya-store = { path = "crates/store" }
+forgaya-tmdb = { path = "crates/tmdb" }
+forgaya-vault = { path = "crates/vault" }
 forgaya-vlc = { path = "crates/vlc" }
 rusqlite = { version = "0.44", features = ["bundled", "fallible_uint"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 base64 = "0.23"
 thiserror = "2"
+time = "0.3"
 ureq = { version = "3", default-features = false }
 getrandom = { version = "0.4", features = ["std"] }
+keyring-core = "1"
+open = { version = "5", features = ["shellexecute-on-windows"] }
 rayon = "1"
 regex = "1"
 rfd = { version = "0.18", default-features = false }
-tauri = "2.13"
+tauri = { version = "2.13", features = ["protocol-asset"] }
 tauri-build = "2.8"
 tauri-plugin-dialog = "2.9"
 tempfile = "3"
+unicode-normalization = "0.1"
+windows-native-keyring-store = { version = "1", default-features = false }
 windows-registry = "0.101"
 
 [workspace.lints.rust]

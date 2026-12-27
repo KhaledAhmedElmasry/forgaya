@@ -51,6 +51,16 @@ other than root, because VLC refuses root.
 cargo test -p forgaya-vlc --test real_vlc -- --ignored
 ```
 
+### With the real password store
+
+On Windows, this writes a made-up key to Credential Manager, under the name “Forgaya test”, and
+removes it again. It is a part of `cargo test --workspace` there. Other systems have no store in
+Forgaya yet, so there it does nothing.
+
+```sh
+cargo test -p forgaya-vault
+```
+
 ### With the real app window
 
 This builds the app, opens it and presses its buttons.
@@ -66,10 +76,20 @@ Windows also needs the
 [Edge driver](https://developer.microsoft.com/microsoft-edge/tools/webdriver/) that matches
 the installed Edge. Pictures of each page are saved in `tests/e2e/pictures`.
 
-The tests make their own folders and keep their data apart, in the folder that
-`FORGAYA_TEST_DATA` names. Only a debug build looks for that name. The folder window belongs
-to the system and no test can press it, so its answer is given to the page instead: try the
-real one by hand.
+The tests make their own folders and keep their data apart. Two names in the environment do
+this, and only a debug build looks for them:
+
+| Name                | What it does                                                                                                                                             |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FORGAYA_TEST_DATA` | The folder for the saved data. With it, the TMDB key is kept in memory only, so no test touches the real password store                                  |
+| `FORGAYA_TEST_TMDB` | The address of the server to ask in place of TMDB, such as `http://127.0.0.1:5000`. It counts only beside the first. Without it, TMDB can not be reached |
+
+`tests/e2e/fakeTmdb.ts` is such a server, with made-up titles in the shape of TMDB’s answers. No
+test asks the real TMDB, and none needs a key. **Never put a real key in a test.** `pnpm app` is
+not a test: it uses your real password store and the real TMDB.
+
+The folder window belongs to the system and no test can press it, so its answer is given to
+the page instead: try the real one by hand.
 
 ### How fast it is
 

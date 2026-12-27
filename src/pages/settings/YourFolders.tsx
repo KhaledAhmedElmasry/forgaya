@@ -29,7 +29,7 @@ export function YourFolders({ folders }: YourFoldersProps) {
 
 function ChosenFolders({ folders }: { folders: LibraryFolders }) {
   const { t } = useText();
-  const { scan, startScan } = useLibrary();
+  const { scan, scanAgain } = useLibrary();
   const isScanning = scan.state === 'running';
 
   return (
@@ -43,7 +43,7 @@ function ChosenFolders({ folders }: { folders: LibraryFolders }) {
         <dd className="wrap-anywhere">{folders.series}</dd>
       </dl>
       <div className="flex flex-wrap items-center gap-3">
-        <Button look="second" disabled={isScanning} onClick={startScan}>
+        <Button look="second" disabled={isScanning} onClick={scanAgain}>
           {isScanning ? t('settings.scanning') : t('settings.scanAgain')}
         </Button>
         <ButtonLink look="second" to="/folders">

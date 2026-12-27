@@ -1,0 +1,41 @@
+import { generatePath } from 'react-router';
+import type {
+  Library,
+  Movie,
+  MovieCard,
+  MovieSet,
+  Series,
+  Title,
+  TitleKey,
+} from '@/shared/bridge/library';
+
+/** The movies on the shelf, with those inside a set. */
+export const moviesOf = (cards: MovieCard[]): Movie[] =>
+  cards.flatMap((card) => ('set' in card ? card.set.movies : [card.movie]));
+
+export const setsOf = (cards: MovieCard[]): MovieSet[] =>
+  cards.flatMap((card) => ('set' in card ? [card.set] : []));
+
+export const needsHelp = ({ state }: Title) => state === 'unsure' || state === 'notFound';
+
+export const titlesToFix = ({ movies, series }: Library): Title[] =>
+  [...moviesOf(movies), ...series].filter(needsHelp);
+
+export function findTitle(
+  { movies, series }: Library,
+  { kind, name, year }: TitleKey,
+): Movie | Series | undefined {
+  const titles = kind === 'movie' ? moviesOf(movies) : series;
+  return titles.find(({ key }) => key.name === name && key.year === year);
+}
+
+export const linkToSet = ({ id }: MovieSet) => generatePath('/movies/sets/:id', { id });
+
+/** The address of the page about one title. A name of signs alone, as `$`, is empty. */
+export function linkToTitle({ kind, name, year }: TitleKey) {
+  const path = generatePath(
+    kind === 'movie' ? '/movies/title/:name?' : '/series/title/:name?',
+    { name },
+  );
+  return year === null ? path : `${path}?year=${year}`;
+}

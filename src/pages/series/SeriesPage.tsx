@@ -1,19 +1,19 @@
 import { EmptyShelf } from '@/shared/library/EmptyShelf';
-import { useLibrary } from '@/shared/library/LibraryContext';
+import { useSavedLibrary } from '@/shared/library/LibraryContext';
 import { useText } from '@/shared/text';
 import { Page } from '@/shared/ui/Page';
 import { SeriesRow } from './SeriesRow';
 
 export function SeriesPage() {
   const { t } = useText();
-  const { library } = useLibrary();
+  const library = useSavedLibrary();
 
   return (
     <Page title={t('series.title')}>
       {library?.series.length ? (
         <ul className="flex flex-col gap-3">
           {library.series.map((series) => (
-            <SeriesRow key={`${series.title} ${series.year}`} series={series} />
+            <SeriesRow key={`${series.key.name} ${series.key.year}`} series={series} />
           ))}
         </ul>
       ) : (

@@ -1,0 +1,100 @@
+//! Finds which title of a catalog, such as TMDB, a title of the viewer is.
+//!
+//! It never guesses: when two answers are possible, the viewer is asked.
+
+mod catalog;
+mod decide;
+mod same_title;
+
+pub(crate) use same_title::TitleWords;
+
+use crate::names::key;
+use crate::{Movie, Series};
+
+pub use catalog::{
+    CatalogTitle, Collection, CollectionPart, Knowledge, KnownTitle, MatchState, is_poster_name,
+};
+pub use decide::{Verdict, decide};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum TitleKind {
+    Movie,
+    Series,
+}
+
+/// Tells the titles of the viewer apart. It is made from their names, so it
+/// stays the same when a file moves to another folder.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct TitleKey {
+    pub kind: TitleKind,
+    pub name: String,
+    pub year: Option<u16>,
+}
+
+impl TitleKey {
+    #[must_use]
+    pub fn new(kind: TitleKind, title: &str, year: Option<u16>) -> Self {
+        Self {
+            kind,
+            name: key(title),
+            year,
+        }
+    }
+}
+
+impl From<&Movie> for TitleKey {
+    fn from(movie: &Movie) -> Self {
+        Self::new(TitleKind::Movie, &movie.title, movie.year)
+    }
+}
+
+impl From<&Series> for TitleKey {
+    fn from(series: &Series) -> Self {
+        Self::new(TitleKind::Series, &series.title, series.year)
+    }
+}
+
+/// What is known about a title before the catalog is asked.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WantedTitle {
+    pub key: TitleKey,
+    /// As read from the name, for people and for searching.
+    pub title: String,
+    /// The number of the last season there is, for a series.
+    pub last_season: Option<u16>,
+}
+
+impl From<&Movie> for WantedTitle {
+    fn from(movie: &Movie) -> Self {
+        Self {
+            key: movie.into(),
+            title: movie.title.clone(),
+            last_season: None,
+        }
+    }
+}
+
+impl From<&Series> for WantedTitle {
+    fn from(series: &Series) -> Self {
+        Self {
+            key: series.into(),
+            title: series.title.clone(),
+            last_season: series.seasons.iter().map(|season| season.number).max(),
+        }
+    }
+}
+
+/// A title that the catalog gave for a search.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Candidate {
+    pub id: u32,
+    pub title: String,
+    pub original_title: String,
+    /// Names it has in other countries. A search does not give them.
+    pub other_titles: Vec<String>,
+    pub year: Option<u16>,
+    /// How many people rated it, which tells a known title from an unknown one.
+    pub votes: u32,
+    /// The number of its last season, if it is a series and that was asked for.
+    pub last_season: Option<u16>,
+}

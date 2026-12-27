@@ -4,11 +4,18 @@
 //! also never touches a disk: it is given the names of files and sorts them.
 
 mod library;
+mod matching;
 mod names;
 mod playback;
+mod shelf;
 
 pub use library::{
     Episode, FileKind, FoundFile, Library, Movie, Season, Series, Unclear, UnclearReason,
     VideoFile, sort_library,
 };
+pub use matching::{
+    Candidate, CatalogTitle, Collection, CollectionPart, Knowledge, KnownTitle, MatchState,
+    TitleKey, TitleKind, Verdict, WantedTitle, decide, is_poster_name,
+};
 pub use playback::PlaybackPosition;
+pub use shelf::{KnownMovie, MovieCard, MovieSet, arrange_movies};

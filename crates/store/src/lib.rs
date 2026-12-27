@@ -1,8 +1,13 @@
 //! The saved data of Forgaya, in one SQLite file.
 
+mod catalog;
+mod posters;
 mod schema;
 
+pub use posters::{PosterFiles, SavedPosters};
+
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 
 use forgaya_actions::{FileChanges, LibraryFolders, LibraryStore, MediaKind, StoreError};
 use forgaya_core::FoundFile;
@@ -40,11 +45,16 @@ impl SqliteStore {
     }
 }
 
+/// Several parts of the app may open the data at the same moment.
+static OPENING: Mutex<()> = Mutex::new(());
+
 fn connect(path: &Path) -> Result<Connection, Failure> {
     if let Some(folder) = path.parent() {
         std::fs::create_dir_all(folder)?;
     }
 
+    // The first one makes the data or brings it up to date, and the others wait.
+    let _opening = OPENING.lock().unwrap_or_else(PoisonError::into_inner);
     let mut connection = Connection::open(path)?;
     // The screens can read while a check writes, and a crash loses no saved data.
     connection.pragma_update(None, "journal_mode", "WAL")?;

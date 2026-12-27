@@ -27,8 +27,12 @@
         "default-src": "'self'",
         "connect-src": "ipc: http://ipc.localhost",
         "font-src": "'self' data:",
-        "img-src": "'self' data:",
+        "img-src": "'self' data: asset: http://asset.localhost",
         "style-src": "'self'"
+      },
+      "assetProtocol": {
+        "enable": true,
+        "scope": []
       }
     }
   },

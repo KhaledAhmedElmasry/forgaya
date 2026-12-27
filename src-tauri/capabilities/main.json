@@ -8,6 +8,14 @@
     "allow-library",
     "allow-pick-main-folder",
     "allow-choose-folders",
-    "allow-check-library"
+    "allow-check-library",
+    "allow-has-tmdb-key",
+    "allow-save-tmdb-key",
+    "allow-forget-tmdb-key",
+    "allow-open-tmdb-key-page",
+    "allow-match-titles",
+    "allow-search-titles",
+    "allow-pick-title",
+    "allow-keep-name"
   ]
 }

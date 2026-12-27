@@ -6,11 +6,18 @@
 // Tauri hands every argument over by value.
 #![allow(clippy::needless_pass_by_value)]
 
+use tauri::ipc::Channel;
 use tauri::{State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::app_library::AppLibrary;
-use crate::messages::{CheckMessage, FoldersMessage, LibraryMessage, PickedFolderMessage, Problem};
+use crate::messages::{
+    CheckMessage, FoldersMessage, HitMessage, KeyMessage, LibraryMessage, MatchProgressMessage,
+    PickedFolderMessage, Problem, TitleKindMessage,
+};
+
+/// Where TMDB gives everyone their own key.
+const KEY_PAGE: &str = "https://www.themoviedb.org/settings/api";
 
 #[tauri::command(async)]
 pub fn library(library: State<'_, AppLibrary>) -> Result<Option<LibraryMessage>, Problem> {
@@ -45,4 +52,61 @@ pub fn choose_folders(
 #[tauri::command(async)]
 pub fn check_library(library: State<'_, AppLibrary>) -> Result<CheckMessage, Problem> {
     library.check()
+}
+
+/// Whether a key is saved. The key itself never goes to the screens.
+#[tauri::command(async)]
+pub fn has_tmdb_key(library: State<'_, AppLibrary>) -> Result<bool, Problem> {
+    library.has_key()
+}
+
+#[tauri::command(async)]
+pub fn save_tmdb_key(library: State<'_, AppLibrary>, key: String) -> Result<(), Problem> {
+    library.save_key(&key)
+}
+
+#[tauri::command(async)]
+pub fn forget_tmdb_key(library: State<'_, AppLibrary>) -> Result<(), Problem> {
+    library.forget_key()
+}
+
+/// Opens the page of TMDB with the key in the viewer's own browser. The answer is
+/// whether that worked.
+#[tauri::command(async)]
+pub fn open_tmdb_key_page() -> bool {
+    open::that_detached(KEY_PAGE).is_ok()
+}
+
+#[tauri::command(async)]
+pub fn match_titles(
+    library: State<'_, AppLibrary>,
+    progress: Channel<MatchProgressMessage>,
+) -> Result<MatchProgressMessage, Problem> {
+    library.match_titles(&|step| {
+        // It fails only when the window is gone, and then nobody is waiting.
+        let _ = progress.send(step);
+    })
+}
+
+#[tauri::command(async)]
+pub fn search_titles(
+    library: State<'_, AppLibrary>,
+    kind: TitleKindMessage,
+    text: String,
+) -> Result<Vec<HitMessage>, Problem> {
+    library.search(kind, &text)
+}
+
+#[tauri::command(async)]
+pub fn pick_title(
+    library: State<'_, AppLibrary>,
+    title: KeyMessage,
+    id: u32,
+) -> Result<(), Problem> {
+    library.pick(&title, id)
+}
+
+#[tauri::command(async)]
+pub fn keep_name(library: State<'_, AppLibrary>, title: KeyMessage) -> Result<(), Problem> {
+    library.keep_name(&title)
 }

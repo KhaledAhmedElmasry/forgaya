@@ -18,10 +18,6 @@ afterAll(async () => {
 
 const title = () => app.page.findElement(By.css('h1')).getText();
 
-const press = async (link: string) => {
-  await app.page.findElement(By.xpath(`//nav//a[contains(., "${link}")]`)).click();
-};
-
 test('the window opens on Home', async () => {
   expect(await title()).toBe('Your library is empty');
   await app.takePicture('home');
@@ -33,7 +29,7 @@ test.each([
   ['Search', 'Nothing to search yet'],
   ['Settings', 'Your folders'],
 ])('pressing %s in the sidebar opens its page', async (link, says) => {
-  await press(link);
+  await app.open(link);
 
   // The old page may still be leaving, so look until the new one is there.
   await expect.poll(title).toBe(link);
@@ -43,7 +39,7 @@ test.each([
 });
 
 test('Settings shows the version of the built app', async () => {
-  await press('Settings');
+  await app.open('Settings');
 
   const about = app.page.findElement(By.xpath('//section[h2[. = "About"]]'));
   await expect.poll(() => about.getText()).toContain(`Version ${version}`);

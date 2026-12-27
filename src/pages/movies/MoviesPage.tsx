@@ -1,21 +1,20 @@
 import { EmptyShelf } from '@/shared/library/EmptyShelf';
-import { useLibrary } from '@/shared/library/LibraryContext';
-import { toCards } from '@/shared/library/movieSets';
+import { useSavedLibrary } from '@/shared/library/LibraryContext';
 import { useText } from '@/shared/text';
 import { Page } from '@/shared/ui/Page';
 import { MovieCard, MovieGrid, SetCard } from './MovieGrid';
 
 export function MoviesPage() {
   const { t } = useText();
-  const { library } = useLibrary();
+  const library = useSavedLibrary();
 
   return (
     <Page title={t('movies.title')}>
       {library?.movies.length ? (
         <MovieGrid>
-          {toCards(library.movies).map((card) =>
+          {library.movies.map((card) =>
             'set' in card ? (
-              <SetCard key={`set ${card.set.name}`} set={card.set} />
+              <SetCard key={card.set.id} set={card.set} />
             ) : (
               <MovieCard key={card.movie.path} movie={card.movie} />
             ),

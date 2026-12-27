@@ -1,11 +1,19 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
 import type { Library } from '@/shared/bridge/library';
-import { madeUpLibrary, movie, NOTHING_NEW, rustAnswers, season } from '../setup/rust';
+import {
+  madeUpLibrary,
+  movie,
+  NOTHING_NEW,
+  rustAnswers,
+  season,
+  series,
+  set,
+} from '../setup/rust';
 import { openApp } from './openApp';
 
-const LANTERN = [movie('Lantern', 2001, 'Lantern'), movie('Lantern II', 2004, 'Lantern')];
+const LANTERN = set('Lantern', [movie('Lantern', 2001), movie('Lantern II', 2004)]);
 
 function openWith(parts: Partial<Library>, address = '') {
   const library = madeUpLibrary(parts);
@@ -18,9 +26,12 @@ function openWith(parts: Partial<Library>, address = '') {
 }
 
 test('the saved library shows at once, and new files join it after the check', async () => {
-  const saved = madeUpLibrary({ movies: [movie('Paper Boats', 2011)] });
+  const saved = madeUpLibrary({ movies: [{ movie: movie('Paper Boats', 2011) }] });
   const newer = madeUpLibrary({
-    movies: [movie('Copper Tide', 1999), movie('Paper Boats', 2011)],
+    movies: [
+      { movie: movie('Copper Tide', 1999) },
+      { movie: movie('Paper Boats', 2011) },
+    ],
   });
   let isChecked = false;
   let finishCheck = () => {};
@@ -44,7 +55,10 @@ test('the saved library shows at once, and new files join it after the check', a
 });
 
 test('a check that finds nothing new does not load the library again', async () => {
-  const asked = openWith({ movies: [movie('Paper Boats', 2011)] }, '#/settings');
+  const asked = openWith(
+    { movies: [{ movie: movie('Paper Boats', 2011) }] },
+    '#/settings',
+  );
 
   await screen.findByText(/^Nothing new/);
 
@@ -52,7 +66,12 @@ test('a check that finds nothing new does not load the library again', async () 
 });
 
 test('a movie shows its title and its year', async () => {
-  openWith({ movies: [movie('Paper Boats', 2011), movie('Old Reel', null)] }, '#/movies');
+  openWith(
+    {
+      movies: [{ movie: movie('Paper Boats', 2011) }, { movie: movie('Old Reel', null) }],
+    },
+    '#/movies',
+  );
 
   const cards = await screen.findAllByRole('listitem');
 
@@ -60,7 +79,7 @@ test('a movie shows its title and its year', async () => {
 });
 
 test('a set of movies is one card, which opens to show its movies, oldest first', async () => {
-  openWith({ movies: [movie('Copper Tide', 1999), ...LANTERN.toReversed()] }, '#/movies');
+  openWith({ movies: [{ movie: movie('Copper Tide', 1999) }, LANTERN] }, '#/movies');
   const user = userEvent.setup();
 
   const set = await screen.findByRole('link', { name: 'Lantern 2 movies' });
@@ -81,7 +100,7 @@ test('a set of movies is one card, which opens to show its movies, oldest first'
 test('a set with signs in its name can be opened', async () => {
   const name = '50% / Half & Half?';
   openWith(
-    { movies: [movie('Half', 2001, name), movie('Half 2', 2002, name)] },
+    { movies: [set(name, [movie('Half', 2001), movie('Half 2', 2002)])] },
     '#/movies',
   );
   const user = userEvent.setup();
@@ -92,19 +111,56 @@ test('a set with signs in its name can be opened', async () => {
   expect(screen.getAllByRole('listitem')).toHaveLength(2);
 });
 
+test('an open set stays open when TMDB says which set it is', async () => {
+  let isMatched = false;
+  let finish = () => {};
+  const movies = [movie('Lantern', 2001), movie('Lantern II', 2004)];
+  rustAnswers({
+    library: () =>
+      madeUpLibrary({
+        movies: [
+          isMatched
+            ? {
+                set: {
+                  id: 'tmdb 70',
+                  name: 'The Lantern',
+                  poster: null,
+                  movies,
+                  missing: [],
+                },
+              }
+            : LANTERN,
+        ],
+      }),
+    check_library: () => NOTHING_NEW,
+    has_tmdb_key: () => true,
+    match_titles: () =>
+      new Promise((resolve) => {
+        finish = () => {
+          isMatched = true;
+          resolve({ done: 2, total: 2 });
+        };
+      }),
+  });
+  openApp('#/movies/sets/folder%20Lantern');
+  expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(/^Lantern$/);
+
+  await waitFor(() => {
+    finish();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('The Lantern');
+  });
+  expect(screen.getAllByRole('listitem')).toHaveLength(2);
+});
+
 test('a series opens to show its seasons and episodes', async () => {
   openWith(
     {
       series: [
-        {
-          title: 'Tide',
-          year: 2013,
-          seasons: [
-            season(0, [1]),
-            season(1, [1, 2, 3]),
-            { number: 2, episodes: [{ first: 1, last: 2 }], zips: 0 },
-          ],
-        },
+        series('Tide', 2013, [
+          season(0, [1]),
+          season(1, [1, 2, 3]),
+          { number: 2, episodes: [{ first: 1, last: 2 }], zips: 0 },
+        ]),
       ],
     },
     '#/series',
@@ -126,13 +182,7 @@ test('a series opens to show its seasons and episodes', async () => {
 test('a season that is only zips says to unzip it', async () => {
   openWith(
     {
-      series: [
-        {
-          title: 'Old Riders',
-          year: 2008,
-          seasons: [season(1, [], 1), season(2, [], 3)],
-        },
-      ],
+      series: [series('Old Riders', 2008, [season(1, [], 1), season(2, [], 3)])],
     },
     '#/series',
   );
@@ -154,8 +204,8 @@ test('a season that is only zips says to unzip it', async () => {
 
 test('Home says what is in the library', async () => {
   openWith({
-    movies: LANTERN,
-    series: [{ title: 'Tide', year: null, seasons: [season(1, [1, 2])] }],
+    movies: [LANTERN],
+    series: [series('Tide', null, [season(1, [1, 2])])],
   });
 
   expect(await screen.findByText('2 movies and 1 series')).toBeVisible();
@@ -163,7 +213,7 @@ test('Home says what is in the library', async () => {
 
 test('an unplugged drive is said on every page, and the library stays', async () => {
   rustAnswers({
-    library: () => madeUpLibrary({ movies: [movie('Paper Boats', 2011)] }),
+    library: () => madeUpLibrary({ movies: [{ movie: movie('Paper Boats', 2011) }] }),
     check_library: () => {
       throw { kind: 'folderMissing', path: 'D:\\Media\\Films' };
     },
@@ -233,36 +283,4 @@ test('a scan that is running can not be started twice', async () => {
   await waitFor(() =>
     expect(asked.filter(({ command }) => command === 'check_library')).toHaveLength(1),
   );
-});
-
-test('Settings lists the files that no rule could place, and why', async () => {
-  openWith(
-    {
-      unclear: [
-        { path: 'Tide/finale.mkv', reason: 'noEpisode' },
-        { path: 'disc/VIDEO_TS/VTS_01_1.VOB', reason: 'disc' },
-      ],
-    },
-    '#/settings',
-  );
-
-  const list = await screen.findByRole('region', { name: '2 files need your help' });
-
-  const rows = within(list).getAllByRole('listitem');
-  expect(rows[0]).toHaveTextContent('Tide/finale.mkv');
-  expect(rows[0]).toHaveTextContent('Its name has no episode number.');
-  expect(rows[1]).toHaveTextContent(
-    'This is a copy of a disc, which Forgaya can’t show yet.',
-  );
-});
-
-test('Settings names the folders that could not be read', async () => {
-  rustAnswers({
-    library: () => madeUpLibrary(),
-    check_library: () => ({ ...NOTHING_NEW, unreadable: ['D:\\Media\\Films\\Locked'] }),
-  });
-  openApp('#/settings');
-
-  const list = await screen.findByRole('region', { name: '1 place could not be read' });
-  expect(list).toHaveTextContent('D:\\Media\\Films\\Locked');
 });

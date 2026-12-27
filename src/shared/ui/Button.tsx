@@ -4,7 +4,7 @@ import { Link, type LinkProps } from 'react-router';
 type Look = 'main' | 'second';
 
 const SHAPE =
-  'inline-flex h-10 items-center justify-center rounded-control px-5 font-bold disabled:cursor-default disabled:opacity-50';
+  'inline-flex h-10 shrink-0 items-center justify-center rounded-control px-5 font-bold disabled:cursor-default disabled:opacity-50';
 
 const LOOKS: Record<Look, string> = {
   main: 'bg-main text-deep enabled:hover:bg-text',
@@ -16,12 +16,12 @@ const LINK_LOOKS: Record<Look, string> = {
   second: 'bg-raised text-text hover:bg-line',
 };
 
-type ButtonProps = Omit<ComponentProps<'button'>, 'className' | 'type'> & {
+type ButtonProps = Omit<ComponentProps<'button'>, 'className'> & {
   look?: Look;
 };
 
 export function Button({ look = 'main', ...props }: ButtonProps) {
-  return <button type="button" className={`${SHAPE} ${LOOKS[look]}`} {...props} />;
+  return <button type="button" {...props} className={`${SHAPE} ${LOOKS[look]}`} />;
 }
 
 type ButtonLinkProps = Omit<LinkProps, 'className'> & {

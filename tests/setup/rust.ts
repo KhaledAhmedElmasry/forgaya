@@ -1,5 +1,13 @@
-import { mockIPC } from '@tauri-apps/api/mocks';
-import type { Library, LibraryCheck } from '@/shared/bridge/library';
+import { mockConvertFileSrc, mockIPC } from '@tauri-apps/api/mocks';
+import type {
+  Library,
+  LibraryCheck,
+  MissingPart,
+  Movie,
+  MovieCard,
+  Series,
+  Title,
+} from '@/shared/bridge/library';
 
 type Answer = (args: unknown) => unknown;
 
@@ -7,6 +15,7 @@ type Answer = (args: unknown) => unknown;
 const NEW_APP: Record<string, Answer> = {
   'plugin:app|version': () => '9.8.7',
   library: () => null,
+  has_tmdb_key: () => false,
 };
 
 /**
@@ -17,6 +26,7 @@ export function rustAnswers(answers: Record<string, Answer> = {}) {
   const all = { ...NEW_APP, ...answers };
   const asked: { command: string; args: unknown }[] = [];
 
+  mockConvertFileSrc('windows');
   mockIPC((command, args) => {
     asked.push({ command, args });
     const answer = all[command];
@@ -47,8 +57,45 @@ export function madeUpLibrary(parts: Partial<Library> = {}): Library {
   };
 }
 
-export function movie(title: string, year: number | null, collection?: string) {
-  return { path: `${title}.mkv`, title, year, collection: collection ?? null };
+type Known = Partial<Pick<Title, 'fileTitle' | 'poster' | 'state'>>;
+
+function madeUpTitle(
+  kind: 'movie' | 'series',
+  title: string,
+  year: number | null,
+  known: Known,
+): Title {
+  const name = (known.fileTitle ?? title).toLowerCase().replaceAll(' ', '');
+  return {
+    key: { kind, name, year },
+    title,
+    year,
+    poster: null,
+    state: 'waiting',
+    fileTitle: title,
+    ...known,
+  };
+}
+
+export function movie(title: string, year: number | null, known: Known = {}): Movie {
+  return { ...madeUpTitle('movie', title, year, known), path: `${title}.mkv` };
+}
+
+export function series(
+  title: string,
+  year: number | null,
+  seasons: Series['seasons'],
+  known: Known = {},
+): Series {
+  return { ...madeUpTitle('series', title, year, known), seasons };
+}
+
+export function set(
+  name: string,
+  movies: Movie[],
+  missing: MissingPart[] = [],
+): MovieCard {
+  return { set: { id: `folder ${name}`, name, poster: null, movies, missing } };
 }
 
 export function season(number: number, episodes: number[], zips = 0) {
