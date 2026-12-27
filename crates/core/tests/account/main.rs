@@ -407,6 +407,24 @@ fn a_mark_that_is_missing_here_was_not_taken_away_by_the_viewer() {
     assert_eq!(computer.known(episode(2)), (false, Some(30), 11));
 }
 
+// One of two names was watched last, and then its match is corrected.
+#[test]
+fn a_mark_that_was_taken_away_long_ago_is_not_taken_away_again() {
+    let mut computer = Computer::default();
+    computer.mark(episode(1), true, 10);
+    computer.mark(episode(1), false, 11);
+    let other_name = computer.here.clone();
+    computer.mark(episode(1), true, 20);
+    let mut account = Account::default();
+    computer.sync(&mut account, 30);
+
+    computer.here = other_name;
+    computer.sync(&mut account, 40);
+
+    assert!(account.known(episode(1)).0);
+    assert!(computer.known(episode(1)).0);
+}
+
 #[test]
 fn marks_that_were_made_under_a_new_name_are_sent_although_they_are_old() {
     let mut computer = Computer::default();
