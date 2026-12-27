@@ -15,8 +15,7 @@ workspace = true
 forgaya-core.workspace = true
 forgaya-actions.workspace = true
 serde.workspace = true
-thiserror.workspace = true
-ureq = { workspace = true, features = ["native-tls-no-default", "json", "win-system-proxy"] }
-
-[dev-dependencies]
 serde_json.workspace = true
+thiserror.workspace = true
+ureq = { workspace = true, features = ["native-tls-no-default", "gzip", "json", "win-system-proxy"] }
+

@@ -7,6 +7,8 @@ use forgaya_core::{CatalogTitle, TitleKind};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
+mod details;
+
 use super::fake_tmdb::FakeTmdb;
 use super::*;
 use crate::memory_vault::MemoryVault;
@@ -455,6 +457,7 @@ fn assert_nothing_of_tmdb(disk: &TempDir, app: &AppLibrary) {
     let catalog = app.store().unwrap().catalog().unwrap();
     assert!(catalog.titles.is_empty(), "{:?}", catalog.titles);
     assert!(catalog.collections.is_empty(), "{:?}", catalog.collections);
+    assert!(catalog.episodes.is_empty(), "{:?}", catalog.episodes);
 }
 
 #[test]

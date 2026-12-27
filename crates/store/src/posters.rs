@@ -1,8 +1,9 @@
 use std::collections::HashSet;
 use std::ffi::{OsStr, OsString};
+use std::fs::Metadata;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::Duration;
+use std::time::{Duration, UNIX_EPOCH};
 use std::{fs, io, process, thread};
 
 use forgaya_actions::{PosterError, PosterFolder};
@@ -16,7 +17,8 @@ static SAVED: AtomicU64 = AtomicU64::new(0);
 const TRIES: usize = 5;
 const MOMENT: Duration = Duration::from_millis(20);
 
-/// Posters as files in the data folder of the app.
+/// Posters, wide pictures and pictures of episodes, as files in the data folder of
+/// the app. One folder is enough, because TMDB gives each picture a name of its own.
 #[derive(Debug, Clone)]
 pub struct PosterFiles {
     folder: PathBuf,
@@ -58,20 +60,23 @@ impl PosterFiles {
         })
     }
 
-    /// Removes every poster that is not in the list.
-    pub fn keep_only(&self, names: &HashSet<String>) -> Result<(), PosterError> {
-        self.remove_others(names).map_err(PosterError)
+    /// Removes every picture that is not in the list, or was saved before `since`, in
+    /// seconds since 1970.
+    pub fn keep_only(&self, names: &HashSet<String>, since: i64) -> Result<(), PosterError> {
+        self.remove_others(names, since).map_err(PosterError)
     }
 
-    fn remove_others(&self, names: &HashSet<String>) -> io::Result<()> {
+    fn remove_others(&self, names: &HashSet<String>, since: i64) -> io::Result<()> {
         let mut result = Ok(());
         for entry in self.entries()? {
             let entry = entry?;
+            let file = entry.metadata()?;
             let is_kept = entry
                 .file_name()
                 .to_str()
-                .is_some_and(|name| names.contains(&format!("/{name}")));
-            if !is_kept && entry.file_type()?.is_file() {
+                .is_some_and(|name| names.contains(&format!("/{name}")))
+                && time_of(&file) >= since;
+            if !is_kept && file.is_file() {
                 // One that is in use does not keep the others.
                 result = result.and(fs::remove_file(entry.path()));
             }
@@ -108,18 +113,15 @@ impl PosterFiles {
         put_in_place(&unfinished, &path).or_else(|error| {
             fs::remove_file(&unfinished)?;
             // A name of TMDB always means the same picture, so the old one will do.
-            if is_picture(&path) {
-                Ok(())
-            } else {
-                Err(error)
-            }
+            if self.has(name) { Ok(()) } else { Err(error) }
         })
     }
 }
 
 impl PosterFolder for PosterFiles {
-    fn has(&self, name: &str) -> bool {
-        self.file(name).is_some_and(|path| is_picture(&path))
+    fn saved_at(&self, name: &str) -> Option<i64> {
+        let file = fs::metadata(self.file(name)?).ok()?;
+        is_picture(&file).then(|| time_of(&file))
     }
 
     fn save(&self, name: &str, picture: &[u8]) -> Result<(), PosterError> {
@@ -138,6 +140,14 @@ fn put_in_place(unfinished: &Path, path: &Path) -> io::Result<()> {
 }
 
 /// An empty file is what a power cut can leave behind.
-fn is_picture(path: &Path) -> bool {
-    fs::metadata(path).is_ok_and(|file| file.is_file() && file.len() > 0)
+fn is_picture(file: &Metadata) -> bool {
+    file.is_file() && file.len() > 0
+}
+
+/// When a file was written, in seconds since 1970. One without a time is very old.
+fn time_of(file: &Metadata) -> i64 {
+    file.modified()
+        .ok()
+        .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
+        .map_or(0, |time| time.as_secs().cast_signed())
 }

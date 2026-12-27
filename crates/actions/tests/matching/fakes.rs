@@ -1,11 +1,11 @@
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
 
 use forgaya_actions::{
-    CatalogError, Dated, MatchStore, PosterError, PosterFolder, SavedCatalog, SavedMatch,
-    SearchHit, StoreError, TitleCatalog, TitleDetails,
+    CatalogError, Dated, MatchStore, PictureKind, PosterError, PosterFolder, SavedCatalog,
+    SavedMatch, SearchHit, SeriesDetails, StoreError, TitleCatalog, TitleDetails,
 };
-use forgaya_core::{Candidate, CatalogTitle, Collection, TitleKey, TitleKind};
+use forgaya_core::{Candidate, CatalogEpisode, CatalogTitle, Collection, TitleKey, TitleKind};
 
 /// A catalog kept in memory. It writes down everything it is asked.
 #[derive(Default)]
@@ -13,6 +13,10 @@ pub struct FakeCatalog {
     pub movies: Vec<TitleDetails>,
     pub series: Vec<TitleDetails>,
     pub collections: HashMap<u32, Collection>,
+    /// The episodes of each series.
+    pub episodes: HashMap<u32, Vec<CatalogEpisode>>,
+    /// These pictures can not be reached.
+    pub broken_pictures: Vec<String>,
     /// A search still finds these, but they were removed.
     pub removed: Vec<u32>,
     pub asked: Mutex<Vec<String>>,
@@ -32,6 +36,11 @@ impl FakeCatalog {
         let mut asked = self.asked.lock().unwrap().clone();
         asked.sort();
         asked
+    }
+
+    /// Forgets what it was asked, and tells it in the order of the questions.
+    pub fn take_questions(&self) -> Vec<String> {
+        std::mem::take(&mut self.asked.lock().unwrap())
     }
 
     /// How many questions got the problem as their answer.
@@ -111,29 +120,64 @@ impl TitleCatalog for FakeCatalog {
         self.collections.get(&id).cloned().ok_or(CatalogError::Gone)
     }
 
-    fn poster(&self, name: &str) -> Result<Vec<u8>, CatalogError> {
-        self.ask(format!("poster {name}"))?;
+    fn series(&self, id: u32, seasons: &[u16]) -> Result<SeriesDetails, CatalogError> {
+        self.ask(format!("series {id} {seasons:?}"))?;
+        let entry = self
+            .series
+            .iter()
+            .find(|entry| entry.about.id == id && !self.removed.contains(&id))
+            .ok_or(CatalogError::Gone)?;
+        Ok(SeriesDetails {
+            about: entry.about.clone(),
+            episodes: self
+                .episodes
+                .get(&id)
+                .into_iter()
+                .flatten()
+                .filter(|episode| seasons.contains(&episode.season))
+                .cloned()
+                .collect(),
+        })
+    }
+
+    fn picture(&self, kind: PictureKind, name: &str) -> Result<Vec<u8>, CatalogError> {
+        let kind = format!("{kind:?}").to_lowercase();
+        self.ask(format!("{kind} {name}"))?;
+        if self.broken_pictures.iter().any(|broken| broken == name) {
+            return Err(CatalogError::Unreachable);
+        }
         Ok(name.as_bytes().to_vec())
     }
 }
 
+/// Pictures by their names, with the time when each was saved.
 #[derive(Default)]
-pub struct FakePosters(pub Mutex<BTreeSet<String>>);
+pub struct FakePosters {
+    pub now: i64,
+    pictures: Mutex<BTreeMap<String, i64>>,
+}
 
 impl FakePosters {
     pub fn names(&self) -> Vec<String> {
-        self.0.lock().unwrap().iter().cloned().collect()
+        self.pictures.lock().unwrap().keys().cloned().collect()
+    }
+
+    pub fn lose(&self, name: &str) {
+        self.pictures.lock().unwrap().remove(name).unwrap();
     }
 }
 
 impl PosterFolder for FakePosters {
-    fn has(&self, name: &str) -> bool {
-        self.0.lock().unwrap().contains(name)
+    fn saved_at(&self, name: &str) -> Option<i64> {
+        self.pictures.lock().unwrap().get(name).copied()
     }
 
     fn save(&self, name: &str, picture: &[u8]) -> Result<(), PosterError> {
         assert_eq!(picture, name.as_bytes());
-        self.0.lock().unwrap().insert(name.to_owned());
+        self.pictures
+            .lock()
+            .unwrap()
+            .insert(name.to_owned(), self.now);
         Ok(())
     }
 }
@@ -157,6 +201,25 @@ impl MatchStore for FakeMatches {
         title: &Dated<CatalogTitle>,
     ) -> Result<(), StoreError> {
         self.0.titles.insert((kind, title.value.id), title.clone());
+        self.0.incomplete.remove(&(kind, title.value.id));
+        Ok(())
+    }
+
+    fn save_episodes(
+        &mut self,
+        series: u32,
+        episodes: &Dated<Vec<CatalogEpisode>>,
+    ) -> Result<(), StoreError> {
+        let saved = self.0.episodes.entry(series).or_default();
+        for episode in &episodes.value {
+            saved.retain(|known| {
+                (known.value.season, known.value.number) != (episode.season, episode.number)
+            });
+            saved.push(Dated {
+                value: episode.clone(),
+                read_at: episodes.read_at,
+            });
+        }
         Ok(())
     }
 
@@ -195,5 +258,17 @@ pub fn entry(id: u32, title: &str, year: u16) -> TitleDetails {
             votes: 100,
             ..Candidate::default()
         },
+    }
+}
+
+/// An episode in the catalog, with a picture named after its place.
+pub fn episode(season: u16, number: u16) -> CatalogEpisode {
+    CatalogEpisode {
+        season,
+        number,
+        title: Some(format!("Part {number} of season {season}")),
+        overview: Some("Something happens.".to_owned()),
+        still: Some(format!("/s{season}e{number}.jpg")),
+        minutes: Some(42),
     }
 }

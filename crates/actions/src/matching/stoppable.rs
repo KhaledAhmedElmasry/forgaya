@@ -1,6 +1,6 @@
 use forgaya_core::{Collection, TitleKind};
 
-use super::{CatalogError, SearchHit, TitleCatalog, TitleDetails};
+use super::{CatalogError, PictureKind, SearchHit, SeriesDetails, TitleCatalog, TitleDetails};
 
 /// A catalog that answers nothing more once `go_on` says no. One title can need
 /// many answers, and nobody should have to wait for all of them.
@@ -37,7 +37,11 @@ impl TitleCatalog for Stoppable<'_> {
         self.catalog()?.collection(id)
     }
 
-    fn poster(&self, name: &str) -> Result<Vec<u8>, CatalogError> {
-        self.catalog()?.poster(name)
+    fn series(&self, id: u32, seasons: &[u16]) -> Result<SeriesDetails, CatalogError> {
+        self.catalog()?.series(id, seasons)
+    }
+
+    fn picture(&self, kind: PictureKind, name: &str) -> Result<Vec<u8>, CatalogError> {
+        self.catalog()?.picture(kind, name)
     }
 }

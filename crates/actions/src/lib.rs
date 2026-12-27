@@ -16,7 +16,7 @@ pub use library::{
 };
 pub use matching::{
     CatalogError, Dated, KEEP_FOR, KeyVault, MatchError, MatchProgress, MatchStore, Matching,
-    PosterError, PosterFolder, SavedCatalog, SavedMatch, SearchHit, TitleCatalog, TitleDetails,
-    VaultError, keep_name, search_titles,
+    PictureKind, PosterError, PosterFolder, SavedCatalog, SavedMatch, SearchHit, SeriesDetails,
+    TitleCatalog, TitleDetails, VaultError, keep_name, search_titles,
 };
 pub use player::{PlayRequest, PlaybackStatus, Player, PlayerError, PlayerSession};
