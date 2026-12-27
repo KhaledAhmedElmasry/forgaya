@@ -940,6 +940,12 @@ dependencies = [
  "forgaya-core",
  "forgaya-folders",
  "forgaya-store",
+ "forgaya-tmdb",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "time",
 ]
 
 [[package]]

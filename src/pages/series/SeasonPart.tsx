@@ -2,8 +2,12 @@ import { useId } from 'react';
 import type { Season, Series } from '@/shared/bridge/library';
 import { nextOf, videoOf } from '@/shared/library/episodes';
 import { useText } from '@/shared/text';
+import { useFirstOnes } from '@/shared/visits/useFirstOnes';
 import { EpisodeRow } from './EpisodeRow';
 import { useSeasonName } from './useSeasonName';
+
+/** More than a large screen shows at once. */
+const FIRST = 30;
 
 type SeasonPartProps = {
   series: Series;
@@ -18,6 +22,7 @@ export function SeasonPart({ series, season, onMark }: SeasonPartProps) {
   const id = useId();
   const nameOf = useSeasonName();
   const next = nextOf(series);
+  const episodes = useFirstOnes(season.episodes, FIRST);
 
   return (
     <section aria-labelledby={id}>
@@ -31,7 +36,7 @@ export function SeasonPart({ series, season, onMark }: SeasonPartProps) {
         </p>
       ) : (
         <ol className="flex flex-col gap-[9px]">
-          {season.episodes.map((episode) => (
+          {episodes.map((episode) => (
             <EpisodeRow
               key={episode.first}
               video={videoOf(series, season.number, episode)}

@@ -11,6 +11,7 @@ mod messages;
 mod only_one;
 
 use std::path::PathBuf;
+use std::thread;
 
 use app_library::{AppLibrary, AppParts, FindPlayer, posters_folder};
 use forgaya_tmdb::Addresses;
@@ -59,6 +60,7 @@ fn main() -> tauri::Result<()> {
     app.asset_protocol_scope()
         .allow_directory(posters_folder(&parts.data), false)?;
     app.manage(AppLibrary::new(parts));
+    sort_early(app.handle().clone());
     if let Some(only_one) = only_one {
         let app = app.handle().clone();
         only_one.when_opened_again(move || show_window(&app));
@@ -66,6 +68,12 @@ fn main() -> tauri::Result<()> {
 
     app.run(|_, _| {});
     Ok(())
+}
+
+/// The window needs a while to open. The library is sorted meanwhile, so the screens get
+/// it at once when they ask. If something is wrong with it, they hear it then.
+fn sort_early(app: AppHandle) {
+    thread::spawn(move || app.state::<AppLibrary>().saved());
 }
 
 /// While a video plays, closing the window only hides it, because the minutes still

@@ -166,7 +166,6 @@ fn from_choosing_the_folders_to_the_library_on_the_screen() {
                         "first": 1,
                         "last": 2,
                         "title": null,
-                        "overview": null,
                         "still": null,
                         "minutes": null,
                         "watch": untouched(),

@@ -94,11 +94,16 @@ the page instead: try the real one by hand.
 
 ### How fast it is
 
-This makes 2,000 made-up titles in a new folder, reads them and prints the times:
+This makes a made-up library in a new folder, with saved details, pictures without content and a
+third of it watched. Then it asks for what the screens ask for, and prints the times:
 
 ```sh
-cargo run --release -p forgaya-speed -- ../forgaya-speed
+cargo run --release -p forgaya-speed -- ../forgaya-speed                # 2,000 movies, 200 series, 20,000 episodes
+cargo run --release -p forgaya-speed -- ../forgaya-speed-2 150 40 1500  # movies, series, episodes
 ```
+
+It measures only Rust. To see the same library in the window, open a debug build with
+`FORGAYA_TEST_DATA` set to the full path of the `data` folder in there.
 
 ## The installer
 
