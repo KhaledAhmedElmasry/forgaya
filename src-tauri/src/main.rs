@@ -7,6 +7,8 @@ mod app_library;
 mod commands;
 mod messages;
 
+use std::path::PathBuf;
+
 use app_library::AppLibrary;
 use tauri::Manager;
 
@@ -14,7 +16,10 @@ fn main() -> tauri::Result<()> {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
-            let data = app.path().app_local_data_dir()?;
+            let data = match test_data_folder() {
+                Some(folder) => folder,
+                None => app.path().app_local_data_dir()?,
+            };
             app.manage(AppLibrary::new(data.join("forgaya.db")));
             Ok(())
         })
@@ -25,4 +30,13 @@ fn main() -> tauri::Result<()> {
             commands::check_library,
         ])
         .run(tauri::generate_context!())
+}
+
+/// Where the tests of the window keep their data, so they never touch a real
+/// library. An installed app does not look for it.
+fn test_data_folder() -> Option<PathBuf> {
+    cfg!(debug_assertions)
+        .then(|| std::env::var_os("FORGAYA_TEST_DATA"))
+        .flatten()
+        .map(PathBuf::from)
 }

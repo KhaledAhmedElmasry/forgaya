@@ -2,15 +2,20 @@ import '@/shared/text';
 import { StrictMode } from 'react';
 import type { DataRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
+import { LibraryContext } from '@/shared/library/LibraryContext';
+import type { LibraryStore } from '@/shared/library/libraryStore';
 
 type AppProps = {
   router: DataRouter;
+  library: LibraryStore;
 };
 
-export function App({ router }: AppProps) {
+export function App({ router, library }: AppProps) {
   return (
     <StrictMode>
-      <RouterProvider router={router} />
+      <LibraryContext value={library}>
+        <RouterProvider router={router} />
+      </LibraryContext>
     </StrictMode>
   );
 }

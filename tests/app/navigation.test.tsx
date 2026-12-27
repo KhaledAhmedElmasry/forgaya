@@ -21,7 +21,7 @@ test.each([
   ['Movies', 'Movies', 'No movies yet'],
   ['Series', 'Series', 'No series yet'],
   ['Search', 'Search', 'Nothing to search yet'],
-  ['Settings', 'Settings', 'Nothing to set up yet'],
+  ['Settings', 'Settings', 'Your folders'],
 ])(
   'pressing %s opens its page and marks it in the sidebar',
   async (link, title, says) => {

@@ -1,5 +1,7 @@
 import { createHashRouter, Navigate, type RouteObject } from 'react-router';
+import { FoldersPage } from '@/pages/folders/FoldersPage';
 import { HomePage } from '@/pages/home/HomePage';
+import { MovieSetPage } from '@/pages/movies/MovieSetPage';
 import { MoviesPage } from '@/pages/movies/MoviesPage';
 import { SearchPage } from '@/pages/search/SearchPage';
 import { SeriesPage } from '@/pages/series/SeriesPage';
@@ -11,7 +13,9 @@ const routes: RouteObject[] = [
     element: <AppShell />,
     children: [
       { index: true, element: <HomePage /> },
+      { path: 'folders', element: <FoldersPage /> },
       { path: 'movies', element: <MoviesPage /> },
+      { path: 'movies/sets/:name', element: <MovieSetPage /> },
       { path: 'series', element: <SeriesPage /> },
       { path: 'search', element: <SearchPage /> },
       { path: 'settings', element: <SettingsPage /> },
