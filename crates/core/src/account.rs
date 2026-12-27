@@ -30,6 +30,9 @@ pub struct AccountVideo {
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct AccountTitle {
     pub videos: BTreeMap<Option<EpisodePlace>, AccountVideo>,
+    /// When it was added. If the viewer removes a title and adds it again, this is later than
+    /// before. An older TrackIt does not say it.
+    pub added_at: Option<i64>,
     pub changed_at: i64,
 }
 
@@ -37,6 +40,8 @@ pub struct AccountTitle {
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct RememberedTitle {
     pub standing: Standing,
+    /// When the account got it, as far as the account said.
+    pub added_at: Option<i64>,
     pub videos: BTreeMap<Option<EpisodePlace>, RememberedVideo>,
 }
 

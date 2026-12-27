@@ -265,6 +265,10 @@ from that here was changed here, and what is different there was changed there.
   So Continue goes on in the right episode.
 - **A title that was removed in TrackIt** is remembered as removed. Only something that is watched
   after that sends it back, with all its marks.
+- **A title that was removed and added again** has a later `addedAt`. What the account said before is
+  then gone, so the marks here are kept, and both sides are joined as for the first time.
+- **A mark takes the minute away** in TrackIt. So when a video that is being watched again gets its
+  mark, its minute goes along.
 
 ### More than one account on one computer
 
@@ -298,9 +302,8 @@ for 10 seconds at most. What did not arrive goes the next time that it is open.
 
 Known limits:
 
-- The real TrackIt has never been asked by this code.
-- A title that is removed in TrackIt and added again between two syncs looks like one whose marks
-  were all taken away. So they are taken away here too.
+- With a TrackIt that does not say `addedAt`, a title that is removed and added again between two
+  syncs looks like one whose marks were all taken away. So they are taken away here too.
 - After a match is corrected, the marks that went to the wrong title stay in the account.
 - With “only what is watched from now on”, a video that was watched before and is played again is
   sent with its old mark.

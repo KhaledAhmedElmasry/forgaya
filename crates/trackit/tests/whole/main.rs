@@ -318,6 +318,42 @@ fn a_title_removed_on_the_website_comes_back_only_when_it_is_watched_again() {
 }
 
 #[test]
+fn a_title_removed_and_added_again_between_two_syncs_keeps_its_marks() {
+    let site = site();
+    let mut computer = signed_in(&site);
+    computer.mark(&episode("Tide", 1, 1), true, 500);
+    computer.play(&episode("Tide", 1, 2), 20, 510);
+    computer.sync(1_010);
+
+    site.set_time(1_100);
+    site.remove_on_the_website(VIEWER, TIDE);
+    site.on_the_website(VIEWER, TIDE, |tide| {
+        tide.watched.insert(Some((5, 9)));
+    });
+    computer.sync(1_110);
+
+    let tide = site.title(VIEWER, TIDE).unwrap();
+    assert_eq!(tide.watched, [Some((1, 1)), Some((5, 9))].into());
+    assert_eq!(tide.places[&Some((1, 2))].seconds, 20);
+    assert_eq!(computer.known(&episode("Tide", 1, 1)), (true, None));
+    assert_eq!(computer.known(&episode("Tide", 5, 9)), (true, None));
+}
+
+#[test]
+fn an_older_trackit_that_does_not_say_when_a_title_was_added_works_too() {
+    let site = site();
+    site.does_not_say_when_titles_were_added();
+    let mut computer = signed_in(&site);
+    computer.mark(&episode("Tide", 1, 1), true, 500);
+    computer.sync(1_010);
+
+    site.on_the_website(VIEWER, TIDE, |tide| tide.watched.clear());
+    computer.sync(1_110);
+
+    assert_eq!(computer.known(&episode("Tide", 1, 1)), (false, None));
+}
+
+#[test]
 fn thousands_of_marks_go_in_parts_at_the_first_sign_in() {
     let site = site();
     let mut computer = Computer::new(&site);

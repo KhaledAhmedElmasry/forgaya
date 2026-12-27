@@ -89,7 +89,7 @@ fn everything_in_the_account_is_read() {
         r#"{"success":true,"data":{
           "user":{"email":"viewer@example.com","isVerified":true},
           "items":[
-            {"tmdbId":101,"mediaType":"movie","changedAt":1798400000,"watched":false,
+            {"tmdbId":101,"mediaType":"movie","addedAt":1798000000,"changedAt":1798400000,"watched":false,
              "watchedEpisodes":[],
              "positions":[{"seconds":1660,"length":7260,"at":1798399990}]},
             {"tmdbId":102,"mediaType":"movie","changedAt":5,"watched":true,
@@ -124,8 +124,9 @@ fn everything_in_the_account_is_read() {
             at,
         }),
     };
-    let title = |changed_at, videos: Vec<_>| AccountTitle {
+    let title = |added_at, changed_at, videos: Vec<_>| AccountTitle {
         videos: videos.into_iter().collect(),
+        added_at,
         changed_at,
     };
     assert_eq!(
@@ -133,12 +134,20 @@ fn everything_in_the_account_is_read() {
         BTreeMap::from([
             (
                 (TitleKind::Movie, 101),
-                title(1_798_400_000, vec![(None, at(1660, 7260, 1_798_399_990))])
+                title(
+                    Some(1_798_000_000),
+                    1_798_400_000,
+                    vec![(None, at(1660, 7260, 1_798_399_990))]
+                )
             ),
-            ((TitleKind::Movie, 102), title(5, vec![(None, watched)])),
+            (
+                (TitleKind::Movie, 102),
+                title(None, 5, vec![(None, watched)])
+            ),
             (
                 (TitleKind::Series, 202),
                 title(
+                    None,
                     1_798_300_000,
                     vec![
                         (episode(0, 2), watched),

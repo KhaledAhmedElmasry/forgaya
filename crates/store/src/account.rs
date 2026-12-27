@@ -99,10 +99,11 @@ fn read_remembered(
     connection: &Connection,
 ) -> Result<HashMap<TitleNumber, RememberedTitle>, Failure> {
     let mut titles: HashMap<TitleNumber, RememberedTitle> = connection
-        .prepare("SELECT kind, id, standing, removed_after FROM account_titles")?
+        .prepare("SELECT kind, id, standing, removed_after, added_at FROM account_titles")?
         .query_map([], |row| {
             let title = RememberedTitle {
                 standing: standing_from(&row.get::<_, String>(2)?, row.get(3)?),
+                added_at: row.get(4)?,
                 ..RememberedTitle::default()
             };
             Ok((number_from(row)?, title))
@@ -165,8 +166,8 @@ fn write_remembered(
         Standing::Removed { after } => ("removed", Some(after)),
     };
     transaction
-        .prepare_cached("INSERT OR REPLACE INTO account_titles VALUES (?1, ?2, ?3, ?4)")?
-        .execute(params![kind, id, standing, removed_after])?;
+        .prepare_cached("INSERT OR REPLACE INTO account_titles VALUES (?1, ?2, ?3, ?4, ?5)")?
+        .execute(params![kind, id, standing, removed_after, title.added_at])?;
     transaction
         .prepare_cached("DELETE FROM account_videos WHERE kind = ?1 AND id = ?2")?
         .execute(params![kind, id])?;

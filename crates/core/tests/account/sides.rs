@@ -28,6 +28,8 @@ pub struct Computer {
     pub here: TitleHere,
     pub remembered: Option<RememberedTitle>,
     pub starts_at: i64,
+    /// How wrong its clock is. The website has the right time.
+    pub clock: i64,
 }
 
 impl Computer {
@@ -38,7 +40,7 @@ impl Computer {
 
     /// Changes a video as the viewer does. It is always newer than all before.
     pub fn change(&mut self, video: Video, now: i64, change: impl FnOnce(Watch, i64) -> Watch) {
-        let now = now.max(self.newest() + 1);
+        let now = (now + self.clock).max(self.newest() + 1);
         let here = self.here.entry(video).or_insert_with(|| VideoHere {
             watch: Watch::default(),
             last: video.map_or(0, |place| place.episode),
@@ -73,7 +75,7 @@ impl Computer {
     pub fn join(&mut self, account: &Account, now: i64, is_answer: bool) -> JoinedTitle {
         let newest = self.newest();
         let moment = Moment {
-            now: now.max(newest),
+            now: (now + self.clock).max(newest),
             newest,
             starts_at: self.starts_at,
             is_answer,
@@ -126,6 +128,21 @@ impl Computer {
 pub struct Account(pub Option<AccountTitle>);
 
 impl Account {
+    /// The title, which is added if it is not there.
+    fn title(&mut self, now: i64) -> &mut AccountTitle {
+        self.0.get_or_insert_with(|| AccountTitle {
+            added_at: Some(now),
+            changed_at: now,
+            ..AccountTitle::default()
+        })
+    }
+
+    /// The viewer removes the title on the website and adds it again.
+    pub fn add_again(&mut self, now: i64) {
+        self.0 = None;
+        self.title(now);
+    }
+
     pub fn receive(&mut self, videos: &[VideoToSend], now: i64) {
         let is_wanted = videos
             .iter()
@@ -134,7 +151,7 @@ impl Account {
             return;
         }
         let before = self.0.clone();
-        let title = self.0.get_or_insert_default();
+        let title = self.title(now);
         for video in videos {
             let known = title.videos.entry(video.episode).or_default();
             let was_watched = known.watched;
@@ -175,7 +192,7 @@ impl Account {
 
     /// Marks it on the website. When it becomes watched, its place goes.
     pub fn mark(&mut self, video: Video, watched: bool, now: i64) {
-        let title = self.0.get_or_insert_default();
+        let title = self.title(now);
         let known = title.videos.entry(video).or_default();
         known.place = known.place.filter(|_| known.watched || !watched);
         known.watched = watched;

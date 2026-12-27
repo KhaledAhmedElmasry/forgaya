@@ -57,6 +57,8 @@ struct Site {
     sign_ins: BTreeMap<String, String>,
     given: usize,
     trouble: Trouble,
+    /// Its answers have no `addedAt`.
+    is_older: bool,
     asked: Vec<String>,
 }
 
@@ -127,6 +129,10 @@ impl PretendTrackIt {
     pub fn be_in(&self, trouble: Trouble) {
         self.site().trouble = trouble;
         self.shared.released.notify_all();
+    }
+
+    pub fn does_not_say_when_titles_were_added(&self) {
+        self.site().is_older = true;
     }
 
     /// Ends all sign-ins, as when the password was changed.
@@ -248,10 +254,17 @@ impl Site {
         else {
             return Answer::bad(401, "UNAUTHORIZED", "Sign in first.");
         };
-        let now = self.now;
+        let (now, is_older) = (self.now, self.is_older);
+        let item = |title| {
+            let mut item = Title::item(title);
+            if is_older {
+                item.as_object_mut().unwrap().remove("addedAt");
+            }
+            item
+        };
         let account = self.account(&email);
         if question.line.starts_with("GET") {
-            let items: Vec<_> = account.titles.iter().map(Title::item).collect();
+            let items: Vec<_> = account.titles.iter().map(item).collect();
             let user = json!({ "email": email, "isVerified": account.is_verified });
             return Answer::good(&json!({ "user": user, "items": items }));
         }
@@ -267,7 +280,7 @@ impl Site {
             .titles
             .iter()
             .filter(|(number, _)| sent.contains(number))
-            .map(Title::item)
+            .map(item)
             .collect();
         Answer::good(&json!({ "items": items }))
     }

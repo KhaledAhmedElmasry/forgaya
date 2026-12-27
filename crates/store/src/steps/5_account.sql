@@ -15,12 +15,14 @@ CREATE TABLE account (
 ) STRICT;
 
 -- The titles that the account has, by their numbers in the catalog. `removed_after` is
--- there when the viewer removed one from it.
+-- there when the viewer removed one from it. `added_at` is when the account got it, as
+-- far as the account says so.
 CREATE TABLE account_titles (
     kind TEXT NOT NULL CHECK (kind IN ('movie', 'series')),
     id INTEGER NOT NULL,
     standing TEXT NOT NULL CHECK (standing IN ('sent', 'there', 'removed')),
     removed_after INTEGER,
+    added_at INTEGER,
     PRIMARY KEY (kind, id)
 ) STRICT, WITHOUT ROWID;
 

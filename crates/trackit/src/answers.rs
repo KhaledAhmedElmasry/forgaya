@@ -56,6 +56,8 @@ pub(crate) struct ItemsAnswer {
 struct ItemAnswer {
     tmdb_id: u32,
     media_type: String,
+    /// An older TrackIt does not say it.
+    added_at: Option<i64>,
     changed_at: i64,
     #[serde(default)]
     watched: bool,
@@ -131,6 +133,7 @@ impl ItemAnswer {
 
         let title = AccountTitle {
             videos,
+            added_at: self.added_at,
             changed_at: self.changed_at,
         };
         Some(((kind, self.tmdb_id), title))

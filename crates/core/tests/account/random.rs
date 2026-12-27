@@ -28,8 +28,6 @@ impl Dice {
 struct Story {
     dice: Dice,
     computers: Vec<Computer>,
-    /// How wrong the clock of each computer is.
-    clocks: Vec<i64>,
     account: Account,
     now: i64,
     told: Vec<String>,
@@ -48,7 +46,6 @@ impl Story {
         Self {
             dice,
             computers,
-            clocks: vec![0; count],
             account: Account::default(),
             now: 1_000,
             told: Vec::new(),
@@ -56,8 +53,8 @@ impl Story {
     }
 
     fn with_wrong_clocks(mut self) -> Self {
-        for clock in &mut self.clocks {
-            *clock = [0, 0, 5_000, -900][usize::try_from(self.dice.roll(4)).unwrap()];
+        for computer in &mut self.computers {
+            computer.clock = [0, 0, 5_000, -900][usize::try_from(self.dice.roll(4)).unwrap()];
         }
         self
     }
@@ -88,16 +85,15 @@ impl Story {
         let now = self.time();
         let number = self.one_computer();
         let video = self.file(number);
-        let at = now + self.clocks[number];
         let to = [20, 40, 60, 95][usize::try_from(self.dice.roll(4)).unwrap()];
         let computer = &mut self.computers[number];
         if self.dice.roll(3) == 0 {
-            computer.mark(video, true, at);
+            computer.mark(video, true, now);
             self.told.push(format!("{number} marks {video:?}"));
         } else {
-            computer.play(video, to, at);
+            computer.play(video, to, now);
             self.told
-                .push(format!("{number} plays {video:?} to {to} at {at}"));
+                .push(format!("{number} plays {video:?} to {to} at {now}"));
         }
     }
 
@@ -115,24 +111,24 @@ impl Story {
         let now = self.time();
         let number = self.one_computer();
         let video = self.file(number);
-        self.computers[number].mark(video, false, now + self.clocks[number]);
+        self.computers[number].mark(video, false, now);
         self.told.push(format!("{number} unmarks {video:?}"));
     }
 
     fn change_the_title_on_the_website(&mut self) {
-        self.account.0 = if self.dice.roll(2) == 0 {
-            None
+        if self.dice.roll(2) == 0 {
+            self.account.0 = None;
         } else {
-            let known = self.account.0.take();
-            Some(known.unwrap_or_default())
-        };
+            let now = self.time();
+            self.account.add_again(now);
+        }
         self.told
             .push(format!("website has it: {}", self.account.has()));
     }
 
     fn sync_one(&mut self) {
         let number = self.one_computer();
-        let now = self.time() + self.clocks[number];
+        let now = self.time();
         match self.dice.roll(4) {
             0 => {
                 self.computers[number].sync_without_an_answer(&mut self.account, now);
@@ -164,7 +160,7 @@ impl Story {
         for _ in 0..6 {
             let before = (self.account.0.clone(), self.watches());
             for number in 0..self.computers.len() {
-                let now = self.time() + self.clocks[number];
+                let now = self.time();
                 self.computers[number].sync(&mut self.account, now);
             }
             if before == (self.account.0.clone(), self.watches()) {
@@ -258,10 +254,17 @@ fn what_was_watched_anywhere_is_never_lost() {
         story.told.push(format!("story {number}"));
         let mut watched = BTreeSet::new();
         for _ in 0..story.dice.roll(25) {
-            match story.dice.roll(9) {
+            match story.dice.roll(10) {
                 0..=3 => story.watch_something(),
                 4 => story.mark_on_the_website(true),
                 5 => story.lose_the_names(),
+                6 => {
+                    // What no computer has heard of is gone with it.
+                    let now = story.time();
+                    story.account.add_again(now);
+                    story.told.push("website adds it again".to_owned());
+                    watched.clear();
+                }
                 _ => story.sync_one(),
             }
             for computer in &story.computers {

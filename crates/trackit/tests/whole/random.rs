@@ -179,8 +179,15 @@ impl Story {
 
     fn remove_on_the_website(&mut self) {
         let number = *self.dice.pick(&[BOATS, TIDE]);
+        self.time();
         self.site.remove_on_the_website(VIEWER, number);
-        self.tell(format!("website: {number:?} is removed"));
+        let is_added_again = self.dice.roll(2) == 0;
+        if is_added_again {
+            self.site.on_the_website(VIEWER, number, |_| {});
+        }
+        self.tell(format!(
+            "website: {number:?} is removed, and added again: {is_added_again}"
+        ));
     }
 
     fn sync_one(&mut self) {

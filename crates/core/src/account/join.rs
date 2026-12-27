@@ -230,6 +230,7 @@ impl<'a> Joining<'a> {
                 .collect(),
             remember: Some(RememberedTitle {
                 standing: Standing::There,
+                added_at: said.added_at.or(self.remembered.added_at),
                 videos: joined
                     .iter()
                     .map(|(video, joined)| (*video, joined.remembered(times[video])))
@@ -263,6 +264,10 @@ impl<'a> Joining<'a> {
 
     /// Whether the account has the title anew, so that nothing remembered counts.
     fn is_new(&self, said: &AccountTitle) -> bool {
+        let was_added_again = said
+            .added_at
+            .zip(self.remembered.added_at)
+            .is_some_and(|(now, before)| now > before);
         // The account had these marks a moment ago, and nobody asked it to take them
         // away. So the title was removed, and sending the rest made it again.
         let was_made_again = self.moment.is_answer
@@ -270,7 +275,7 @@ impl<'a> Joining<'a> {
                 let is_watched = said.videos.get(video).is_some_and(|said| said.watched);
                 known.said.watched && known.sent.is_none() && !is_watched
             });
-        self.remembered.standing != Standing::There || was_made_again
+        self.remembered.standing != Standing::There || was_added_again || was_made_again
     }
 
     /// It is `None` when both sides are joined for the first time.

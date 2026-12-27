@@ -335,6 +335,60 @@ fn a_title_that_comes_back_to_the_account_empty_takes_no_marks_away_here() {
     assert!(account.known(episode(1)).0);
 }
 
+#[test]
+fn a_title_that_was_removed_and_added_again_between_two_syncs_takes_no_marks_away() {
+    let mut computer = Computer::default();
+    computer.mark(episode(1), true, 10);
+    computer.play(episode(2), 30, 11);
+    let mut account = Account::default();
+    computer.sync(&mut account, 20);
+
+    account.add_again(30);
+    account.mark(episode(3), true, 31);
+    computer.sync(&mut account, 40);
+
+    for number in [1, 3] {
+        assert_eq!(account.known(episode(number)), (true, None), "{number}");
+        assert!(computer.known(episode(number)).0, "{number}");
+    }
+    assert_eq!(account.known(episode(2)), (false, Some(30)));
+    assert_eq!(computer.known(episode(2)), (false, Some(30), 11));
+
+    // From then on it is like any other title.
+    account.mark(episode(1), false, 50);
+    computer.sync(&mut account, 60);
+    assert!(!computer.known(episode(1)).0);
+}
+
+// An older TrackIt does not say when a title was added.
+#[test]
+fn a_title_is_the_same_one_while_the_account_does_not_say_when_it_was_added() {
+    let mut computer = Computer::default();
+    computer.mark(episode(1), true, 10);
+    let mut account = Account::default();
+    account.mark(episode(2), true, 15);
+    let added_at = |account: &mut Account, at| account.0.as_mut().unwrap().added_at = at;
+    added_at(&mut account, None);
+    computer.sync(&mut account, 20);
+
+    account.mark(episode(1), false, 30);
+    computer.sync(&mut account, 40);
+    assert!(!computer.known(episode(1)).0);
+
+    // It says so for the first time, and then not again.
+    for at in [Some(15), None] {
+        account.mark(episode(2), false, 50);
+        added_at(&mut account, at);
+        computer.sync(&mut account, 60);
+        assert!(!computer.known(episode(2)).0, "{at:?}");
+        account.mark(episode(2), true, 70);
+        computer.sync(&mut account, 80);
+    }
+    account.add_again(90);
+    computer.sync(&mut account, 100);
+    assert!(computer.known(episode(2)).0);
+}
+
 // The title goes between the two calls of one sync, and sending makes it anew.
 #[test]
 fn a_title_that_is_removed_while_something_is_sent_keeps_all_marks() {

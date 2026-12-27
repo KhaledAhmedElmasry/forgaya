@@ -54,6 +54,7 @@ fn remembered(standing: Standing) -> RememberedTitle {
     });
     RememberedTitle {
         standing,
+        added_at: Some(1_798_000_000),
         videos: [(None, video), (special, RememberedVideo::default())].into(),
     }
 }
@@ -72,7 +73,13 @@ fn changes(visit: i64) -> JoinedChanges {
                 (TitleKind::Series, 5),
                 remembered(Standing::Removed { after: 7 }),
             ),
-            ((TitleKind::Series, 6), remembered(Standing::Sent)),
+            (
+                (TitleKind::Series, 6),
+                RememberedTitle {
+                    added_at: None,
+                    ..remembered(Standing::Sent)
+                },
+            ),
         ],
     }
 }
