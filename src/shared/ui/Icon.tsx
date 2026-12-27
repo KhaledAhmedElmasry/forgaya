@@ -5,7 +5,7 @@ const PATHS = {
   search: 'M9 3 A6 6 0 1 0 9.01 3 M14 14 L19 19',
   next: 'M8 4 L15 11 L8 18',
   back: 'M14 4 L7 11 L14 18',
-  tick: 'M5 11.5 L9.5 16 L17 7',
+  tick: 'M5 11.5 L9.3 15.8 L17 6.8',
   settings: 'M4 6 H18 M4 11 H18 M4 16 H18 M8 4 V8 M14 9 V13 M7 14 V18',
 } as const;
 
