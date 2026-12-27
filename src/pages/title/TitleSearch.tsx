@@ -102,7 +102,10 @@ export function TitleSearch({ title, onAnswer }: TitleSearchProps) {
         {t('titlePage.searchHint')}
       </p>
       {problem && (
-        <p role="alert" className="rounded-item border border-line bg-surface px-6 py-4">
+        <p
+          role="alert"
+          className="rounded-item border border-line bg-surface px-6 py-4 wrap-anywhere"
+        >
           {words(problem)}
         </p>
       )}
