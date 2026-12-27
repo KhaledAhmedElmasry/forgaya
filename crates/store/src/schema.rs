@@ -7,6 +7,8 @@ use crate::Failure;
 const STEPS: &[&str] = &[
     include_str!("steps/1_library.sql"),
     include_str!("steps/2_catalog.sql"),
+    include_str!("steps/3_details.sql"),
+    include_str!("steps/4_progress.sql"),
 ];
 
 /// Brings the data to the newest shape, step by step.

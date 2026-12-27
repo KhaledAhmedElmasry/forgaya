@@ -2,6 +2,7 @@
 
 mod catalog;
 mod posters;
+mod progress;
 mod schema;
 
 pub use posters::{PosterFiles, SavedPosters};
