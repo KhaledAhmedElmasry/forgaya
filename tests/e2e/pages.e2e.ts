@@ -19,8 +19,8 @@ afterAll(async () => {
 const title = () => app.page.findElement(By.css('h1')).getText();
 
 test('the window opens on Home', async () => {
-  expect(await title()).toBe('Your library is empty');
-  await app.takePicture('home');
+  await app.see('//h1[. = "Your library is empty"]');
+  await app.takePicture('empty-home');
 });
 
 test.each([
@@ -35,7 +35,7 @@ test.each([
   await expect.poll(title).toBe(link);
   const message = app.page.findElement(By.xpath(`//h2[. = "${says}"]`));
   expect(await message.isDisplayed()).toBe(true);
-  await app.takePicture(link.toLowerCase());
+  await app.takePicture(`empty-${link.toLowerCase()}`);
 });
 
 test('Settings shows the version of the built app', async () => {

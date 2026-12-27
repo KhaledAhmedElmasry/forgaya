@@ -1,0 +1,264 @@
+import { join } from 'node:path';
+import { Key } from 'selenium-webdriver';
+import { afterAll, beforeAll, expect, test } from 'vitest';
+import {
+  type AppWindow,
+  makeTestFolder,
+  NORMAL,
+  openAppWindow,
+  SMALLEST,
+} from './appWindow';
+import { type FakeTmdb, startFakeTmdb } from './fakeTmdb';
+import { fillInFolders, getNames } from './folders';
+import { makeMedia } from './madeUpMedia';
+
+const disk = makeTestFolder();
+const media = join(disk.path, 'Media');
+const data = join(disk.path, 'data');
+let tmdb: FakeTmdb;
+let app: AppWindow;
+
+beforeAll(async () => {
+  makeMedia(media);
+  tmdb = await startFakeTmdb();
+  app = await openAppWindow(data, { tmdb: tmdb.address });
+  await fillInFolders(app, media);
+  await app.press('//button[. = "Scan my folders"]');
+  await app.see('//h1[. = "Your library is ready"]');
+  await getNames(app);
+});
+
+afterAll(async () => {
+  await app?.close();
+  await tmdb?.stop();
+  disk.remove();
+});
+
+const row = (name: string) => `//section[.//h2[. = "${name}"]]`;
+const labels = (path: string) =>
+  app.page.executeScript<string[]>(
+    `const found = document.evaluate(arguments[0], document, null, 7, null);
+     return Array.from({ length: found.snapshotLength }, (_, index) =>
+       found.snapshotItem(index).getAttribute('aria-label'));`,
+    path,
+  );
+/** Whether the pictures there are really drawn, in the width that TMDB gave them. */
+const widths = (path: string) =>
+  app.page.executeAsyncScript<number[]>(
+    `const [path, done] = arguments;
+     const found = document.evaluate(path, document, null, 7, null);
+     const all = Array.from({ length: found.snapshotLength }, (_, i) => found.snapshotItem(i));
+     (async () => {
+       for (const picture of all) {
+         picture.scrollIntoView({ block: 'center' });
+         await picture.decode().catch(() => {});
+       }
+       document.querySelector('main').scrollTop = 0;
+       done(all.map((picture) => picture.naturalWidth));
+     })();`,
+    path,
+  );
+const scrolled = () =>
+  app.page.executeScript<number>('return document.querySelector("main").scrollTop');
+const scrollTo = (top: number) =>
+  app.page.executeScript('document.querySelector("main").scrollTop = arguments[0]', top);
+
+test('Home has a row of movies and one of series, and each poster opens its page', async () => {
+  await app.open('Home');
+  await app.see(row('Continue watching'));
+  expect(await app.words()).toContain(
+    'Titles you start will wait here at the minute you stopped.',
+  );
+  expect(await labels(`${row('Series')}//li/a`)).toHaveLength(4);
+  const movies = await labels(`${row('Movies')}//li/a`);
+  expect(movies).toHaveLength(6);
+  await app.takePictures('home');
+
+  await app.press(`${row('Movies')}//li[1]/a`);
+
+  await app.see(`//h1[starts-with("${movies[0]}", .)]`);
+});
+
+test('the titles of the rows lead to all movies and all series', async () => {
+  for (const name of ['Movies', 'Series']) {
+    await app.open('Home');
+    await app.press(`//main//a[h2[. = "${name}"]]`);
+    await app.see(`//h1[. = "${name}"]`);
+  }
+});
+
+test('the page of a series has its facts, its story and its episodes', async () => {
+  await app.open('Series');
+  await app.takePictures('series');
+  await app.press('//a[@aria-label = "Northern Lights 2015"]');
+
+  await app.see('//h1[. = "Northern Lights"]');
+  const words = await app.words();
+  expect(words).toContain('2015 to 2019, 2 seasons, 14 episodes');
+  expect(words).toContain('The crew of a small weather station');
+  expect(words).toContain('0 of 14 watched');
+  await app.see('//button[. = "Play S1 E1"]');
+  expect(await app.lines(`${row('Season 1')}/ol/li[position() < 3]`)).toEqual([
+    '1',
+    'The First Watch',
+    '43 min',
+    'Play',
+  ]);
+  // The fifth has no picture and no minutes yet.
+  expect(await app.lines(`${row('Season 1')}/ol/li[5]`)).toEqual([
+    '5',
+    'Thin Ice',
+    'Play',
+  ]);
+  expect(await widths(`${row('Season 1')}/ol//img`)).toEqual(Array(7).fill(300));
+  await app.takePictures('series-page');
+
+  await scrollTo(10_000);
+  await app.takePictures('series-page-end');
+  await app.press('//button[. = "Season 2"]');
+  await app.see('//li[contains(., "Slack Water")]');
+});
+
+test('an episode that TMDB does not know goes by its number', async () => {
+  await app.open('Series');
+  await app.press('//a[@aria-label = "The Clockmakers 2018"]');
+
+  await app.see(`${row('Season 1')}/ol/li[9][contains(., "Tock")]`);
+  expect(await app.lines(`${row('Season 1')}/ol/li[10]`)).toEqual([
+    '10',
+    'Episode 10',
+    'Play',
+  ]);
+});
+
+test('an episode is marked as watched, and Continue goes on after it', async () => {
+  await app.open('Series');
+  await app.press('//a[@aria-label = "Northern Lights 2015"]');
+
+  await app.press('//button[@aria-label = "Snow Blind"]');
+
+  await app.see('//p[. = "1 of 14 watched"]');
+  // The third comes after the last one that was watched, though the first was skipped.
+  await app.see('//button[. = "Continue S1 E3"]');
+  await app.see('//li[@aria-current][contains(., "A Lamp in the Window")]');
+  await app.takePictures('series-page-watched');
+
+  await app.open('Home');
+  await app.see('//h1[. = "Northern Lights"]');
+  expect(await app.words()).toContain('Season 1, episode 3. Not started yet.');
+  expect(await widths('//main//section[h1 or .//h1]//img')).toEqual([1280]);
+  await app.takePictures('home-next-episode');
+});
+
+test('a whole series is marked as watched and back again', async () => {
+  await app.open('Series');
+  await app.press('//a[@aria-label = "Tide Pool 2020"]');
+  await app.press('//button[. = "Mark as watched"]');
+  await app.see('//p[. = "3 of 3 watched"]');
+  await app.takePicture('series-page-all-watched');
+
+  await app.press('//main//a[. = "All series"]');
+  await app.see('//a[@aria-label = "Tide Pool 2020"][@aria-describedby]');
+  await app.takePicture('series-watched');
+
+  await app.press('//a[@aria-label = "Tide Pool 2020"]');
+  await app.press('//button[. = "Mark as not watched"]');
+  await app.see('//p[. = "0 of 3 watched"]');
+});
+
+test('the page of a movie says what it is and how long it takes', async () => {
+  await app.open('Movies');
+  await app.takePictures('movies');
+  await app.press('//a[@aria-label = "Glass Orchard 2021"]');
+
+  await app.see('//h1[. = "Glass Orchard"]');
+  expect(await app.words()).toContain('2021, 2 h 1 min');
+  expect(await app.words()).toContain('Two sisters inherit an orchard');
+  await app.see('//button[. = "Play"]');
+  await app.takePictures('movie-page');
+
+  await app.press('//main//a[. = "Wrong title?"]');
+  await app.see('//h2[. = "Pick the right title"]');
+  await app.press('//button[. = "Search"]');
+  await app.see('//ul[@aria-label = "Titles on TMDB"]//li');
+  await app.takePictures('wrong-title');
+  await app.press('//main//a[. = "Back to Glass Orchard"]');
+  await app.see('//button[. = "Play"]');
+});
+
+test('a movie of a set leads back to the set, and the set to where Movies was', async () => {
+  await app.resize(SMALLEST);
+  await app.open('Movies');
+  await app.see('//a[@aria-label = "Paper Lantern 3 movies, 1 part missing"]');
+  await scrollTo(280);
+  await app.press('//a[@aria-label = "Paper Lantern 3 movies, 1 part missing"]');
+  await app.see('//h1[. = "Paper Lantern"]');
+  expect(await scrolled()).toBe(0);
+  await app.resize(NORMAL);
+  await app.takePictures('set');
+  await app.resize(SMALLEST);
+
+  await app.press('//a[@aria-label = "Paper Lantern II 2004"]');
+  await app.see('//h1[. = "Paper Lantern II"]');
+  await app.press('//main//a[. = "Paper Lantern"]');
+  await app.see('//h1[. = "Paper Lantern"]');
+  await app.press('//main//a[. = "All movies"]');
+
+  await app.see('//h1[. = "Movies"]');
+  expect(await scrolled()).toBe(280);
+  await app.resize(NORMAL);
+});
+
+test('Movies opens at its top from the sidebar', async () => {
+  await app.resize(SMALLEST);
+  await app.open('Movies');
+  await scrollTo(200);
+  await app.open('Home');
+  await app.open('Movies');
+
+  await app.see('//h1[. = "Movies"]');
+  expect(await scrolled()).toBe(0);
+  await app.resize(NORMAL);
+});
+
+test('the search finds movies, sets and series, and is still there on the way back', async () => {
+  await app.open('Search');
+  await app.see('//h2[. = "Find a title by its name"]');
+  await app.takePictures('search-start');
+
+  await app.type('//input[@type = "search"]', 'lantern');
+  await app.see('//p[@role = "status" and . = "4 titles"]');
+  await app.takePictures('search');
+  await app.press(`${row('Movies')}//a[starts-with(@aria-label, "Paper Lantern II ")]`);
+  await app.press('//main//a[. = "Back to search"]');
+
+  await app.see('//p[@role = "status" and . = "4 titles"]');
+  expect(
+    await app.page.executeScript('return document.querySelector("input").value'),
+  ).toBe('lantern');
+
+  // Another name of the file, and one of a series.
+  await app.type('//input[@type = "search"]', 'NÖRTHERN');
+  await app.see(`${row('Series')}//a[@aria-label = "Northern Lights 2015"]`);
+
+  await app.type('//input[@type = "search"]', 'nothing like this');
+  await app.see('//p[@role = "status" and starts-with(., "Nothing has this name.")]');
+  await app.takePictures('search-nothing');
+});
+
+test('the keyboard alone goes from a poster to its page and back', async () => {
+  await app.open('Series');
+  await app.press('//h1');
+  await app.page.executeScript(
+    `document.querySelector('a[aria-label="The Clockmakers 2018"]').focus()`,
+  );
+  await app.takePicture('keyboard-focus');
+  await app.page.switchTo().activeElement().sendKeys(Key.ENTER);
+  await app.see('//h1[. = "The Clockmakers"]');
+});
+
+test('Settings fits, also in the smallest window', async () => {
+  await app.open('Settings');
+  await app.see('//h2[. = "Your folders"]');
+  await app.takePictures('settings');
+});
