@@ -1,4 +1,0 @@
-# These come with webdriverio and would download browsers that the tests do not use.
-ignoredBuiltDependencies:
-  - edgedriver
-  - geckodriver

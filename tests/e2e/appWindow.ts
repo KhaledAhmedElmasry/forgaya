@@ -1,8 +1,8 @@
 import { type ChildProcess, spawn } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
-import { type Browser, remote } from 'webdriverio';
+import { Builder, Capabilities, type WebDriver } from 'selenium-webdriver';
 
 const DRIVER_PORT = 4444;
 const PICTURES = resolve('tests/e2e/pictures');
@@ -12,7 +12,7 @@ const PROGRAM = resolve(
 );
 
 export type AppWindow = {
-  page: Browser;
+  page: WebDriver;
   takePicture: (name: string) => Promise<void>;
   close: () => Promise<void>;
 };
@@ -26,21 +26,27 @@ export async function openAppWindow(): Promise<AppWindow> {
   const driver = spawn('tauri-driver', [], { stdio: 'ignore' });
   await untilReady(driver);
 
-  const page = await remote({
-    hostname: '127.0.0.1',
-    port: DRIVER_PORT,
-    logLevel: 'error',
-    capabilities: { 'tauri:options': { application: PROGRAM } } as object,
-  });
+  const capabilities = new Capabilities();
+  capabilities.set('tauri:options', { application: PROGRAM });
+  capabilities.setBrowserName('wry');
+
+  const page = await new Builder()
+    .withCapabilities(capabilities)
+    .usingServer(`http://127.0.0.1:${DRIVER_PORT}/`)
+    .build();
 
   return {
     page,
     takePicture: async (name) => {
       mkdirSync(PICTURES, { recursive: true });
-      await page.saveScreenshot(resolve(PICTURES, `${name}.png`));
+      writeFileSync(
+        resolve(PICTURES, `${name}.png`),
+        await page.takeScreenshot(),
+        'base64',
+      );
     },
     close: async () => {
-      await page.deleteSession();
+      await page.quit();
       driver.kill();
     },
   };
