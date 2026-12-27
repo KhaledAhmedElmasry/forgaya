@@ -203,7 +203,7 @@ fn what_changed_is_sent_and_what_did_not_is_left_out() {
             },
             {
                 "tmdbId": 101, "mediaType": "movie", "title": "Paper Boats",
-                "posterPath": null, "yearRange": null,
+                "posterPath": null, "yearRange": "",
                 "videos": [{ "at": 30, "watched": false }],
             },
         ] })

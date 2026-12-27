@@ -19,7 +19,8 @@ fn change(title: &TitleToSend) -> Value {
         },
         "title": title.title,
         "posterPath": title.poster,
-        "yearRange": title.years,
+        // TrackIt refuses `null` here, and with it all that is sent.
+        "yearRange": title.years.as_deref().unwrap_or_default(),
         "videos": title.videos.iter().map(video).collect::<Vec<_>>(),
     })
 }
