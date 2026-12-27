@@ -24,6 +24,27 @@ export async function fillInFolders(app: AppWindow, media: string) {
   await app.see('//button[. = "Scan my folders" and not(@disabled)]');
 }
 
+/** Finds the rows of episodes that show a play button, and those that are lighter. */
+export const ROWS = `
+  const numbers = (is) =>
+    [...document.querySelectorAll('ol > li')]
+      .filter(is)
+      .map((row) => row.innerText.trim().split('\\n')[0]);
+  const color = (row) => getComputedStyle(row).backgroundColor;
+  const probe = document.body.appendChild(document.createElement('i'));
+  probe.style.background = 'var(--color-raised)';
+  const raised = color(probe);
+  probe.remove();
+  return {
+    button: numbers((row) => {
+      const button = [...row.querySelectorAll('span[aria-hidden=true]')].find((one) => one.querySelector(':scope > svg'));
+      return button !== undefined && getComputedStyle(button).opacity !== '0';
+    }),
+    lighter: numbers((row) => color(row) === raised),
+    next: numbers((row) => row.hasAttribute('aria-current')),
+  };
+`;
+
 /** Saves the key, and waits until all names, pictures and episodes are there. */
 export async function getNames(app: AppWindow) {
   await app.open('Settings');

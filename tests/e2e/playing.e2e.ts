@@ -7,11 +7,13 @@ import {
   type AppWindow,
   environment,
   makeTestFolder,
+  NORMAL,
   openAppWindow,
   PROGRAM,
+  SMALLEST,
 } from './appWindow';
 import { type FakeTmdb, startFakeTmdb } from './fakeTmdb';
-import { fillInFolders, getNames } from './folders';
+import { fillInFolders, getNames, ROWS } from './folders';
 import { makeMedia } from './madeUpMedia';
 import { hasWindow, isRunning, type Program, pressClose, untilEnded } from './processes';
 import {
@@ -33,6 +35,8 @@ const ORCHARD_WORDS = 'Films/Glass Orchard (2021)/Subs/English.srt';
 const BAKERY = 'Films/The Night Bakery (2023)/The Night Bakery (2023) 2160p.mkv';
 const DAMAGED = 'Films/Twelve Violins (1995)/Twelve Violins (1995).mkv';
 const REMOVED = 'Films/Under the Marble Bridge (2012).mkv';
+const TICK = 'Shows/The Clockmakers/S01/1x01 The Clockmakers.mp4';
+const TICK_SMALL = 'Shows/The Clockmakers/S01/1x01 The Clockmakers 480p.mp4';
 const lights = (episode: number) =>
   `Shows/Northern Lights/Season 1/Northern.Lights.S01E0${episode}.mkv`;
 
@@ -43,6 +47,8 @@ const LENGTHS: Record<string, number> = {
   [ORCHARD]: 100,
   [BAKERY]: 100,
   [REMOVED]: 10,
+  [TICK]: 60,
+  [TICK_SMALL]: 60,
   [lights(1)]: 20,
   [lights(2)]: 60,
   [lights(3)]: 60,
@@ -226,6 +232,86 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
     await app.see('//button[. = "Continue S1 E3"]');
   });
 
+  const row = (episode: number) => `//ol/li[${episode}]`;
+  /** The rows that have a play button or are lighter, and the one that is next. */
+  const looks = () =>
+    app.page.executeScript<{ button: string[]; lighter: string[]; next: string[] }>(ROWS);
+
+  /** The row of an episode in both sizes of the window, with the mouse on it. */
+  const takeRowPictures = async (name: string, episode: number) => {
+    await app.pointAt(row(episode));
+    await app.takePicture(name);
+    await app.resize(SMALLEST);
+    await app.pointAt(row(episode));
+    await app.takePicture(`${name}-small`);
+    await app.resize(NORMAL);
+  };
+
+  test('nothing stays on a row that was pressed when the mouse leaves it', async () => {
+    await openPage('Series', 'Northern Lights 2015');
+    await app.pointAt(row(2), 'press');
+    const viewer = await vlcWith(at(lights(2)));
+    await app.see(`${row(2)}//p[. = "Playing in VLC"]`);
+    // It plays already, so there is nothing to press.
+    expect((await looks()).button).toEqual([]);
+    await viewer.goTo(20);
+    await expect.poll(shownSecond, { timeout: 5000 }).toBeGreaterThanOrEqual(20);
+    await takeRowPictures('playing-row', 2);
+    await app.pointAt(row(2), 'press');
+    await wait(1000);
+    expect(openIn(disk.path)).toBe(1);
+    await viewer.close();
+    await untilBarIsGone();
+    await app.pointAt(row(2));
+    expect((await looks()).button).toEqual(['2']);
+    await takeRowPictures('series-row-started', 2);
+
+    await app.pointAt('//h1');
+
+    expect(await looks()).toEqual({ button: [], lighter: ['2'], next: ['2'] });
+    await app.takePicture('series-row-started-rest');
+    // A mark is no play, and leaves nothing behind either.
+    await app.pointAt(`${row(4)}//button[@aria-pressed]`, 'press');
+    await app.pointAt(`${row(4)}//button[@aria-pressed = "true"]`, 'press');
+    await app.pointAt('//h1');
+    expect(await looks()).toEqual({ button: [], lighter: ['2'], next: ['2'] });
+    expect(openIn(disk.path)).toBe(0);
+  });
+
+  test('nothing stays on a row after the question which copy to play', async () => {
+    await openPage('Series', 'The Clockmakers 2018');
+    await app.pointAt(row(1), 'press');
+    await app.see('//dialog[@open][h2[. = "Which copy do you want to play?"]]');
+    await app.pointAt('//dialog[@open]//li//button[contains(., "480p")]', 'press');
+
+    const viewer = await vlcWith(at(TICK_SMALL));
+    await app.pointAt('//h1');
+    expect((await looks()).button).toEqual([]);
+    await viewer.close();
+    await untilBarIsGone();
+    expect(await looks()).toEqual({ button: [], lighter: ['1'], next: ['1'] });
+    await app.takePicture('series-row-after-question');
+  });
+
+  test('the row of a started episode goes on, and has a way to the beginning', async () => {
+    await openPage('Series', 'Northern Lights 2015');
+    await app.pointAt(row(2), 'press');
+    const viewer = await vlcWith(at(lights(2)));
+    expect((await viewer.status()).time).toBeGreaterThanOrEqual(20);
+    await viewer.close();
+    await untilBarIsGone();
+
+    await app.pointAt(row(2));
+    await app.pointAt(`${row(2)}//button[. = "Play from the beginning"]`, 'press');
+
+    const again = await vlcWith(at(lights(2)));
+    expect((await again.status()).time).toBeLessThan(8);
+    await again.close();
+    await untilBarIsGone();
+    await app.pointAt('//h1');
+    expect((await looks()).button).toEqual([]);
+  });
+
   test('of two copies the viewer picks one, and Continue opens it again', async () => {
     await openPage('Movies', 'Foggy Harbor 2008');
     await app.press(PLAY);
@@ -325,7 +411,7 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
     await openPage('Series', 'Northern Lights 2015');
     await app.page.executeScript(`
       for (const row of [...document.querySelectorAll('ol li')].slice(0, 3)) {
-        [...row.querySelectorAll('button')].find((b) => b.innerText.match(/Play|Continue/)).click();
+        row.querySelector('button[aria-label^="Play"], button[aria-label^="Continue"]').click();
       }
     `);
     const viewer = await vlcWith(at(lights(3)));
