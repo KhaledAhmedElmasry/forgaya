@@ -19,7 +19,7 @@ const WAIT = 10_000;
 /** How long the app may take to open. Without an end, nobody would learn that it did not. */
 const OPENS_WITHIN = 20_000;
 const PICTURES = resolve('tests/e2e/pictures');
-const PROGRAM = resolve(
+export const PROGRAM = resolve(
   'target/debug',
   process.platform === 'win32' ? 'forgaya.exe' : 'forgaya',
 );

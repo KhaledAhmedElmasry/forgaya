@@ -52,12 +52,26 @@ export async function untilEnded(program: Program, milliseconds = 10_000) {
   return !isRunning(program);
 }
 
+const WINDOWS_OF = 'tests/e2e/appWindows.py';
+
+/** Whether a program has a window that the viewer sees. */
+export function hasWindow({ pid }: Program) {
+  const count =
+    process.platform === 'win32'
+      ? execFileSync('powershell', [
+          ...['-NoProfile', '-Command'],
+          `[int]((Get-Process -Id ${pid}).MainWindowHandle -ne 0)`,
+        ])
+      : execFileSync('python3', [WINDOWS_OF, 'count', `${pid}`]);
+  return Number(count.toString()) > 0;
+}
+
 /** Asks a window to close, as pressing its X does. The program can still say no. */
 export function pressClose({ pid }: Program) {
   if (process.platform === 'win32') {
     // Without `/F` this only sends the message that the X sends.
     execFileSync('taskkill', ['/PID', `${pid}`], { stdio: 'ignore' });
   } else {
-    execFileSync('python3', ['tests/e2e/pressClose.py', `${pid}`]);
+    execFileSync('python3', [WINDOWS_OF, 'close', `${pid}`]);
   }
 }

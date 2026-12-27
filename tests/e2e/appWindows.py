@@ -1,6 +1,7 @@
-"""Presses the X of the windows of one program, for the tests on Linux.
+"""Finds the windows of one program that a viewer sees, for the tests on Linux.
 
-Usage: python3 pressClose.py <process id>
+    python3 appWindows.py count <process id>    prints how many there are
+    python3 appWindows.py close <process id>    presses the X of the first one
 
 A test has no desktop around it that draws an X, so this sends the message that a
 desktop would send then. It needs nothing but Python and the X library.
@@ -29,10 +30,25 @@ x11.XGetWindowProperty.argtypes = [
     c_void_p, c_ulong, c_ulong, c_long, c_long, c_int, c_ulong, POINTER(c_ulong),
     POINTER(c_int), POINTER(c_ulong), POINTER(c_ulong), POINTER(POINTER(c_ubyte)),
 ]
+x11.XFetchName.argtypes = [c_void_p, c_ulong, POINTER(c_void_p)]
+x11.XGetWindowAttributes.argtypes = [c_void_p, c_ulong, c_void_p]
 x11.XSendEvent.argtypes = [c_void_p, c_ulong, c_int, c_long, c_void_p]
 
 ANY_TYPE = 0
 CLIENT_MESSAGE = 33
+
+
+VIEWABLE = 2
+
+
+class Attributes(Structure):
+    _fields_ = [
+        ("place", c_int * 6), ("visual", c_void_p), ("root", c_ulong),
+        ("kinds", c_int * 4), ("planes", c_ulong * 2), ("save_under", c_int),
+        ("colormap", c_ulong), ("map_installed", c_int), ("map_state", c_int),
+        # The rest is of no use here, but the library writes it all the same.
+        ("room", c_long * 12),
+    ]
 
 
 class ClientMessage(Structure):
@@ -87,19 +103,40 @@ def windows(parent, depth=3):
     return found + [inside for one in found for inside in windows(one, depth - 1)]
 
 
-program = int(sys.argv[1])
+def is_seen(window):
+    """Menus and hints are windows too, but only a real one has a title."""
+    about, title = Attributes(), c_void_p()
+    x11.XGetWindowAttributes(display, window, byref(about))
+    x11.XFetchName(display, window, byref(title))
+    has_title = bool(title) and cast(title, c_char_p).value != b""
+    if title:
+        x11.XFree(title)
+    return has_title and about.map_state == VIEWABLE
+
+
+def press_x(window):
+    event = Event()
+    event.client.type = CLIENT_MESSAGE
+    event.client.window = window
+    event.client.message_type = atom(b"WM_PROTOCOLS")
+    event.client.format = 32
+    event.client.data[0] = delete
+    x11.XSendEvent(display, window, 0, 0, byref(event))
+
+
+wanted, program = sys.argv[1], int(sys.argv[2])
 delete = atom(b"WM_DELETE_WINDOW")
-pressed = 0
-for window in windows(x11.XDefaultRootWindow(display)):
-    if program in numbers(window, b"_NET_WM_PID") and delete in numbers(window, b"WM_PROTOCOLS"):
-        event = Event()
-        event.client.type = CLIENT_MESSAGE
-        event.client.window = window
-        event.client.message_type = atom(b"WM_PROTOCOLS")
-        event.client.format = 32
-        event.client.data[0] = delete
-        x11.XSendEvent(display, window, 0, 0, byref(event))
-        pressed += 1
-x11.XCloseDisplay(display)
-if not pressed:
+found = [
+    window
+    for window in windows(x11.XDefaultRootWindow(display))
+    if program in numbers(window, b"_NET_WM_PID")
+    and delete in numbers(window, b"WM_PROTOCOLS")
+    and is_seen(window)
+]
+if wanted == "count":
+    print(len(found))
+elif found:
+    press_x(found[0])
+else:
     sys.exit(f"program {program} has no window to close")
+x11.XCloseDisplay(display)
