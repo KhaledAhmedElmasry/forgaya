@@ -65,9 +65,11 @@ export function SetCard({ set }: SetCardProps) {
         draggable={false}
         className="group block"
       >
-        <span className="relative block aspect-2/3 pt-2.5 pr-2.5">
+        <span className="relative block aspect-2/3">
           <span className="absolute inset-0 bottom-2.5 left-2.5 rounded-card border border-line bg-raised" />
-          <span className={`${COVER} relative size-full group-hover:border-main`}>
+          <span
+            className={`${COVER} absolute inset-0 top-2.5 right-2.5 group-hover:border-main`}
+          >
             <Poster file={set.poster ?? set.movies[0]?.poster ?? null} icon="movies" />
           </span>
         </span>
