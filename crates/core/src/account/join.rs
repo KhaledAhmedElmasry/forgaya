@@ -329,13 +329,9 @@ impl<'a> Joining<'a> {
             .max()
             .filter(|_| watched != said.watched);
 
-        // It was marked by hand there, and then there is no place to go on from.
-        let is_finished_there =
-            said.watched && base.is_some_and(|base| !base.watched && base.place == said.place);
-        let said_place = said.place.filter(|_| !is_finished_there);
         let place_here = self.place_here(video, files, base);
-        let place = place_here.map_or(Place::There(said_place), |here| {
-            join_place(here, base, said.watched, said_place, title.changed_at)
+        let place = place_here.map_or(Place::There(said.place), |here| {
+            join_place(here, base, said.watched, said.place, title.changed_at)
         });
 
         let mut to_send = VideoToSend {
@@ -343,7 +339,9 @@ impl<'a> Joining<'a> {
             watched: marked_at.map(|_| watched),
             ..nothing_to_send(video)
         };
-        if place.position() != position_of(said.place) {
+        // A mark takes the place away there, if that does not come with it.
+        let would_go = to_send.watched == Some(true) && place.position().is_some();
+        if would_go || place.position() != position_of(said.place) {
             let sent_at = match place {
                 Place::Here(..) => place_here.filter(|here| here.may_send).map(|here| here.at),
                 Place::There(_) => Some(0),

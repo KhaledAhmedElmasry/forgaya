@@ -137,7 +137,12 @@ impl Account {
         let title = self.0.get_or_insert_default();
         for video in videos {
             let known = title.videos.entry(video.episode).or_default();
+            let was_watched = known.watched;
             known.watched = video.watched.unwrap_or(known.watched);
+            let is_finished = known.watched && !was_watched;
+            if video.place == PlaceToSend::Unchanged && is_finished {
+                known.place = None;
+            }
             if known.place.is_some_and(|place| place.at > video.at) {
                 continue;
             }
@@ -168,10 +173,12 @@ impl Account {
         account
     }
 
-    /// Marks it on the website. A place stays, because the website may leave it.
+    /// Marks it on the website. When it becomes watched, its place goes.
     pub fn mark(&mut self, video: Video, watched: bool, now: i64) {
         let title = self.0.get_or_insert_default();
-        title.videos.entry(video).or_default().watched = watched;
+        let known = title.videos.entry(video).or_default();
+        known.place = known.place.filter(|_| known.watched || !watched);
+        known.watched = watched;
         title
             .videos
             .retain(|_, video| *video != AccountVideo::default());

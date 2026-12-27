@@ -167,7 +167,6 @@ fn the_newest_minute_wins_when_both_went_on() {
     }
 }
 
-// The website may leave the minute when something is marked there by hand.
 #[test]
 fn a_video_that_is_marked_on_the_website_is_not_offered_to_go_on() {
     let mut computer = Computer::default();
@@ -196,6 +195,27 @@ fn watching_again_keeps_the_mark_and_brings_the_minute() {
 
     assert_eq!(account.known(MOVIE), (true, Some(15)));
     assert_eq!(two.known(MOVIE), (true, Some(15), 30));
+}
+
+// One name of the title was watched and another one is being watched again, and only now
+// both are matched to it.
+#[test]
+fn a_mark_for_a_video_that_is_being_watched_again_keeps_its_minute() {
+    let (mut computer, mut elsewhere) = (Computer::default(), Computer::default());
+    computer.play(MOVIE, 40, 10);
+    let mut account = Account::default();
+    computer.sync(&mut account, 20);
+    elsewhere.sync(&mut account, 21);
+
+    // The mark is older than the minute.
+    computer.here.get_mut(&MOVIE).unwrap().watch.watched = true;
+    computer.sync(&mut account, 40);
+    elsewhere.sync(&mut account, 50);
+
+    assert_eq!(account.known(MOVIE), (true, Some(40)));
+    assert_eq!(computer.known(MOVIE), (true, Some(40), 10));
+    assert_eq!(elsewhere.known(MOVIE), (true, Some(40), 10));
+    assert_eq!(computer.sync(&mut account, 60), []);
 }
 
 #[test]
