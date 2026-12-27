@@ -1,0 +1,10 @@
+//! What Forgaya can do, and the ports it needs to do it.
+//!
+//! A port is a trait. The real parts behind the ports (VLC, SQLite, TMDB,
+//! TrackIt) live in their own crates, so each can be replaced alone.
+
+mod follow_playback;
+mod player;
+
+pub use follow_playback::follow_playback;
+pub use player::{PlayRequest, PlaybackStatus, Player, PlayerError, PlayerSession};
