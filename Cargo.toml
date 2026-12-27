@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "tools/*"]
+members = ["crates/*", "src-tauri", "tools/*"]
 
 [workspace.package]
 version = "0.1.0"
@@ -21,6 +21,8 @@ thiserror = "2"
 ureq = { version = "3", default-features = false }
 getrandom = { version = "0.4", features = ["std"] }
 rfd = { version = "0.18", default-features = false }
+tauri = "2.13"
+tauri-build = "2.8"
 tempfile = "3"
 windows-registry = "0.101"
 
