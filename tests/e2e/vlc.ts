@@ -86,12 +86,9 @@ export function makeVideo(file: string, seconds: number, ...more: string[]) {
   ]);
 }
 
-/**
- * Makes a video that does not say how long it is, as a recording that broke off. The
- * file has to be an `.mkv`.
- */
+/** Makes a video that does not say how long it is: only its pictures, one by one. */
 export const makeVideoWithoutLength = (file: string) =>
-  makeVideo(file, 60, '-f', 'matroska', '-live', '1');
+  makeVideo(file, 60, '-r', '25', '-c:v', 'mpeg2video', '-f', 'mpeg2video');
 
 type Status = {
   state: string;
@@ -115,11 +112,11 @@ export type OpenVlc = {
 
 const portOf = (words: string) => /--http-port=(\d+)/.exec(words)?.[1];
 
-/** The windows of VLC that play this file now. */
-const playing = (file: string) =>
+/** Every VLC that plays this file, or something in this folder. */
+export const playing = (file: string) =>
   programs().filter(({ words }) => words.includes(file) && portOf(words));
 
-/** Every VLC that plays something of this folder now. */
+/** How many VLCs play something in this folder now. */
 export const openIn = (folder: string) => playing(folder).length;
 
 /**

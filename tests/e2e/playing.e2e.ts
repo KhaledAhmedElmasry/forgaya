@@ -13,13 +13,14 @@ import {
 import { type FakeTmdb, startFakeTmdb } from './fakeTmdb';
 import { fillInFolders, getNames } from './folders';
 import { makeMedia } from './madeUpMedia';
-import { hasWindow, isRunning, pressClose, untilEnded } from './processes';
+import { hasWindow, isRunning, type Program, pressClose, untilEnded } from './processes';
 import {
   closeAllIn,
   makeVideo,
   makeVideoWithoutLength,
   missingForPlaying,
   openIn,
+  playing,
   vlcToOpen,
   vlcWith,
 } from './vlc';
@@ -245,6 +246,26 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
     const again = await vlcWith(at(HARBOR_SMALL));
     expect((await again.status()).time).toBeGreaterThanOrEqual(60);
     await again.close();
+    await untilBarIsGone();
+  });
+
+  test('VLC stays closed when the viewer closes it as soon as it opens', async () => {
+    await openPage('Movies', 'Foggy Harbor 2008');
+    await app.press(CONTINUE);
+    await expect.poll(() => openIn(disk.path), { interval: 20, timeout: 9000 }).toBe(1);
+    const [program] = playing(disk.path);
+    while (program && !hasWindow(program)) {
+      await wait(20);
+    }
+    pressClose(program as Program);
+
+    await untilBarIsGone();
+    await wait(3000);
+    expect(openIn(disk.path)).toBe(0);
+    await app.press(CONTINUE);
+    const viewer = await vlcWith(at(HARBOR_SMALL));
+    expect((await viewer.status()).time).toBeGreaterThanOrEqual(60);
+    await viewer.close();
     await untilBarIsGone();
   });
 
