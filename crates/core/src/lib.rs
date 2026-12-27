@@ -20,4 +20,4 @@ pub use matching::{
 };
 pub use playback::PlaybackPosition;
 pub use shelf::{KnownMovie, MovieCard, MovieSet, arrange_movies};
-pub use watching::{EpisodePlace, Progress, VideoKey, Watch, next_episode};
+pub use watching::{EpisodePlace, Progress, VideoKey, Watch, episode_after, next_episode};
