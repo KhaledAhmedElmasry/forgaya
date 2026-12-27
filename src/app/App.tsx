@@ -6,6 +6,7 @@ import { LibraryContext } from '@/shared/library/LibraryContext';
 import type { LibraryStore } from '@/shared/library/libraryStore';
 import { PlayingContext } from '@/shared/playing/PlayingContext';
 import { createPlayingStore } from '@/shared/playing/playingStore';
+import { useKeyboardMark } from './useKeyboardMark';
 
 type AppProps = {
   router: DataRouter;
@@ -13,6 +14,7 @@ type AppProps = {
 };
 
 export function App({ router, library }: AppProps) {
+  useKeyboardMark();
   const [playing] = useState(() => createPlayingStore(library));
 
   return (
