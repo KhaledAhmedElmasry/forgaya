@@ -30,6 +30,7 @@ tauri = "2.13"
 tauri-build = "2.8"
 tauri-plugin-dialog = "2.9"
 tempfile = "3"
+unicode-normalization = "0.1"
 windows-registry = "0.101"
 
 [workspace.lints.rust]
