@@ -28,8 +28,9 @@ owner has decided. Then read the file in `docs/` for the part you are touching.
    [docs/ci.md](docs/ci.md).
 10. **All rights reserved.** Nobody may use this code. Never add an open source license. The
     words are in [LICENSE](LICENSE).
-11. **This repository is meant to be public.** Never commit a key, a password, a personal
-    detail or a private address. The history keeps everything, even after a delete.
+11. **This repository is public.** Never commit a key, a password, a personal detail or a
+    private address. The names of the owner’s own movies and files are private too, so tests
+    and pictures use made-up titles. The history keeps everything, even after a delete.
 
 ## Commands
 
@@ -49,16 +50,17 @@ The slower tests, with the real VLC and the real window, are in
 
 ## Where things go
 
-| You are adding                               | Put it in                                                    |
-| -------------------------------------------- | ------------------------------------------------------------ |
-| A rule about titles, positions or file names | `crates/core`                                                |
-| Something the app can do, or a port          | `crates/actions`                                             |
-| A real service or player behind a port       | its own crate in `crates/`                                   |
-| A command the screens can call               | `src-tauri`, with its permission in `capabilities/main.json` |
-| A page                                       | `src/pages/<name>`                                           |
-| A building block used by more than one page  | `src/shared/ui`                                              |
-| A word the viewer reads                      | `src/shared/text/en.json`                                    |
-| A call to Rust                               | `src/shared/bridge`                                          |
+| You are adding                               | Put it in                                                        |
+| -------------------------------------------- | ---------------------------------------------------------------- |
+| A rule about titles, positions or file names | `crates/core`                                                    |
+| Something the app can do, or a port          | `crates/actions`                                                 |
+| A real service or player behind a port       | its own crate in `crates/`                                       |
+| A command the screens can call               | `src-tauri`: `commands.rs`, `build.rs`, `capabilities/main.json` |
+| A page                                       | `src/pages/<name>`                                               |
+| Something several pages know, as the library | `src/shared/library`                                             |
+| A building block used by more than one page  | `src/shared/ui`                                                  |
+| A word the viewer reads                      | `src/shared/text/en.json`                                        |
+| A call to Rust                               | `src/shared/bridge`                                              |
 
 `core` and `actions` never use Tauri, VLC, TMDB, SQLite or TrackIt.
 [docs/architecture.md](docs/architecture.md) has the reasons.

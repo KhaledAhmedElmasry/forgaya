@@ -13,13 +13,13 @@ A fast Windows app for the videos already on your computer.
 ![Built with Rust, Tauri 2 and React](https://img.shields.io/badge/built%20with-Rust%20%C2%B7%20Tauri%202%20%C2%B7%20React-24364F)
 ![All rights reserved](https://img.shields.io/badge/code-all%20rights%20reserved-24364F)
 
-<img src="docs/assets/app-home.png" alt="The Forgaya window, with a sidebar and an empty library" />
+<img src="docs/assets/app-home.png" alt="The Forgaya window, with a sidebar and a library that is ready" />
 
 </div>
 
 > [!NOTE]
-> Forgaya is **in development** and cannot show a library yet. There is nothing to download
-> until version 1.
+> Forgaya is **in development**. It finds a library, but has no posters and plays nothing yet.
+> There is nothing to download until version 1.
 
 ## What it is
 
@@ -34,12 +34,14 @@ Forgaya only reads your files. It never renames, moves or deletes them.
 
 Version 1 is built in seven phases. Only the ticked lines exist today.
 
-- [x] The app window, the sidebar and the five pages, still empty
+- [x] The app window, the sidebar and the five pages
 - [x] A small trial that checks VLC on your computer
-- [ ] Finds movies, series, seasons, episodes and subtitles in your folders
+- [x] Finds movies, movie sets, series, seasons, episodes and subtitles in your folders
+- [x] Looks only for what changed since the last time
 - [ ] Real names and posters from TMDB, with your own free key
 - [ ] A “Needs your help” list for file names that are unclear
-- [ ] Home, movies, series, search and settings with your library in them
+- [ ] The finished home, movies, series and search pages
+- [ ] Says which part of a movie set you do not have
 - [ ] Plays in VLC, resumes where you stopped, and marks a title watched at 90%
 - [ ] Optional account, in sync with TrackIt
 - [ ] Updates itself, after asking
@@ -48,11 +50,15 @@ Version 1 is built in seven phases. Only the ticked lines exist today.
 
 ## Pictures
 
-The app today:
+The app today, with made-up titles. The posters come next:
 
-| Movies                                                                      | Settings                                                                             |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| <img src="docs/assets/app-movies.png" alt="The Movies page, still empty" /> | <img src="docs/assets/app-settings.png" alt="The Settings page, with the version" /> |
+| Choosing the folders                                                                                        | Movies                                                                                                 |
+| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| <img src="docs/assets/app-folders.png" alt="Choosing which folder holds the movies and which the series" /> | <img src="docs/assets/app-movies.png" alt="The Movies page, with a set of three movies as one card" /> |
+
+| Series                                                                                              | Settings                                                                                                        |
+| --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| <img src="docs/assets/app-series.png" alt="The Series page, with the seasons of two series open" /> | <img src="docs/assets/app-settings.png" alt="The Settings page, with the folders and a file that needs help" /> |
 
 Where it is going. This is the approved design, with made-up titles:
 
@@ -67,7 +73,7 @@ Where it is going. This is the approved design, with made-up titles:
 | The work    | [Rust](https://www.rust-lang.org)                                                                                 |
 | The window  | [Tauri 2](https://v2.tauri.app)                                                                                   |
 | The screens | [React](https://react.dev), [TypeScript](https://www.typescriptlang.org), [Tailwind CSS](https://tailwindcss.com) |
-| Saved data  | [SQLite](https://www.sqlite.org), from phase 3                                                                    |
+| Saved data  | [SQLite](https://www.sqlite.org)                                                                                  |
 | The player  | [VLC](https://www.videolan.org)                                                                                   |
 
 ## How it is put together
@@ -76,12 +82,15 @@ The rules of the app sit in the middle and know nothing about VLC, TMDB or Track
 those is a separate part that can be replaced alone.
 
 ```text
-crates/core       the rules: positions, the 90% rule
+crates/core       the rules: reading names, sorting a library, positions
 crates/actions    what the app can do, and the ports it needs
+crates/folders    lists the files on the disk
+crates/store      the saved data, in SQLite
 crates/vlc        the VLC part
 src-tauri         the Windows app, which joins everything
 src               the screens
 tools/vlc-trial   the VLC trial
+tools/speed       measures the speed with a large made-up library
 docs              architecture, design, development, CI/CD
 ```
 
