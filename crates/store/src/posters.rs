@@ -1,14 +1,20 @@
 use std::collections::HashSet;
 use std::ffi::{OsStr, OsString};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::{fs, io, process};
+use std::time::Duration;
+use std::{fs, io, process, thread};
 
 use forgaya_actions::{PosterError, PosterFolder};
 use forgaya_core::is_poster_name;
 
 /// How many pictures were written since the app started.
 static SAVED: AtomicU64 = AtomicU64::new(0);
+
+/// Windows does not replace a file while another program has it open, such as the
+/// window that shows it or a virus scanner. Those are done in a moment.
+const TRIES: usize = 5;
+const MOMENT: Duration = Duration::from_millis(20);
 
 /// Posters as files in the data folder of the app.
 #[derive(Debug, Clone)]
@@ -58,6 +64,7 @@ impl PosterFiles {
     }
 
     fn remove_others(&self, names: &HashSet<String>) -> io::Result<()> {
+        let mut result = Ok(());
         for entry in self.entries()? {
             let entry = entry?;
             let is_kept = entry
@@ -65,10 +72,11 @@ impl PosterFiles {
                 .to_str()
                 .is_some_and(|name| names.contains(&format!("/{name}")));
             if !is_kept && entry.file_type()?.is_file() {
-                fs::remove_file(entry.path())?;
+                // One that is in use does not keep the others.
+                result = result.and(fs::remove_file(entry.path()));
             }
         }
-        Ok(())
+        result
     }
 
     /// All that is in the folder, which is nothing before the first poster.
@@ -97,19 +105,39 @@ impl PosterFiles {
         let number = SAVED.fetch_add(1, Ordering::Relaxed);
         let unfinished = path.with_extension(format!("{}-{number}.unfinished", process::id()));
         fs::write(&unfinished, picture)?;
-        fs::rename(unfinished, path)
+        put_in_place(&unfinished, &path).or_else(|error| {
+            fs::remove_file(&unfinished)?;
+            // A name of TMDB always means the same picture, so the old one will do.
+            if is_picture(&path) {
+                Ok(())
+            } else {
+                Err(error)
+            }
+        })
     }
 }
 
 impl PosterFolder for PosterFiles {
-    /// An empty file is what a power cut can leave behind.
     fn has(&self, name: &str) -> bool {
-        self.file(name)
-            .and_then(|path| fs::metadata(path).ok())
-            .is_some_and(|file| file.is_file() && file.len() > 0)
+        self.file(name).is_some_and(|path| is_picture(&path))
     }
 
     fn save(&self, name: &str, picture: &[u8]) -> Result<(), PosterError> {
         self.write(name, picture).map_err(PosterError)
     }
+}
+
+fn put_in_place(unfinished: &Path, path: &Path) -> io::Result<()> {
+    for _ in 1..TRIES {
+        if fs::rename(unfinished, path).is_ok() {
+            return Ok(());
+        }
+        thread::sleep(MOMENT);
+    }
+    fs::rename(unfinished, path)
+}
+
+/// An empty file is what a power cut can leave behind.
+fn is_picture(path: &Path) -> bool {
+    fs::metadata(path).is_ok_and(|file| file.is_file() && file.len() > 0)
 }
