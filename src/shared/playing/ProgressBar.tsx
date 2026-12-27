@@ -4,9 +4,12 @@ type ProgressBarProps = {
   position: Position;
 };
 
-/** How much of a video is played. The time beside it says the same in words. */
-export function ProgressBar({ position }: ProgressBarProps) {
-  const percent = (position.seconds / position.length) * 100;
+/**
+ * How much of a video is played. It lies at the lower edge of its picture, or alone. The
+ * time beside it says the same in words.
+ */
+export function ProgressBar({ position: { seconds, length } }: ProgressBarProps) {
+  const percent = length > 0 ? Math.min(100, (seconds / length) * 100) : 0;
 
   return (
     <span aria-hidden="true" className="block h-1.5 bg-deep/60">

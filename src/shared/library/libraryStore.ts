@@ -40,6 +40,9 @@ export type LibraryState = {
   matching: Matching;
 };
 
+/** Puts a change in the library. What stays the same has to stay the same object. */
+export type LibraryChange = (library: Library) => Library;
+
 export type LibraryStore = ReturnType<typeof createLibraryStore>;
 
 /** How often new names and posters show while they are still being found. */
@@ -70,6 +73,18 @@ export function createLibraryStore() {
     }
   };
 
+  /** The library as Rust gave it. */
+  let saved: Library | null | undefined;
+  /** What the viewer already sees, and Rust did not give yet. */
+  const ahead = new Map<object, LibraryChange>();
+  const show = (library: Library | null | undefined, changes?: Partial<LibraryState>) => {
+    saved = library;
+    change({
+      ...changes,
+      library: library && [...ahead.values()].reduce((shown, put) => put(shown), library),
+    });
+  };
+
   let loads = 0;
   let shown = 0;
   /** Shows what is saved now. A slow answer never replaces a newer one. */
@@ -79,7 +94,7 @@ export function createLibraryStore() {
     const library = await loadLibrary();
     if (load > shown) {
       shown = load;
-      change({ library });
+      show(library);
     }
   };
 
@@ -89,10 +104,7 @@ export function createLibraryStore() {
       await step();
       return true;
     } catch (thrown) {
-      change({
-        library: state.library ?? null,
-        scan: { state: 'failed', problem: problemFrom(thrown) },
-      });
+      show(saved ?? null, { scan: { state: 'failed', problem: problemFrom(thrown) } });
       return false;
     }
   };
@@ -177,6 +189,22 @@ export function createLibraryStore() {
 
     scan,
     match,
+
+    /** Shows what is saved now. If that fails, every page says why. */
+    reload: () => attempt(refresh),
+
+    /**
+     * Shows a change before Rust gives it, on every library that comes meanwhile. The
+     * `owner` puts another change in its place, or takes it away with `null`.
+     */
+    showAhead: (owner: object, change: LibraryChange | null) => {
+      if (change === null) {
+        ahead.delete(owner);
+      } else {
+        ahead.set(owner, change);
+      }
+      show(saved);
+    },
 
     /** Tells whether the folders were saved, once they are scanned. */
     choose: async (folders: LibraryFolders) => {

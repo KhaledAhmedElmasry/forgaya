@@ -1,6 +1,10 @@
+import { useRef, useState } from 'react';
 import type { Version, Watch } from '@/shared/bridge/library';
-import { playVideo, type VideoKey } from '@/shared/bridge/playing';
+import type { VideoKey } from '@/shared/bridge/playing';
+import { useText } from '@/shared/text';
 import { Button } from '@/shared/ui/Button';
+import { CopyChoice } from './CopyChoice';
+import { useIsOpen, usePlayingStore } from './PlayingContext';
 
 type PlayButtonProps = {
   video: VideoKey;
@@ -10,10 +14,67 @@ type PlayButtonProps = {
   children: string;
 };
 
-/** Opens a video in VLC. When there are several copies, it asks which one first. */
-export function PlayButton({ video, versions, children }: PlayButtonProps) {
-  const version = versions[0]?.path ?? null;
-  const play = () => playVideo({ video, version, fromStart: false }, () => {});
+/**
+ * Opens a video in VLC, where the viewer stopped. When there are several copies, it asks
+ * which one first. Only going on opens the copy that was used before without asking.
+ */
+export function PlayButton({ video, watch, versions, children }: PlayButtonProps) {
+  const { t } = useText();
+  const { play } = usePlayingStore();
+  const isOpen = useIsOpen(video);
+  const button = useRef<HTMLButtonElement>(null);
+  /** What to play once a copy is chosen, or `null` when nothing is asked. */
+  const [asked, setAsked] = useState<{ fromStart: boolean } | null>(null);
+  const isStarted = watch.position !== null;
 
-  return <Button onClick={play}>{children}</Button>;
+  const start = (fromStart: boolean) => {
+    const used = versions.find(({ path }) => path === watch.version);
+    if (versions.length < 2) {
+      play({ video, version: null, fromStart });
+    } else if (isStarted && !fromStart && used !== undefined) {
+      play({ video, version: used.path, fromStart });
+    } else {
+      setAsked({ fromStart });
+    }
+  };
+
+  return (
+    <span className="inline-flex items-center gap-4">
+      {/* Not `disabled`, because then the keyboard would lose its place. */}
+      <Button
+        ref={button}
+        aria-disabled={isOpen}
+        onClick={() => {
+          if (!isOpen) {
+            start(false);
+          }
+        }}
+      >
+        {isOpen ? t('playing.open') : children}
+      </Button>
+      {isStarted && !isOpen && (
+        <button
+          type="button"
+          className="rounded-control text-info text-sm hover:text-text"
+          onClick={() => {
+            // This one goes away when the video opens.
+            button.current?.focus();
+            start(true);
+          }}
+        >
+          {t('playing.fromStart')}
+        </button>
+      )}
+      {asked !== null && (
+        <CopyChoice
+          versions={versions}
+          onClose={() => setAsked(null)}
+          onChoose={({ path }) => {
+            setAsked(null);
+            play({ video, version: path, ...asked });
+          }}
+        />
+      )}
+    </span>
+  );
 }
