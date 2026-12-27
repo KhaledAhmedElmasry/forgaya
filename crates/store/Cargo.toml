@@ -1,0 +1,21 @@
+[package]
+name = "forgaya-store"
+description = "The saved data of Forgaya, in one SQLite file."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+forgaya-core.workspace = true
+forgaya-actions.workspace = true
+rusqlite.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
