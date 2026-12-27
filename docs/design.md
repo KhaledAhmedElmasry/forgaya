@@ -49,4 +49,22 @@ Three tests in `tests/palette` hold this:
 | Page title    | 40, bold                                                           |
 | Section title | 20, bold                                                           |
 
-The play mark is a placeholder until the real logo is chosen.
+## Logo
+
+<img src="../src-tauri/icons/forgaya-icon.svg" width="96" alt="The Forgaya icon" />
+
+An **F** made of a film strip with three holes. Its top bar is a resume bar, and a play button
+sits below it. The owner chose it on 27 December 2026. Keep its shape and colors as they are.
+
+| File                               | Use                                                                               |
+| ---------------------------------- | --------------------------------------------------------------------------------- |
+| `src-tauri/icons/forgaya-icon.svg` | The tile. Every app icon is made from it                                          |
+| `src-tauri/icons/forgaya-mark.svg` | The mark alone, for dark backgrounds                                              |
+| `src/shared/ui/LogoMark.tsx`       | The same mark inside the app, in the colors of the palette                        |
+| `docs/assets/social-preview.png`   | The picture that shows when the repository is shared. It is set by hand on GitHub |
+
+After a change, make the app icons again with
+`pnpm tauri icon src-tauri/icons/forgaya-icon.svg`, and keep only the files that
+`src-tauri/tauri.conf.json` names.
+
+The three holes blur into a gray stripe at 16 pixels. From 24 pixels up they are clear.
