@@ -16,6 +16,7 @@ forgaya-actions = { path = "crates/actions" }
 forgaya-folders = { path = "crates/folders" }
 forgaya-store = { path = "crates/store" }
 forgaya-tmdb = { path = "crates/tmdb" }
+forgaya-trackit = { path = "crates/trackit" }
 forgaya-vault = { path = "crates/vault" }
 forgaya-vlc = { path = "crates/vlc" }
 rusqlite = { version = "0.44", features = ["bundled", "fallible_uint"] }

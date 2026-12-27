@@ -1,0 +1,285 @@
+//! A pretend TrackIt on this computer. It keeps accounts, and does what `docs/trackit.md`
+//! says, so whole stories can be played against it. The real one is never asked.
+
+mod account;
+mod web;
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::net::{Ipv4Addr, TcpListener};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::thread;
+use std::time::Duration;
+
+use serde_json::{Value, json};
+
+use account::PretendAccount;
+pub use account::Title;
+use web::Question;
+
+/// A title by its kind, `movie` or `tv`, and its number in TMDB.
+pub type Number = (&'static str, u32);
+/// The season and the episode, or `None` for a movie.
+pub type Video = Option<(u16, u16)>;
+
+/// Nobody can send more than this at once.
+const MOST_TITLES: usize = 100;
+const MOST_VIDEOS: usize = 2_000;
+
+#[derive(Clone)]
+pub struct PretendTrackIt {
+    pub address: String,
+    shared: Arc<Shared>,
+}
+
+#[derive(Default)]
+struct Shared {
+    site: Mutex<Site>,
+    released: Condvar,
+}
+
+/// What goes wrong with the next questions.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Trouble {
+    #[default]
+    None,
+    /// Its database can not be reached.
+    Down,
+    /// The calls for syncing are not live yet.
+    NotReady,
+    /// What was sent is saved, but the connection breaks before the answer.
+    LosesAnswers,
+    /// Nothing is answered until this changes.
+    Hangs,
+}
+
+#[derive(Default)]
+struct Site {
+    now: i64,
+    accounts: BTreeMap<String, PretendAccount>,
+    /// The email behind each sign-in.
+    sign_ins: BTreeMap<String, String>,
+    given: usize,
+    trouble: Trouble,
+    asked: Vec<String>,
+}
+
+struct Answer {
+    status: u16,
+    cookie: Option<String>,
+    body: Value,
+}
+
+impl Answer {
+    fn good(data: Value) -> Self {
+        Self {
+            status: 200,
+            cookie: None,
+            body: json!({ "success": true, "data": data }),
+        }
+    }
+
+    fn bad(status: u16, code: &str, message: &str) -> Self {
+        Self {
+            status,
+            cookie: None,
+            body: json!({ "success": false, "error": { "code": code, "message": message } }),
+        }
+    }
+}
+
+impl PretendTrackIt {
+    pub fn start() -> Self {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let address = format!("http://{}", listener.local_addr().unwrap());
+        let shared = Arc::new(Shared::default());
+
+        let server = Arc::clone(&shared);
+        thread::spawn(move || {
+            for stream in listener.incoming() {
+                let (server, stream) = (Arc::clone(&server), stream.unwrap());
+                thread::spawn(move || {
+                    if let Some(question) = web::read(&stream)
+                        && let Some(answer) = server.answer(&question)
+                    {
+                        web::write(&stream, &answer);
+                    }
+                });
+            }
+        });
+        Self { address, shared }
+    }
+
+    fn site(&self) -> MutexGuard<'_, Site> {
+        self.shared.site.lock().unwrap()
+    }
+
+    /// Sets the clock of the website, in seconds since 1970.
+    pub fn set_time(&self, now: i64) {
+        self.site().now = now;
+    }
+
+    pub fn add_account(&self, email: &str, password: &str) {
+        let account = PretendAccount::new(password);
+        self.site().accounts.insert(email.to_owned(), account);
+    }
+
+    pub fn be_in(&self, trouble: Trouble) {
+        self.site().trouble = trouble;
+        self.shared.released.notify_all();
+    }
+
+    /// Ends all sign-ins, as when the password was changed.
+    pub fn end_sign_ins(&self) {
+        self.site().sign_ins.clear();
+    }
+
+    pub fn sign_ins(&self) -> usize {
+        self.site().sign_ins.len()
+    }
+
+    /// Every question so far, such as `GET /api/sync`.
+    pub fn asked(&self) -> Vec<String> {
+        self.site().asked.clone()
+    }
+
+    /// Waits until this was asked that often.
+    pub fn wait_for(&self, question: &str, times: usize) {
+        for _ in 0..1_000 {
+            let asked = self.asked();
+            if asked.iter().filter(|asked| *asked == question).count() >= times {
+                return;
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+        panic!("{question} was not asked {times} times: {:?}", self.asked());
+    }
+
+    pub fn title(&self, email: &str, number: Number) -> Option<Title> {
+        self.site().accounts[email].titles.get(&number).cloned()
+    }
+
+    pub fn titles(&self, email: &str) -> BTreeMap<Number, Title> {
+        self.site().accounts[email].titles.clone()
+    }
+
+    /// Somebody uses the website itself.
+    pub fn on_the_website(&self, email: &str, number: Number, change: impl FnOnce(&mut Title)) {
+        let mut site = self.site();
+        let now = site.now;
+        let title = site.account(email).titles.entry(number).or_default();
+        change(title);
+        title.changed_at = now;
+    }
+
+    pub fn remove_on_the_website(&self, email: &str, number: Number) {
+        self.site().account(email).titles.remove(&number);
+    }
+}
+
+impl Site {
+    fn account(&mut self, email: &str) -> &mut PretendAccount {
+        self.accounts.get_mut(email).unwrap()
+    }
+
+    fn new_sign_in(&mut self, email: &str) -> Option<String> {
+        self.given += 1;
+        let sign_in = format!("sign-in.{}", self.given);
+        self.sign_ins.insert(sign_in.clone(), email.to_owned());
+        Some(sign_in)
+    }
+
+    fn log_in(&mut self, email: &str, password: &str) -> Answer {
+        match self.accounts.get(email) {
+            Some(account) if account.password == password => Answer {
+                cookie: self.new_sign_in(email),
+                ..Answer::good(json!({}))
+            },
+            _ => Answer::bad(401, "UNAUTHORIZED", "Wrong email or password."),
+        }
+    }
+
+    fn sign_up(&mut self, email: &str, password: &str) -> Answer {
+        if password.len() < 8 {
+            return Answer::bad(400, "VALIDATION_ERROR", "Use at least 8 characters.");
+        }
+        if self.accounts.contains_key(email) {
+            return Answer::bad(409, "CONFLICT", "This email is taken.");
+        }
+        let account = PretendAccount {
+            is_verified: false,
+            ..PretendAccount::new(password)
+        };
+        self.accounts.insert(email.to_owned(), account);
+        let codes: Vec<_> = (0..10).map(|number| format!("code-{number}")).collect();
+        Answer {
+            status: 201,
+            cookie: self.new_sign_in(email),
+            ..Answer::good(json!({ "recoveryCodes": codes }))
+        }
+    }
+
+    fn sync(&mut self, question: &Question) -> Answer {
+        if self.trouble == Trouble::NotReady {
+            return Answer::bad(404, "NOT_FOUND", "No such page.");
+        }
+        let sign_in = question.sign_in.as_ref();
+        let Some(email) = sign_in
+            .and_then(|sign_in| self.sign_ins.get(sign_in))
+            .cloned()
+        else {
+            return Answer::bad(401, "UNAUTHORIZED", "Sign in first.");
+        };
+        let now = self.now;
+        let account = self.account(&email);
+        if question.line.starts_with("GET") {
+            let items: Vec<_> = account.titles.iter().map(Title::item).collect();
+            let user = json!({ "email": email, "isVerified": account.is_verified });
+            return Answer::good(json!({ "user": user, "items": items }));
+        }
+
+        let changes = question.body["changes"].as_array().unwrap();
+        let videos = |change: &Value| change["videos"].as_array().unwrap().len();
+        if changes.len() > MOST_TITLES || changes.iter().map(videos).sum::<usize>() > MOST_VIDEOS {
+            return Answer::bad(400, "VALIDATION_ERROR", "Too much at once.");
+        }
+        let sent: BTreeSet<_> = changes
+            .iter()
+            .map(|change| account.receive(change, now))
+            .collect();
+        let items: Vec<_> = account
+            .titles
+            .iter()
+            .filter(|(number, _)| sent.contains(number))
+            .map(Title::item)
+            .collect();
+        Answer::good(json!({ "items": items }))
+    }
+}
+
+impl Shared {
+    /// The answer is `None` when the connection breaks.
+    fn answer(&self, question: &Question) -> Option<Answer> {
+        let mut site = self.site.lock().unwrap();
+        site.asked.push(question.line.clone());
+        let hangs = |site: &mut Site| site.trouble == Trouble::Hangs;
+        let mut site = self.released.wait_while(site, hangs).unwrap();
+        if site.trouble == Trouble::Down {
+            return Some(Answer::bad(503, "SERVICE_UNAVAILABLE", "Try again later."));
+        }
+
+        let word = |name: &str| question.body[name].as_str().unwrap_or_default().to_owned();
+        let answer = match question.line.as_str() {
+            "POST /api/auth/login" => site.log_in(&word("email"), &word("password")),
+            "POST /api/auth/signup" => site.sign_up(&word("email"), &word("password")),
+            "POST /api/auth/logout" => {
+                site.sign_ins
+                    .retain(|sign_in, _| Some(sign_in) != question.sign_in.as_ref());
+                Answer::good(json!({}))
+            }
+            "GET /api/sync" | "POST /api/sync" => site.sync(question),
+            _ => Answer::bad(404, "NOT_FOUND", "No such page."),
+        };
+        let is_lost = site.trouble == Trouble::LosesAnswers && question.line == "POST /api/sync";
+        (!is_lost).then_some(answer)
+    }
+}

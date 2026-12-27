@@ -1,0 +1,156 @@
+//! What TrackIt answers, as it writes it.
+
+use std::collections::{BTreeMap, HashMap};
+use std::time::Duration;
+
+use forgaya_actions::{Everything, TitleNumber};
+use forgaya_core::{
+    AccountPlace, AccountTitle, AccountVideo, EpisodePlace, PlaybackPosition, TitleKind,
+};
+use serde::Deserialize;
+
+/// Every good answer has its content in `data`.
+#[derive(Deserialize)]
+pub(crate) struct Good<T> {
+    pub(crate) data: T,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct Bad {
+    pub(crate) error: BadError,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct BadError {
+    pub(crate) code: String,
+    #[serde(default)]
+    pub(crate) message: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct SignUpAnswer {
+    pub(crate) recovery_codes: Vec<String>,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct EverythingAnswer {
+    user: UserAnswer,
+    #[serde(flatten)]
+    titles: ItemsAnswer,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct UserAnswer {
+    is_verified: bool,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct ItemsAnswer {
+    items: Vec<ItemAnswer>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ItemAnswer {
+    tmdb_id: u32,
+    media_type: String,
+    changed_at: i64,
+    #[serde(default)]
+    watched: bool,
+    #[serde(default)]
+    watched_episodes: Vec<SeasonAnswer>,
+    #[serde(default)]
+    positions: Vec<PositionAnswer>,
+}
+
+#[derive(Deserialize)]
+struct SeasonAnswer {
+    season: u16,
+    /// The first and the last episode of each row of watched ones.
+    ranges: Vec<(u16, u16)>,
+}
+
+#[derive(Deserialize)]
+struct PositionAnswer {
+    season: Option<u16>,
+    episode: Option<u16>,
+    seconds: u64,
+    length: u64,
+    at: i64,
+}
+
+impl From<EverythingAnswer> for Everything {
+    fn from(answer: EverythingAnswer) -> Self {
+        Self {
+            is_verified: answer.user.is_verified,
+            titles: answer.titles.into_titles(),
+        }
+    }
+}
+
+impl ItemsAnswer {
+    /// Something that is neither a movie nor a series is not for Forgaya.
+    pub(crate) fn into_titles(self) -> HashMap<TitleNumber, AccountTitle> {
+        self.items
+            .into_iter()
+            .filter_map(ItemAnswer::into_title)
+            .collect()
+    }
+}
+
+impl ItemAnswer {
+    fn into_title(self) -> Option<(TitleNumber, AccountTitle)> {
+        let kind = match self.media_type.as_str() {
+            "movie" => TitleKind::Movie,
+            "tv" => TitleKind::Series,
+            _ => return None,
+        };
+        let is_movie = kind == TitleKind::Movie;
+
+        let mut videos: BTreeMap<Option<EpisodePlace>, AccountVideo> = BTreeMap::new();
+        if is_movie && self.watched {
+            videos.entry(None).or_default().watched = true;
+        }
+        for SeasonAnswer { season, ranges } in self.watched_episodes {
+            for episode in ranges.into_iter().flat_map(|(first, last)| first..=last) {
+                let place = EpisodePlace { season, episode };
+                videos.entry(Some(place)).or_default().watched = true;
+            }
+        }
+        for position in self.positions {
+            let video = position.video();
+            if video.is_none() == is_movie
+                && let Some(place) = position.place()
+            {
+                videos.entry(video).or_default().place = Some(place);
+            }
+        }
+        videos.retain(|video, _| video.is_none() == is_movie);
+
+        let title = AccountTitle {
+            videos,
+            changed_at: self.changed_at,
+        };
+        Some(((kind, self.tmdb_id), title))
+    }
+}
+
+impl PositionAnswer {
+    fn video(&self) -> Option<EpisodePlace> {
+        let (season, episode) = self.season.zip(self.episode)?;
+        Some(EpisodePlace { season, episode })
+    }
+
+    fn place(&self) -> Option<AccountPlace> {
+        let position = PlaybackPosition::new(
+            Duration::from_secs(self.seconds),
+            Duration::from_secs(self.length),
+        )?;
+        Some(AccountPlace {
+            position,
+            at: self.at,
+        })
+    }
+}

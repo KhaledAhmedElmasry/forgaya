@@ -972,6 +972,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "forgaya-trackit"
+version = "0.5.0"
+dependencies = [
+ "forgaya-actions",
+ "forgaya-core",
+ "forgaya-store",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "ureq",
+]
+
+[[package]]
 name = "forgaya-vault"
 version = "0.5.0"
 dependencies = [

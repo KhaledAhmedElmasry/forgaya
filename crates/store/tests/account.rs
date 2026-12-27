@@ -33,7 +33,7 @@ fn watched_at(changed_at: i64) -> Watch {
 
 /// A series with something in every field.
 fn remembered(standing: Standing) -> RememberedTitle {
-    let position = PlaybackPosition::new(Duration::from_secs(61), Duration::from_secs(2700));
+    let position = PlaybackPosition::new(Duration::from_secs(61), Duration::from_mins(45));
     let video = RememberedVideo {
         said: AccountVideo {
             watched: false,
