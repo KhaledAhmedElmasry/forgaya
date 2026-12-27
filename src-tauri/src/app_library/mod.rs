@@ -134,7 +134,7 @@ impl AppLibrary {
     }
 
     fn saved_in(&self) -> PathBuf {
-        self.parts.data.join("forgaya.db")
+        saved_data(&self.parts.data)
     }
 
     /// Makes a run of matching that is going on stop, and waits for it.
@@ -153,6 +153,11 @@ fn known_library(
         return Ok(None);
     };
     Ok(Some((folders, library, store.catalog()?.knowledge())))
+}
+
+/// The file with everything that is saved.
+pub fn saved_data(data: &Path) -> PathBuf {
+    data.join("forgaya.db")
 }
 
 /// Where the posters are, for the window to show them.

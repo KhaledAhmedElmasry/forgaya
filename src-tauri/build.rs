@@ -15,6 +15,13 @@ const COMMANDS: &[&str] = &[
     "keep_name",
     "play_video",
     "set_watched",
+    "follow_account",
+    "sign_in",
+    "sign_up",
+    "answer_joining",
+    "sign_out",
+    "sync_now",
+    "open_trackit_page",
 ];
 
 fn main() {

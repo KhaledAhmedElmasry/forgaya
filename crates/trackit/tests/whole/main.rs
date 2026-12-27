@@ -2,6 +2,7 @@
 //! pretend TrackIt. All titles and addresses are made up.
 
 mod computer;
+#[allow(dead_code, reason = "these stories ask only a part of what it can do")]
 #[path = "../pretend/mod.rs"]
 mod pretend;
 mod random;

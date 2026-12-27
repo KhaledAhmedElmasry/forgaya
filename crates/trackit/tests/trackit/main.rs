@@ -26,6 +26,7 @@ fn position(seconds: u64, length: u64) -> PlaybackPosition {
     PlaybackPosition::new(Duration::from_secs(seconds), Duration::from_secs(length)).unwrap()
 }
 
+#[allow(clippy::unnecessary_wraps, reason = "a movie is `None`")]
 fn episode(season: u16, episode: u16) -> Option<EpisodePlace> {
     Some(EpisodePlace { season, episode })
 }

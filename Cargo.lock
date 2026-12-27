@@ -893,6 +893,7 @@ dependencies = [
  "forgaya-folders",
  "forgaya-store",
  "forgaya-tmdb",
+ "forgaya-trackit",
  "forgaya-vault",
  "forgaya-vlc",
  "open",

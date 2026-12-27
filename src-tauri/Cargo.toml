@@ -20,6 +20,7 @@ forgaya-core.workspace = true
 forgaya-folders.workspace = true
 forgaya-store.workspace = true
 forgaya-tmdb.workspace = true
+forgaya-trackit.workspace = true
 forgaya-vault.workspace = true
 forgaya-vlc.workspace = true
 open.workspace = true

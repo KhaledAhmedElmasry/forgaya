@@ -18,6 +18,7 @@ mod app_library;
 mod memory_vault;
 #[allow(
     dead_code,
+    unused_imports,
     reason = "this tool asks only a part of what the app can do"
 )]
 #[path = "../../../src-tauri/src/messages/mod.rs"]

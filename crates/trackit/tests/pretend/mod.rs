@@ -70,7 +70,7 @@ struct Answer {
 }
 
 impl Answer {
-    fn good(data: Value) -> Self {
+    fn good(data: &Value) -> Self {
         Self {
             status: 200,
             cookie: None,
@@ -181,18 +181,18 @@ impl Site {
         self.accounts.get_mut(email).unwrap()
     }
 
-    fn new_sign_in(&mut self, email: &str) -> Option<String> {
+    fn new_sign_in(&mut self, email: &str) -> String {
         self.given += 1;
         let sign_in = format!("sign-in.{}", self.given);
         self.sign_ins.insert(sign_in.clone(), email.to_owned());
-        Some(sign_in)
+        sign_in
     }
 
     fn log_in(&mut self, email: &str, password: &str) -> Answer {
         match self.accounts.get(email) {
             Some(account) if account.password == password => Answer {
-                cookie: self.new_sign_in(email),
-                ..Answer::good(json!({}))
+                cookie: Some(self.new_sign_in(email)),
+                ..Answer::good(&json!({}))
             },
             _ => Answer::bad(401, "UNAUTHORIZED", "Wrong email or password."),
         }
@@ -213,8 +213,8 @@ impl Site {
         let codes: Vec<_> = (0..10).map(|number| format!("code-{number}")).collect();
         Answer {
             status: 201,
-            cookie: self.new_sign_in(email),
-            ..Answer::good(json!({ "recoveryCodes": codes }))
+            cookie: Some(self.new_sign_in(email)),
+            ..Answer::good(&json!({ "recoveryCodes": codes }))
         }
     }
 
@@ -234,7 +234,7 @@ impl Site {
         if question.line.starts_with("GET") {
             let items: Vec<_> = account.titles.iter().map(Title::item).collect();
             let user = json!({ "email": email, "isVerified": account.is_verified });
-            return Answer::good(json!({ "user": user, "items": items }));
+            return Answer::good(&json!({ "user": user, "items": items }));
         }
 
         let changes = question.body["changes"].as_array().unwrap();
@@ -252,7 +252,7 @@ impl Site {
             .filter(|(number, _)| sent.contains(number))
             .map(Title::item)
             .collect();
-        Answer::good(json!({ "items": items }))
+        Answer::good(&json!({ "items": items }))
     }
 }
 
@@ -274,7 +274,7 @@ impl Shared {
             "POST /api/auth/logout" => {
                 site.sign_ins
                     .retain(|sign_in, _| Some(sign_in) != question.sign_in.as_ref());
-                Answer::good(json!({}))
+                Answer::good(&json!({}))
             }
             "GET /api/sync" | "POST /api/sync" => site.sync(question),
             _ => Answer::bad(404, "NOT_FOUND", "No such page."),

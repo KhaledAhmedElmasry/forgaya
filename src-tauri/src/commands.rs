@@ -10,11 +10,12 @@ use tauri::ipc::Channel;
 use tauri::{State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
+use crate::app_account::AppAccount;
 use crate::app_library::AppLibrary;
 use crate::messages::{
-    CheckMessage, FoldersMessage, HitMessage, KeyMessage, LibraryMessage, MatchProgressMessage,
-    PickedFolderMessage, PlayEventMessage, PlayRequestMessage, Problem, TitleKindMessage,
-    VideoKeyMessage,
+    AccountEventMessage, AccountMessage, CheckMessage, FoldersMessage, HitMessage, KeyMessage,
+    LibraryMessage, MatchProgressMessage, PickedFolderMessage, PlayEventMessage,
+    PlayRequestMessage, Problem, TitleKindMessage, TrackItPageMessage, VideoKeyMessage,
 };
 
 /// Where TMDB gives everyone their own key.
@@ -81,12 +82,16 @@ pub fn open_tmdb_key_page() -> bool {
 #[tauri::command(async)]
 pub fn match_titles(
     library: State<'_, AppLibrary>,
+    account: State<'_, AppAccount>,
     progress: Channel<MatchProgressMessage>,
 ) -> Result<MatchProgressMessage, Problem> {
-    library.match_titles(&|step| {
+    let end = library.match_titles(&|step| {
         // It fails only when the window is gone, and then nobody is waiting.
         let _ = progress.send(step);
-    })
+    });
+    // Only a title with a match can be synced.
+    account.changed();
+    end
 }
 
 #[tauri::command(async)]
@@ -101,10 +106,13 @@ pub fn search_titles(
 #[tauri::command(async)]
 pub fn pick_title(
     library: State<'_, AppLibrary>,
+    account: State<'_, AppAccount>,
     title: KeyMessage,
     id: u32,
 ) -> Result<(), Problem> {
-    library.pick(&title, id)
+    library.pick(&title, id)?;
+    account.changed();
+    Ok(())
 }
 
 #[tauri::command(async)]
@@ -117,10 +125,16 @@ pub fn keep_name(library: State<'_, AppLibrary>, title: KeyMessage) -> Result<()
 #[tauri::command(async)]
 pub fn play_video(
     library: State<'_, AppLibrary>,
+    account: State<'_, AppAccount>,
     request: PlayRequestMessage,
     events: Channel<PlayEventMessage>,
 ) -> Result<(), Problem> {
+    let account = account.inner().clone();
     library.play(&request, move |event| {
+        match event {
+            PlayEventMessage::At { .. } | PlayEventMessage::NoLength => account.is_playing(),
+            PlayEventMessage::Closed { .. } | PlayEventMessage::Failed { .. } => account.sync_now(),
+        }
         // The window may be gone, and the minutes are saved all the same.
         let _ = events.send(event);
     })
@@ -130,8 +144,62 @@ pub fn play_video(
 #[tauri::command(async)]
 pub fn set_watched(
     library: State<'_, AppLibrary>,
+    account: State<'_, AppAccount>,
     videos: Vec<VideoKeyMessage>,
     watched: bool,
 ) -> Result<(), Problem> {
-    library.set_watched(&videos, watched)
+    library.set_watched(&videos, watched)?;
+    account.changed();
+    Ok(())
+}
+
+/// Gives the account as it is now. The events follow for as long as the window is open.
+#[tauri::command(async)]
+pub fn follow_account(
+    account: State<'_, AppAccount>,
+    events: Channel<AccountEventMessage>,
+) -> Result<AccountMessage, Problem> {
+    account.follow(move |event| events.send(event.clone()).is_ok())
+}
+
+/// The password goes to TrackIt and is not kept. The new state comes as an event.
+#[tauri::command(async)]
+pub fn sign_in(
+    account: State<'_, AppAccount>,
+    email: String,
+    password: String,
+) -> Result<(), Problem> {
+    account.sign_in(&email, &password)
+}
+
+/// Makes an account on TrackIt. The answer is its recovery codes, which come only once.
+#[tauri::command(async)]
+pub fn sign_up(
+    account: State<'_, AppAccount>,
+    email: String,
+    password: String,
+) -> Result<Vec<String>, Problem> {
+    account.sign_up(&email, &password)
+}
+
+/// Whether what was watched here so far goes to the account that is new here.
+#[tauri::command(async)]
+pub fn answer_joining(account: State<'_, AppAccount>, add: bool) -> Result<(), Problem> {
+    account.answer_joining(add)
+}
+
+#[tauri::command(async)]
+pub fn sign_out(account: State<'_, AppAccount>) -> Result<(), Problem> {
+    account.sign_out()
+}
+
+#[tauri::command(async)]
+pub fn sync_now(account: State<'_, AppAccount>) {
+    account.sync_now();
+}
+
+/// Opens a page of TrackIt in the viewer's own browser. The answer is whether that worked.
+#[tauri::command(async)]
+pub fn open_trackit_page(account: State<'_, AppAccount>, page: TrackItPageMessage) -> bool {
+    open::that_detached(account.page(page)).is_ok()
 }

@@ -1,26 +1,53 @@
 use forgaya_actions::{
-    CatalogError, CheckLibraryError, ChooseFoldersError, FolderError, MatchError, PlayError,
-    PosterError, StoreError, VaultError, VideoMissing,
+    AccountError, CatalogError, CheckLibraryError, ChooseFoldersError, FolderError, MatchError,
+    PlayError, PosterError, StoreError, VaultError, VideoMissing,
 };
 use serde::Serialize;
 
 /// What went wrong, for the screens to put in words.
-#[derive(Debug, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Problem {
-    FolderMissing { path: String },
-    FolderUnreadable { path: String },
+    FolderMissing {
+        path: String,
+    },
+    FolderUnreadable {
+        path: String,
+    },
     SameFolder,
     NoFolders,
-    SavedDataUnusable { details: String },
+    SavedDataUnusable {
+        details: String,
+    },
     NoKey,
     KeyRefused,
-    KeyStoreUnusable { details: String },
+    KeyStoreUnusable {
+        details: String,
+    },
     TmdbUnreachable,
-    TmdbStrange { details: String },
+    TmdbStrange {
+        details: String,
+    },
     VlcMissing,
-    VlcFailed { details: String },
-    VideoMissing { path: String },
+    VlcFailed {
+        details: String,
+    },
+    VideoMissing {
+        path: String,
+    },
+    WrongPassword,
+    EmailTaken,
+    /// `details` are the words of TrackIt, such as about a password that is too short.
+    AccountRefused {
+        details: String,
+    },
+    TooManyTries,
+    TrackitUnreachable,
+    /// TrackIt does not have the calls for syncing yet.
+    TrackitNotReady,
+    TrackitStrange {
+        details: String,
+    },
 }
 
 impl From<StoreError> for Problem {
@@ -98,6 +125,22 @@ impl From<VaultError> for Problem {
     fn from(error: VaultError) -> Self {
         Self::KeyStoreUnusable {
             details: error.to_string(),
+        }
+    }
+}
+
+impl From<AccountError> for Problem {
+    fn from(error: AccountError) -> Self {
+        match error {
+            AccountError::WrongPassword => Self::WrongPassword,
+            AccountError::EmailTaken => Self::EmailTaken,
+            AccountError::Refused(details) => Self::AccountRefused { details },
+            AccountError::TooManyTries => Self::TooManyTries,
+            AccountError::Unreachable => Self::TrackitUnreachable,
+            AccountError::NotReady => Self::TrackitNotReady,
+            AccountError::Ended | AccountError::Strange(_) => Self::TrackitStrange {
+                details: error.to_string(),
+            },
         }
     }
 }

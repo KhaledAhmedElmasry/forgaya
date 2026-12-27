@@ -1,0 +1,327 @@
+//! The account on TrackIt: who is signed in, and syncing in the background.
+//!
+//! Nothing in the app waits for it. Playing and marking only say that something changed.
+
+mod runner;
+
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::thread;
+use std::time::Duration;
+
+use forgaya_actions::{
+    Account, AccountError, AccountStore, KeyVault, SavedAccount, SignIn, SyncEnd, SyncError,
+    answer_joining, end_sign_in, start_sign_in, sync,
+};
+use forgaya_store::SqliteStore;
+use forgaya_trackit::TrackIt;
+use time::OffsetDateTime;
+
+use crate::messages::{
+    AccountEventMessage, AccountMessage, Problem, SyncMessage, TrackItPageMessage,
+};
+use runner::Runner;
+
+pub use runner::Pace;
+
+/// How long the app may stay open after its window is closed, to sync what was watched
+/// last.
+const LAST_SYNC: Duration = Duration::from_secs(10);
+
+/// What is different between the real app and one in a test.
+pub struct AccountParts {
+    /// The file where everything is saved.
+    pub saved_in: PathBuf,
+    /// Keeps the sign-in.
+    pub vault: Box<dyn KeyVault>,
+    /// Where TrackIt is.
+    pub address: String,
+    pub pace: Pace,
+}
+
+/// Every copy of it is about the same account.
+#[derive(Clone)]
+pub struct AppAccount(Arc<Shared>);
+
+struct Shared {
+    parts: AccountParts,
+    trackit: TrackIt,
+    runner: Runner,
+    /// Held while someone signs in or out, so what is in the vault and what is saved always
+    /// go together.
+    signing: Mutex<()>,
+    /// Why the last sync failed.
+    problem: Mutex<Option<Problem>>,
+    listeners: Mutex<Listeners>,
+}
+
+/// It says whether anyone still listens.
+type Listener = Box<dyn Fn(&AccountEventMessage) -> bool + Send>;
+
+#[derive(Default)]
+struct Listeners {
+    all: Vec<Listener>,
+    /// What they know already.
+    told: Option<AccountMessage>,
+}
+
+impl AppAccount {
+    pub fn new(parts: AccountParts) -> Self {
+        Self(Arc::new(Shared {
+            trackit: TrackIt::new(&parts.address),
+            runner: Runner::new(parts.pace),
+            parts,
+            signing: Mutex::default(),
+            problem: Mutex::default(),
+            listeners: Mutex::default(),
+        }))
+    }
+
+    /// Syncs from now on, on a thread of its own, for as long as the app is open.
+    pub fn start(&self) {
+        let account = self.clone();
+        thread::spawn(move || {
+            account.tidy();
+            account.0.follow_saved();
+            let shared = &account.0;
+            shared.runner.run(&|| shared.sync_once(), &|| shared.tell());
+        });
+    }
+
+    /// Gives the account as it is now, and calls `listener` for all that happens later.
+    pub fn follow(
+        &self,
+        listener: impl Fn(&AccountEventMessage) -> bool + Send + 'static,
+    ) -> Result<AccountMessage, Problem> {
+        let mut listeners = locked(&self.0.listeners);
+        let account = self.0.message()?;
+        listeners.all.push(Box::new(listener));
+        listeners.told = Some(account.clone());
+        Ok(account)
+    }
+
+    pub fn sign_in(&self, email: &str, password: &str) -> Result<(), Problem> {
+        let _signing = locked(&self.0.signing);
+        let sign_in = self.0.trackit.sign_in(email.trim(), password)?;
+        // Until TrackIt says something else, there is nothing to remind of.
+        self.0.keep(email, &sign_in, true)
+    }
+
+    /// Makes an account and signs in. The answer is its recovery codes, which nobody can
+    /// ask for again.
+    pub fn sign_up(&self, email: &str, password: &str) -> Result<Vec<String>, Problem> {
+        let _signing = locked(&self.0.signing);
+        // If one of these can not be used, it is better to know before there is an account.
+        self.0.store()?;
+        self.0.parts.vault.key()?;
+
+        let new = self.0.trackit.sign_up(email.trim(), password)?;
+        self.0.keep(email, &new.sign_in, false)?;
+        Ok(new.recovery_codes)
+    }
+
+    pub fn answer_joining(&self, add: bool) -> Result<(), Problem> {
+        answer_joining(&mut self.0.store()?, add)?;
+        self.0.account_changed();
+        Ok(())
+    }
+
+    /// Works without the internet too. Then TrackIt keeps that sign-in until it runs out,
+    /// but nobody has it any more.
+    pub fn sign_out(&self) -> Result<(), Problem> {
+        let _signing = locked(&self.0.signing);
+        let sign_in = self.0.parts.vault.key();
+        let mut store = self.0.store()?;
+        let visit = store.account()?.map_or(0, |account| account.visit);
+        end_sign_in(&mut store, visit, false)?;
+        self.0.account_changed();
+        self.0.parts.vault.forget_key()?;
+
+        if let Some(sign_in) = sign_in? {
+            let account = self.clone();
+            thread::spawn(move || account.0.trackit.sign_out(&SignIn::new(sign_in)));
+        }
+        Ok(())
+    }
+
+    pub fn sync_now(&self) {
+        self.0.runner.ask_within(Duration::ZERO);
+    }
+
+    /// Something was marked or matched. A few of these together become one sync.
+    pub fn changed(&self) {
+        self.0.runner.ask_within(self.0.parts.pace.after_a_mark);
+    }
+
+    /// A video is playing.
+    pub fn is_playing(&self) {
+        self.0.runner.ask_within(self.0.parts.pace.while_playing);
+    }
+
+    /// Whether something still waits to be synced.
+    pub fn is_busy(&self) -> bool {
+        self.0.runner.is_busy()
+    }
+
+    /// Waits until everything is synced, but not for long. What is left goes the next time
+    /// that the app is open.
+    pub fn finish(&self) {
+        self.0.runner.finish(LAST_SYNC);
+    }
+
+    /// The address of a page of TrackIt.
+    pub fn page(&self, page: TrackItPageMessage) -> String {
+        let path = match page {
+            TrackItPageMessage::Home => "/",
+            TrackItPageMessage::ForgotPassword => "/forgot-password",
+        };
+        format!("{}{path}", self.0.parts.address)
+    }
+
+    /// The app can have ended right between the two halves of signing in or out. Then a
+    /// sign-in is left that nobody uses.
+    fn tidy(&self) {
+        let _signing = locked(&self.0.signing);
+        let saved = self.0.store().and_then(|store| Ok(store.account()?));
+        let is_signed_out = saved.is_ok_and(|saved| !saved.is_some_and(|it| it.is_signed_in));
+        if is_signed_out && matches!(self.0.parts.vault.key(), Ok(Some(_))) {
+            // The next start tries it again.
+            let _ = self.0.parts.vault.forget_key();
+        }
+    }
+}
+
+impl Shared {
+    fn store(&self) -> Result<SqliteStore, Problem> {
+        Ok(SqliteStore::open(&self.parts.saved_in)?)
+    }
+
+    /// Keeps a new sign-in, and syncs with it.
+    fn keep(&self, email: &str, sign_in: &SignIn, is_verified: bool) -> Result<(), Problem> {
+        let mut store = self.store()?;
+        self.parts.vault.save_key(sign_in.as_str())?;
+        start_sign_in(&mut store, email, is_verified)?;
+        self.account_changed();
+        Ok(())
+    }
+
+    /// Someone signed in or out, or answered.
+    fn account_changed(&self) {
+        *locked(&self.problem) = None;
+        self.follow_saved();
+        self.tell();
+    }
+
+    /// Syncs if there is an account to sync with, and rests if not.
+    fn follow_saved(&self) {
+        let saved = self.store().and_then(|store| Ok(store.account()?));
+        let is_on = saved.is_ok_and(|saved| saved.is_some_and(|saved| is_syncing(&saved)));
+        self.runner.turn(is_on);
+    }
+
+    fn message(&self) -> Result<AccountMessage, Problem> {
+        let saved = self.store()?.account()?;
+        let at = saved.as_ref().and_then(|saved| saved.synced_at);
+        let problem = locked(&self.problem).clone();
+        let sync = match (problem, at) {
+            _ if self.runner.is_running() => SyncMessage::Running,
+            (Some(problem), at) => SyncMessage::Failed { problem, at },
+            (None, Some(at)) => SyncMessage::Done { at },
+            // The first one is about to begin.
+            (None, None) => SyncMessage::Running,
+        };
+        Ok(AccountMessage::new(saved, sync))
+    }
+
+    /// Tells the screens how the account is now, if they do not know that yet.
+    fn tell(&self) {
+        let mut listeners = locked(&self.listeners);
+        // If it can not be read, the next look at the library says so.
+        let Ok(account) = self.message() else { return };
+        if listeners.told.as_ref() != Some(&account) {
+            listeners.told = Some(account.clone());
+            listeners.send(&AccountEventMessage::Account { account });
+        }
+    }
+
+    fn sync_once(&self) {
+        let problem = self.try_sync().err();
+        *locked(&self.problem) = problem;
+    }
+
+    fn try_sync(&self) -> Result<(), Problem> {
+        let mut store = self.store()?;
+        let Some(saved) = store.account()?.filter(is_syncing) else {
+            return Ok(());
+        };
+        let visit = saved.visit;
+        let Some(sign_in) = self.parts.vault.key()? else {
+            // Someone removed it in the settings of Windows.
+            return self.end(visit);
+        };
+
+        let SyncEnd {
+            has_changed_here,
+            result,
+        } = sync(
+            &self.trackit,
+            &mut store,
+            SignIn::new(sign_in),
+            visit,
+            &mut |renewed| self.renew(visit, renewed),
+            &now,
+        );
+        if has_changed_here {
+            locked(&self.listeners).send(&AccountEventMessage::LibraryChanged);
+        }
+        match result {
+            Ok(()) | Err(SyncError::SignedOut) => Ok(()),
+            Err(SyncError::Account(AccountError::Ended)) => self.end(visit),
+            Err(SyncError::Account(error)) => Err(error.into()),
+            Err(SyncError::Store(error)) => Err(error.into()),
+        }
+    }
+
+    /// TrackIt ended the sign-in. What was watched stays here.
+    fn end(&self, visit: i64) -> Result<(), Problem> {
+        let _signing = locked(&self.signing);
+        let saved = end_sign_in(&mut self.store()?, visit, true)?;
+        if !saved.is_signed_in {
+            self.parts.vault.forget_key()?;
+        }
+        self.follow_saved();
+        Ok(())
+    }
+
+    /// Keeps the new sign-in, unless the viewer signed out meanwhile.
+    fn renew(&self, visit: i64, sign_in: &SignIn) {
+        let _signing = locked(&self.signing);
+        let saved = self.store().and_then(|store| Ok(store.account()?));
+        if saved.is_ok_and(|saved| saved.is_some_and(|saved| saved.visit == visit)) {
+            // If it fails, the old one still works for a while.
+            let _ = self.parts.vault.save_key(sign_in.as_str());
+        }
+    }
+}
+
+impl Listeners {
+    fn send(&mut self, event: &AccountEventMessage) {
+        self.all.retain(|listener| listener(event));
+    }
+}
+
+fn is_syncing(saved: &SavedAccount) -> bool {
+    saved.is_signed_in && saved.joining.is_none()
+}
+
+/// Seconds since 1970.
+fn now() -> i64 {
+    OffsetDateTime::now_utc().unix_timestamp()
+}
+
+fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+#[cfg(test)]
+mod tests;

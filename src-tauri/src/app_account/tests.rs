@@ -1,0 +1,495 @@
+//! The account as the screens see it, with a real SQLite file and a pretend TrackIt. All
+//! titles and addresses are made up.
+
+use std::fs;
+use std::sync::Arc;
+use std::sync::mpsc::{self, Receiver};
+use std::time::Instant;
+
+use forgaya_actions::{
+    Dated, LibraryFolders, LibraryStore, MatchStore, ProgressStore, SavedMatch, VaultError,
+};
+use forgaya_core::{CatalogTitle, MatchState, TitleKey, TitleKind, VideoKey};
+use serde_json::{Value, json};
+use tempfile::TempDir;
+
+use super::*;
+use crate::memory_vault::MemoryVault;
+
+#[allow(dead_code, reason = "these tests ask only a part of what it can do")]
+#[path = "../../../crates/trackit/tests/pretend/mod.rs"]
+mod pretend;
+
+use pretend::{PretendTrackIt, Trouble};
+
+const VIEWER: &str = "viewer@example.com";
+const OTHER: &str = "other@example.com";
+const PASSWORD: &str = "made-up-password";
+const BOATS: pretend::Number = ("movie", 101);
+
+/// Fast enough to test, and slow enough to see what waits.
+const FAST: Pace = Pace {
+    after_a_mark: Duration::from_millis(150),
+    while_playing: Duration::from_millis(400),
+    regular: Duration::from_hours(1),
+};
+
+/// The passwords outlive the app, as they do in Windows.
+#[derive(Clone, Default)]
+struct SharedVault(Arc<MemoryVault>);
+
+impl KeyVault for SharedVault {
+    fn key(&self) -> Result<Option<String>, VaultError> {
+        self.0.key()
+    }
+
+    fn save_key(&self, key: &str) -> Result<(), VaultError> {
+        self.0.save_key(key)
+    }
+
+    fn forget_key(&self) -> Result<(), VaultError> {
+        self.0.forget_key()
+    }
+}
+
+struct Viewer {
+    disk: TempDir,
+    site: PretendTrackIt,
+    vault: SharedVault,
+}
+
+struct Screens(Receiver<Value>);
+
+impl Screens {
+    /// Waits until such an event comes, and passes over the others.
+    fn wait_for(&self, is_it: impl Fn(&Value) -> bool) -> Value {
+        let end = Instant::now() + Duration::from_secs(10);
+        let mut seen = Vec::new();
+        while let Some(left) = end.checked_duration_since(Instant::now()) {
+            let Ok(event) = self.0.recv_timeout(left) else {
+                break;
+            };
+            if is_it(&event) {
+                return event;
+            }
+            seen.push(event);
+        }
+        panic!("it did not come: {seen:?}");
+    }
+
+    fn wait_for_sync(&self, state: &str) -> Value {
+        let event = self.wait_for(|event| event["account"]["sync"]["state"] == state);
+        event["account"].clone()
+    }
+
+    fn wait_for_state(&self, state: &str) -> Value {
+        self.wait_for(|event| event["account"]["state"] == state)["account"].clone()
+    }
+}
+
+fn boats() -> VideoKey {
+    VideoKey {
+        title: TitleKey::new(TitleKind::Movie, "Paper Boats", None),
+        episode: None,
+    }
+}
+
+impl Viewer {
+    fn new() -> Self {
+        let site = PretendTrackIt::start();
+        site.add_account(VIEWER, PASSWORD);
+        site.add_account(OTHER, PASSWORD);
+        site.set_time(1_798_400_000);
+        let viewer = Self {
+            disk: tempfile::tempdir().unwrap(),
+            site,
+            vault: SharedVault::default(),
+        };
+        viewer.save_a_library();
+        viewer
+    }
+
+    fn save_a_library(&self) {
+        let mut store = self.store();
+        store
+            .change_folders(&LibraryFolders {
+                main: "/media".into(),
+                movies: "Films".to_owned(),
+                series: "Shows".to_owned(),
+            })
+            .unwrap();
+        let saved = SavedMatch {
+            state: MatchState::Sure,
+            id: Some(BOATS.1),
+            decided_at: 1,
+        };
+        store.save_match(&boats().title, saved).unwrap();
+        let about = Dated {
+            value: CatalogTitle {
+                id: BOATS.1,
+                title: "Paper Boats".to_owned(),
+                ..CatalogTitle::default()
+            },
+            read_at: i64::MAX,
+        };
+        store.save_title(TitleKind::Movie, &about).unwrap();
+    }
+
+    fn store(&self) -> SqliteStore {
+        SqliteStore::open(&self.disk.path().join("forgaya.db")).unwrap()
+    }
+
+    /// Opens Forgaya, and gives what the screens hear, the state now first.
+    fn open(&self) -> (AppAccount, Value, Screens) {
+        let account = AppAccount::new(AccountParts {
+            saved_in: self.disk.path().join("forgaya.db"),
+            vault: Box::new(self.vault.clone()),
+            address: self.site.address.clone(),
+            pace: FAST,
+        });
+        let (tell, told) = mpsc::channel();
+        let now = account
+            .follow(move |event| tell.send(json_of(event)).is_ok())
+            .unwrap();
+        account.start();
+        (account, json_of(&now), Screens(told))
+    }
+
+    fn signed_in(&self) -> (AppAccount, Screens) {
+        let (account, _, screens) = self.open();
+        account.sign_in(VIEWER, PASSWORD).unwrap();
+        screens.wait_for_sync("done");
+        (account, screens)
+    }
+
+    fn mark(&self, watched: bool) {
+        self.store()
+            .change_watches(&[boats()], now(), &|watch, now| watch.marked(watched, now))
+            .unwrap();
+    }
+
+    fn is_watched(&self) -> bool {
+        self.store().progress().unwrap().about(&boats()).watched
+    }
+
+    fn is_watched_there(&self) -> bool {
+        let title = self.site.title(VIEWER, BOATS);
+        title.is_some_and(|title| title.watched.contains(&None))
+    }
+
+    fn times_asked(&self) -> usize {
+        let asked = self.site.asked();
+        asked
+            .iter()
+            .filter(|asked| *asked == "GET /api/sync")
+            .count()
+    }
+}
+
+fn json_of(message: &impl serde::Serialize) -> Value {
+    serde_json::to_value(message).unwrap()
+}
+
+#[test]
+fn signing_in_brings_what_was_watched_elsewhere() {
+    let viewer = Viewer::new();
+    viewer.site.on_the_website(VIEWER, BOATS, |boats| {
+        boats.watched.insert(None);
+    });
+    let (account, at_first, screens) = viewer.open();
+    assert_eq!(at_first, json!({ "state": "signedOut", "hasEnded": false }));
+
+    account.sign_in(" viewer@example.com", PASSWORD).unwrap();
+
+    screens.wait_for(|event| *event == json!({ "kind": "libraryChanged" }));
+    let done = screens.wait_for_sync("done");
+    assert_eq!(
+        done,
+        json!({
+            "state": "signedIn",
+            "email": VIEWER,
+            "isVerified": true,
+            "sync": { "state": "done", "at": done["sync"]["at"] },
+        })
+    );
+    assert!(done["sync"]["at"].as_i64().unwrap() > 1_700_000_000);
+    assert!(viewer.is_watched());
+}
+
+#[test]
+fn a_wrong_password_and_a_taken_email_are_told_and_nobody_is_signed_in() {
+    let viewer = Viewer::new();
+    let (account, _, _) = viewer.open();
+
+    assert_eq!(
+        account.sign_in(VIEWER, "wrong"),
+        Err(Problem::WrongPassword)
+    );
+    assert_eq!(account.sign_up(VIEWER, PASSWORD), Err(Problem::EmailTaken));
+    assert_eq!(
+        json_of(&account.sign_up("new@example.com", "short").unwrap_err()),
+        json!({ "kind": "accountRefused", "details": "Use at least 8 characters." })
+    );
+    viewer.site.be_in(Trouble::Down);
+    let problem = account.sign_in(VIEWER, PASSWORD);
+    assert_eq!(problem, Err(Problem::TrackitUnreachable));
+
+    assert_eq!(viewer.vault.key().unwrap(), None);
+    assert_eq!(viewer.store().account().unwrap(), None);
+}
+
+#[test]
+fn a_new_account_gives_its_codes_once_and_asks_to_confirm_the_email() {
+    let viewer = Viewer::new();
+    let (account, _, screens) = viewer.open();
+
+    let codes = account.sign_up("new@example.com", PASSWORD).unwrap();
+
+    assert_eq!(codes.len(), 10);
+    let done = screens.wait_for_sync("done");
+    assert_eq!(done["isVerified"], false);
+    assert_eq!(done["email"], "new@example.com");
+}
+
+#[test]
+fn a_restart_stays_signed_in_and_syncs_at_once() {
+    let viewer = Viewer::new();
+    let (account, screens) = viewer.signed_in();
+    account.finish();
+    drop((account, screens));
+    viewer.mark(true);
+
+    let (_account, at_first, screens) = viewer.open();
+
+    assert_eq!(at_first["state"], "signedIn");
+    assert_eq!(at_first["sync"]["state"], "done");
+    screens.wait_for_sync("done");
+    assert!(viewer.is_watched_there());
+}
+
+#[test]
+fn a_few_marks_together_become_one_sync() {
+    let viewer = Viewer::new();
+    let (account, _screens) = viewer.signed_in();
+    let before = viewer.times_asked();
+
+    for watched in [true, false, true] {
+        viewer.mark(watched);
+        account.changed();
+    }
+    assert!(account.is_busy());
+    viewer.site.wait_for("GET /api/sync", before + 1);
+    account.finish();
+
+    assert!(viewer.is_watched_there());
+    assert_eq!(viewer.times_asked(), before + 1);
+}
+
+#[test]
+fn one_that_is_asked_for_while_another_runs_comes_after_it() {
+    let viewer = Viewer::new();
+    let (account, _screens) = viewer.signed_in();
+    let before = viewer.times_asked();
+    viewer.site.be_in(Trouble::Hangs);
+    account.sync_now();
+    viewer.site.wait_for("GET /api/sync", before + 1);
+
+    for _ in 0..5 {
+        account.sync_now();
+    }
+    assert_eq!(viewer.times_asked(), before + 1);
+    viewer.site.be_in(Trouble::None);
+    account.finish();
+
+    assert_eq!(viewer.times_asked(), before + 2);
+}
+
+#[test]
+fn while_a_video_plays_it_syncs_now_and_then() {
+    let viewer = Viewer::new();
+    let (account, _screens) = viewer.signed_in();
+    let before = viewer.times_asked();
+
+    let start = Instant::now();
+    while start.elapsed() < Duration::from_millis(1_100) {
+        account.is_playing();
+        thread::sleep(Duration::from_millis(20));
+    }
+
+    let times = viewer.times_asked() - before;
+    assert!((1..=2).contains(&times), "{times}");
+}
+
+#[test]
+fn a_sign_in_that_trackit_ended_asks_to_sign_in_again_and_keeps_the_marks() {
+    let viewer = Viewer::new();
+    let (account, screens) = viewer.signed_in();
+    viewer.mark(true);
+    viewer.site.end_sign_ins();
+
+    account.sync_now();
+
+    let ended = screens.wait_for_state("signedOut");
+    assert_eq!(ended, json!({ "state": "signedOut", "hasEnded": true }));
+    assert_eq!(viewer.vault.key().unwrap(), None);
+    assert!(viewer.is_watched());
+
+    account.sign_in(VIEWER, PASSWORD).unwrap();
+    screens.wait_for_sync("done");
+    assert!(viewer.is_watched_there());
+}
+
+#[test]
+fn trouble_does_not_sign_anyone_out() {
+    let viewer = Viewer::new();
+    let (account, screens) = viewer.signed_in();
+
+    for (trouble, problem) in [
+        (Trouble::Down, "trackitUnreachable"),
+        (Trouble::NotReady, "trackitNotReady"),
+    ] {
+        viewer.site.be_in(trouble);
+        account.sync_now();
+        let failed = screens.wait_for_sync("failed");
+        assert_eq!(failed["sync"]["problem"], json!({ "kind": problem }));
+        assert!(failed["sync"]["at"].is_i64());
+    }
+
+    viewer.site.be_in(Trouble::None);
+    account.sync_now();
+    screens.wait_for_sync("done");
+}
+
+#[test]
+fn signing_out_works_without_the_internet_and_keeps_the_marks() {
+    let viewer = Viewer::new();
+    let (account, screens) = viewer.signed_in();
+    viewer.mark(true);
+    viewer.site.be_in(Trouble::Hangs);
+
+    let start = Instant::now();
+    account.sign_out().unwrap();
+    assert!(start.elapsed() < Duration::from_secs(2));
+
+    let out = screens.wait_for_state("signedOut");
+    assert_eq!(out, json!({ "state": "signedOut", "hasEnded": false }));
+    assert_eq!(viewer.vault.key().unwrap(), None);
+    assert!(viewer.is_watched());
+    // TrackIt hears of it as soon as it can be reached.
+    viewer.site.be_in(Trouble::None);
+    let start = Instant::now();
+    while viewer.site.sign_ins() > 0 {
+        assert!(start.elapsed() < Duration::from_secs(5));
+        thread::sleep(Duration::from_millis(10));
+    }
+}
+
+#[test]
+fn signing_out_in_the_middle_of_a_sync_changes_nothing_more() {
+    let viewer = Viewer::new();
+    let (account, screens) = viewer.signed_in();
+    viewer.site.on_the_website(VIEWER, BOATS, |boats| {
+        boats.watched.insert(None);
+    });
+    let before = viewer.times_asked();
+    viewer.site.be_in(Trouble::Hangs);
+    account.sync_now();
+    viewer.site.wait_for("GET /api/sync", before + 1);
+
+    account.sign_out().unwrap();
+    viewer.site.be_in(Trouble::None);
+    screens.wait_for_state("signedOut");
+    thread::sleep(Duration::from_millis(200));
+
+    assert!(!viewer.is_watched());
+}
+
+#[test]
+fn another_account_waits_for_the_answer_also_after_a_restart() {
+    let viewer = Viewer::new();
+    let (account, screens) = viewer.signed_in();
+    viewer.mark(true);
+    account.sync_now();
+    screens.wait_for_sync("done");
+    account.sign_out().unwrap();
+    account.sign_in(OTHER, PASSWORD).unwrap();
+
+    let asks = json!({ "state": "joining", "email": OTHER, "before": VIEWER });
+    assert_eq!(screens.wait_for_state("joining"), asks);
+    account.sync_now();
+    assert!(!account.is_busy());
+
+    let (again, at_first, screens) = viewer.open();
+    assert_eq!(at_first, asks);
+    again.answer_joining(false).unwrap();
+    let done = screens.wait_for_sync("done");
+    assert_eq!(done["email"], OTHER);
+    assert!(viewer.site.titles(OTHER).is_empty());
+}
+
+#[test]
+fn closing_syncs_what_was_marked_just_before() {
+    let viewer = Viewer::new();
+    let (account, _screens) = viewer.signed_in();
+    viewer.mark(true);
+    account.changed();
+
+    account.finish();
+
+    assert!(viewer.is_watched_there());
+    assert!(!account.is_busy());
+}
+
+#[test]
+fn closing_waits_only_for_a_while() {
+    let runner = Runner::new(FAST);
+    runner.turn(true);
+    let start = Instant::now();
+
+    // Nothing runs here, so it never ends by itself.
+    runner.finish(Duration::from_millis(200));
+
+    let waited = start.elapsed();
+    assert!(waited >= Duration::from_millis(200) && waited < Duration::from_secs(5));
+}
+
+#[test]
+fn a_sign_in_that_nobody_uses_is_forgotten_at_the_next_start() {
+    let viewer = Viewer::new();
+    viewer.vault.save_key("left over").unwrap();
+
+    let _open = viewer.open();
+
+    let start = Instant::now();
+    while viewer.vault.key().unwrap().is_some() {
+        assert!(start.elapsed() < Duration::from_secs(5));
+        thread::sleep(Duration::from_millis(10));
+    }
+}
+
+#[test]
+fn without_the_saved_sign_in_it_has_ended() {
+    let viewer = Viewer::new();
+    let (account, screens) = viewer.signed_in();
+    viewer.vault.forget_key().unwrap();
+
+    account.sync_now();
+
+    assert_eq!(screens.wait_for_state("signedOut")["hasEnded"], true);
+}
+
+#[test]
+fn the_sign_in_and_the_password_are_never_in_the_saved_data() {
+    let viewer = Viewer::new();
+    let (account, screens) = viewer.signed_in();
+    let sign_in = viewer.vault.key().unwrap().unwrap();
+    account.finish();
+    drop(screens);
+
+    for file in fs::read_dir(viewer.disk.path()).unwrap() {
+        let bytes = fs::read(file.unwrap().path()).unwrap();
+        let words = String::from_utf8_lossy(&bytes);
+        assert!(!words.contains(PASSWORD));
+        assert!(!words.contains(&sign_in));
+    }
+}
