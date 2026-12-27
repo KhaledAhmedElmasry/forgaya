@@ -867,6 +867,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "forgaya-speed"
+version = "0.1.0"
+dependencies = [
+ "forgaya-actions",
+ "forgaya-core",
+ "forgaya-folders",
+ "forgaya-store",
+]
+
+[[package]]
 name = "forgaya-store"
 version = "0.1.0"
 dependencies = [

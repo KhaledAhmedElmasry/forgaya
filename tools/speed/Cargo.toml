@@ -1,0 +1,18 @@
+[package]
+name = "forgaya-speed"
+description = "Makes a large made-up library and measures how fast Forgaya reads it."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+forgaya-core.workspace = true
+forgaya-actions.workspace = true
+forgaya-folders.workspace = true
+forgaya-store.workspace = true
