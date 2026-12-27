@@ -26,8 +26,8 @@ A phase is finished when its tests pass **and** it works when the owner tries it
 | Deciding which TMDB title a movie or series is                              | Tested with made-up titles. The rules are in [docs/tmdb.md](docs/tmdb.md)                              |
 | Asking TMDB for names, posters and sets                                     | Tested against made-up answers in the shape of TMDB’s documentation. **The real TMDB was never asked** |
 | Saving them, and showing them without the internet                          | Tested with real files and a real SQLite file on Linux. **Not proven on Windows**                      |
-| Movie sets, with “You don’t have this part”                                 | Tested with made-up sets                                                                               |
-| “Needs your help”: searching TMDB, picking a title, keeping the file’s name | Tested with made-up answers                                                                            |
+| Movie sets, with “You don’t have this part”                                 | Tested with made-up sets, also in the real window on Linux                                             |
+| “Needs your help”: searching TMDB, picking a title, keeping the file’s name | Tested with made-up answers, also in the real window on Linux                                          |
 | The TMDB key: typing, checking, changing, removing                          | Tested, with the key in memory. The real store was only tried under Wine. **Not proven on Windows**    |
 | The credit in About                                                         | There, with TMDB’s logo and the exact words that its terms ask for                                     |
 
@@ -81,9 +81,9 @@ made-up titles, which are 51,772 videos and subtitles.
 | A check with nothing new  | 0.10 seconds |
 | Opening the saved library | 0.15 seconds |
 
-In the real window, with the same library, Home was ready 0.3 seconds after the page started,
-and the 1,499 cards of Movies 0.5 seconds after it. Scrolling was not smooth enough to judge
-there, because the cloud has no graphics card. All of this was measured before there were posters.
+In the real window, with the same library, Home was ready 0.3 seconds after the page started, and
+the 1,499 cards of Movies 0.5 seconds after it. Scrolling was not smooth enough to judge there,
+because the cloud has no graphics card. All of this was measured before there were posters.
 
 ## Phase 1, finished
 
@@ -122,22 +122,20 @@ The owner tried it on their Windows PC on 27 December 2026.
 1. The screens use TypeScript and Tailwind.
 2. A small SQLite database on the PC holds the library and progress.
 3. Version 1 is dark only. The light theme comes later.
-4. When an episode ends, VLC closes and Forgaya shows the next one with a Play button. It does
-   not start by itself.
-5. Minutes are saved every 5 seconds on the PC, and to the account every minute and when VLC
-   closes.
-6. Marking something watched in TrackIt also marks it in Forgaya. If both changed, the newest
-   change wins.
+4. When an episode ends, VLC closes and Forgaya shows the next one with a Play button. It does not
+   start by itself.
+5. Minutes are saved every 5 seconds on the PC, and to the account every minute and when VLC closes.
+6. Marking something watched in TrackIt also marks it in Forgaya. If both changed, the newest change
+   wins.
 7. A title is added to TrackIt when the viewer starts it, not when it only sits in a folder.
 8. Progress made without an account is added to the account at first login.
 9. A finished title starts from zero and stays marked as watched.
-10. Two copies of one movie share one poster, and the viewer chooses the version when pressing
-    play.
-11. A subtitle file beside the video or in its subfolder is given to VLC. Embedded ones are
-    picked inside VLC.
+10. Two copies of one movie share one poster, and the viewer chooses the version when pressing play.
+11. A subtitle file beside the video or in its subfolder is given to VLC. Embedded ones are picked
+    inside VLC.
 12. Forgaya only reads the viewer’s files. It never renames, moves or deletes anything.
-13. When a file is removed, the title leaves the library, but its progress is kept in case the
-    file returns.
+13. When a file is removed, the title leaves the library, but its progress is kept in case the file
+    returns.
 14. Unclear names go to a “Needs your help” list, where the viewer picks the right poster once.
 15. ~~Version 1 is updated by running a new installer.~~ Changed by the owner on 27 December:
     automatic updates are part of version 1. See [docs/ci.md](docs/ci.md).
@@ -145,10 +143,10 @@ The owner tried it on their Windows PC on 27 December 2026.
 
 ### What is in the folders
 
-- The user picks a main folder, then which subfolder holds movies and which holds series. The
-  names vary, so nothing is guessed from them.
-- A movie is either a file directly in the movies folder, or in its own folder beside posters
-  and subtitles. Everything but the video and its subtitles is ignored.
+- The user picks a main folder, then which subfolder holds movies and which holds series. The names
+  vary, so nothing is guessed from them.
+- A movie is either a file directly in the movies folder, or in its own folder beside posters and
+  subtitles. Everything but the video and its subtitles is ignored.
 - A series is a folder, holding seasons, holding episodes. Names differ between people.
 - Everything found is saved. Only what changed is looked at again.
 
@@ -166,21 +164,20 @@ The TMDB key and the login are kept in Windows’ own password store, never in a
 
 - **Every phase:** the warning and danger colors are not approved yet, so ask before using them.
   Phase 3 did without them.
-- **Phase 4:** whatever is read from TMDB for episodes follows the same rules as the rest: not
-  older than 6 months, and deleted with the key. See [docs/tmdb.md](docs/tmdb.md).
-- **Phase 5:** two files with different names can be the same TMDB title. Show them as one, with
-  its versions.
+- **Phase 4:** whatever is read from TMDB for episodes follows the same rules as the rest: not older
+  than 6 months, and deleted with the key. See [docs/tmdb.md](docs/tmdb.md).
+- **Phase 5:** two files with different names can be the same TMDB title. Show them as one, with its
+  versions.
 - **Phase 5:** check that VLC still plays the same file before saving its position. See
   [docs/architecture.md](docs/architecture.md).
 - **Phase 6:** TrackIt is `KhaledAhmedElmasry/TrackIt`, a Next.js site with MongoDB Atlas. Its
-  “watched” call is a switch, so sending it twice marks a title unwatched. It needs a call that
-  can be repeated safely, a login for the app, a place for minutes, and a way to ask what
-  changed. The owner also wants to fix other problems in TrackIt then and give it this design:
-  ask for that list.
-- **Phase 5, too:** some damaged or unfinished videos have no length at all, and VLC then
-  reports none (seen with a cut AVI). Forgaya cannot tell how far such a video is, so decide
-  with the owner what to show.
-- **Phase 7:** ask the owner what people may do with the installed app, because the code’s
-  copyright allows no use at all. Ship the license texts of the libraries and the Inter font
-  with the installer.
+  “watched” call is a switch, so sending it twice marks a title unwatched. It needs a call that can
+  be repeated safely, a login for the app, a place for minutes, and a way to ask what changed. The
+  owner also wants to fix other problems in TrackIt then and give it this design: ask for that list.
+- **Phase 5, too:** some damaged or unfinished videos have no length at all, and VLC then reports
+  none (seen with a cut AVI). Forgaya cannot tell how far such a video is, so decide with the owner
+  what to show.
+- **Phase 7:** ask the owner what people may do with the installed app, because the code’s copyright
+  allows no use at all. Ship the license texts of the libraries and the Inter font with the
+  installer.
 - **Phase 7, too:** read TMDB’s terms again before version 1 is out.

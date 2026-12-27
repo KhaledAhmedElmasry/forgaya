@@ -17,8 +17,7 @@ export function MovieGrid({ children }: MovieGridProps) {
   );
 }
 
-const COVER =
-  'block aspect-2/3 overflow-hidden rounded-card border border-line bg-surface';
+const COVER = 'block overflow-hidden rounded-card border border-line bg-surface';
 
 type MovieCardProps = {
   movie: Movie;
@@ -37,7 +36,7 @@ export function MovieCard({ movie }: MovieCardProps) {
         draggable={false}
         className="group block"
       >
-        <span className={`${COVER} group-hover:border-main`}>
+        <span className={`${COVER} aspect-2/3 group-hover:border-main`}>
           <Poster file={poster} icon="movies" />
         </span>
         <Caption title={title}>{year}</Caption>
@@ -66,9 +65,9 @@ export function SetCard({ set }: SetCardProps) {
         draggable={false}
         className="group block"
       >
-        <span className="relative block pt-2.5 pr-2.5">
+        <span className="relative block aspect-2/3 pt-2.5 pr-2.5">
           <span className="absolute inset-0 bottom-2.5 left-2.5 rounded-card border border-line bg-raised" />
-          <span className={`${COVER} relative group-hover:border-main`}>
+          <span className={`${COVER} relative size-full group-hover:border-main`}>
             <Poster file={set.poster ?? set.movies[0]?.poster ?? null} icon="movies" />
           </span>
         </span>

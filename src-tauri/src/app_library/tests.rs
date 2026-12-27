@@ -337,6 +337,9 @@ fn without_a_key_everything_from_tmdb_goes_but_the_choices_stay() {
     let (disk, app) = scanned(&tmdb);
     app.save_key(KEY).unwrap();
     app.match_titles(&|_| {}).unwrap();
+    let second: KeyMessage =
+        serde_json::from_value(library(&app)["movies"][1]["movie"]["key"].clone()).unwrap();
+    app.pick(&second, 2).unwrap();
     let posters = disk.path().join("app data/posters");
     assert!(fs::read_dir(&posters).unwrap().count() > 0);
 
@@ -347,16 +350,17 @@ fn without_a_key_everything_from_tmdb_goes_but_the_choices_stay() {
     let shown = library(&app);
     assert_eq!(shown["movies"][0]["movie"]["title"], "Lantern");
     assert_eq!(shown["movies"][0]["movie"]["poster"], Value::Null);
+    // What the rules found is from TMDB too, so nothing asks for help about it.
+    assert_eq!(shown["movies"][0]["movie"]["state"], "waiting");
+    assert_eq!(shown["movies"][1]["movie"]["state"], "picked");
+    assert_eq!(shown["movies"][2]["movie"]["state"], "waiting");
 
     app.save_key(KEY).unwrap();
-    let asked = tmdb.asked().len();
     app.match_titles(&|_| {}).unwrap();
-    let again = &tmdb.asked()[asked..];
-    assert!(
-        !again.iter().any(|question| question.contains("search")),
-        "{again:?}"
-    );
-    assert!(library(&app)["movies"][0]["movie"]["poster"].is_string());
+    let set = &library(&app)["movies"][0]["set"];
+    assert_eq!(set["movies"][0]["state"], "sure");
+    assert_eq!(set["movies"][1]["title"], "Lantern II: The Wick");
+    assert_eq!(set["movies"][1]["state"], "picked");
 }
 
 #[test]

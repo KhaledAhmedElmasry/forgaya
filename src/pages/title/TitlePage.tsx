@@ -1,6 +1,6 @@
 import { type ReactNode, type Ref, useRef } from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router';
-import type { Movie, Series, TitleKind } from '@/shared/bridge/library';
+import type { Movie, Series, Title, TitleKind } from '@/shared/bridge/library';
 import { HelpLink } from '@/shared/library/HelpLink';
 import { useLibrary } from '@/shared/library/LibraryContext';
 import { Poster } from '@/shared/library/Poster';
@@ -35,11 +35,7 @@ export function TitlePage({ kind }: TitlePageProps) {
 
   return (
     <Page title={title.title}>
-      {kind === 'movie' ? (
-        <BackLink to="/movies">{t('movies.all')}</BackLink>
-      ) : (
-        <BackLink to="/series">{t('titlePage.allSeries')}</BackLink>
-      )}
+      <WayBack title={title} />
       <Facts title={title} hasKey={hasKey} stateRef={state} />
       {!needsHelp(title) && <HelpAfterThis state={title.state} />}
       {hasKey ? (
@@ -55,6 +51,20 @@ export function TitlePage({ kind }: TitlePageProps) {
         </p>
       )}
     </Page>
+  );
+}
+
+/** An open question belongs to the page for help, and everything else to its shelf. */
+function WayBack({ title }: { title: Title }) {
+  const { t } = useText();
+
+  if (needsHelp(title)) {
+    return <BackLink to="/settings/help">{t('help.title')}</BackLink>;
+  }
+  return title.key.kind === 'movie' ? (
+    <BackLink to="/movies">{t('movies.all')}</BackLink>
+  ) : (
+    <BackLink to="/series">{t('titlePage.allSeries')}</BackLink>
   );
 }
 
@@ -74,9 +84,12 @@ function Facts({ title, hasKey, stateRef }: FactsProps) {
 
   return (
     <div className="flex items-start gap-7">
-      <div className="aspect-2/3 w-36 shrink-0 overflow-hidden rounded-card border border-line bg-surface">
-        <Poster file={title.poster} icon={'path' in title ? 'movies' : 'series'} />
-      </div>
+      {/* Without a poster, the room is for the titles to pick from. */}
+      {title.poster !== null && (
+        <div className="aspect-2/3 w-36 shrink-0 overflow-hidden rounded-card border border-line bg-surface">
+          <Poster file={title.poster} icon={'path' in title ? 'movies' : 'series'} />
+        </div>
+      )}
       <div className="min-w-0">
         {title.year !== null && <p className="text-info text-lg">{title.year}</p>}
         <p ref={stateRef} role="status" tabIndex={-1} className="mt-1">

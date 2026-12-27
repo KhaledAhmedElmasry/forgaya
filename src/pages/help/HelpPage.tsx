@@ -36,7 +36,7 @@ export function HelpPage() {
         <Section title={t('count.files', { count: files.length })}>
           <List>
             {files.map(({ path, reason }) => (
-              <li key={path} className="px-6 py-3">
+              <li key={path} className="px-6 py-4">
                 <p className="wrap-anywhere">{path}</p>
                 <p className="mt-0.5 text-info text-sm">{t(`help.unclear.${reason}`)}</p>
               </li>
@@ -48,7 +48,7 @@ export function HelpPage() {
         <Section title={t('help.unreadableTitle', { count: unreadable.length })}>
           <List>
             {unreadable.map((path) => (
-              <li key={path} className="px-6 py-3 wrap-anywhere">
+              <li key={path} className="px-6 py-4 wrap-anywhere">
                 {path}
               </li>
             ))}
@@ -67,7 +67,7 @@ export function HelpPage() {
 }
 
 function List({ children }: { children: ReactNode }) {
-  return <ul className="rounded-card bg-surface py-2">{children}</ul>;
+  return <ul className="overflow-hidden rounded-card bg-surface">{children}</ul>;
 }
 
 function TitleRow({ title }: { title: Title }) {
@@ -78,7 +78,7 @@ function TitleRow({ title }: { title: Title }) {
       <Link
         to={linkToTitle(title.key)}
         draggable={false}
-        className="block px-6 py-3 hover:bg-raised"
+        className="block px-6 py-4 hover:bg-raised"
       >
         <span className="font-bold wrap-anywhere">{title.fileTitle}</span>
         <span className="ml-3 text-info text-sm">{t(`help.${title.key.kind}`)}</span>

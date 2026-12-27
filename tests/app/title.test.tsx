@@ -136,3 +136,15 @@ test.each([
   const answer = await screen.findByText(says);
   await waitFor(() => expect(answer).toHaveFocus());
 });
+
+test('a title that needs help leads back to the page for help', async () => {
+  rustAnswers({ ...answersOf(() => looseEnds('unsure')), search_titles: () => [FOUND] });
+  const user = userEvent.setup();
+  openApp(PAGE);
+
+  await user.click(await screen.findByRole('link', { name: 'Needs your help' }));
+
+  expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
+    'Needs your help',
+  );
+});

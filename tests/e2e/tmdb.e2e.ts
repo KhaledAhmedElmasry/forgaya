@@ -200,7 +200,7 @@ test('the page for help lists what is unsure and what is not found', async () =>
     'Letters to NobodyMovie',
     'TMDB has nothing with this name.',
     'Twelve ViolinsMovie',
-    'TMDB has more than one title that this could be.',
+    'Forgaya is not sure which title on TMDB this is.',
     'Old RidersSeries',
     'TMDB has nothing with this name.',
   ]);

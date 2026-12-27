@@ -231,3 +231,37 @@ fn many_can_open_new_or_old_data_at_the_same_time() {
         });
     }
 }
+
+#[test]
+fn only_the_choices_of_the_viewer_stay_when_the_rest_is_forgotten() {
+    let disk = tempfile::tempdir().unwrap();
+    let mut store = open(disk.path());
+    let key = |title: &str| TitleKey::new(TitleKind::Movie, title, None);
+    for (title, state, id) in [
+        ("Found", MatchState::Sure, Some(1)),
+        ("Picked", MatchState::Picked, Some(2)),
+        ("Unsure", MatchState::Unsure, None),
+        ("Lost", MatchState::NotFound, None),
+        ("Kept", MatchState::Kept, None),
+    ] {
+        store.save_match(&key(title), saved(state, id)).unwrap();
+    }
+    let about = CatalogTitle {
+        id: 1,
+        title: "Found".to_owned(),
+        ..CatalogTitle::default()
+    };
+    let dated = Dated {
+        value: about,
+        read_at: i64::MAX,
+    };
+    store.save_title(TitleKind::Movie, &dated).unwrap();
+
+    store.forget_all_but_choices().unwrap();
+
+    let left = store.catalog().unwrap();
+    let mut matches: Vec<_> = left.matches.keys().map(|key| key.name.as_str()).collect();
+    matches.sort_unstable();
+    assert_eq!(matches, ["kept", "picked"]);
+    assert!(left.titles.is_empty());
+}

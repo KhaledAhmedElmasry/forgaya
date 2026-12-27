@@ -36,6 +36,10 @@ impl MatchStore for SqliteStore {
     fn forget_catalog_before(&mut self, time: i64) -> Result<(), StoreError> {
         Ok(forget_before(&mut self.connection, time)?)
     }
+
+    fn forget_all_but_choices(&mut self) -> Result<(), StoreError> {
+        Ok(forget_all_but_choices(&mut self.connection)?)
+    }
 }
 
 fn read_matches(connection: &Connection) -> Result<HashMap<TitleKey, SavedMatch>, Failure> {
@@ -198,6 +202,24 @@ fn forget_before(connection: &mut Connection, time: i64) -> Result<(), Failure> 
         "DELETE FROM catalog_parts
          WHERE collection NOT IN (SELECT id FROM catalog_collections)",
         [],
+    )?;
+    transaction.commit()?;
+    Ok(())
+}
+
+fn forget_all_but_choices(connection: &mut Connection) -> Result<(), Failure> {
+    let transaction = connection.transaction()?;
+    transaction.execute(
+        "DELETE FROM matches WHERE state NOT IN (?1, ?2)",
+        [
+            name_of_state(MatchState::Picked),
+            name_of_state(MatchState::Kept),
+        ],
+    )?;
+    transaction.execute_batch(
+        "DELETE FROM catalog_titles;
+         DELETE FROM catalog_collections;
+         DELETE FROM catalog_parts;",
     )?;
     transaction.commit()?;
     Ok(())

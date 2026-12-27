@@ -57,7 +57,17 @@ export function KeyForm({ onSaved, onCancel }: KeyFormProps) {
         <label htmlFor={id} className="mb-2 block font-bold">
           {t('tmdb.label')}
         </label>
-        <TextBox id={id} name="key" type="password" required />
+        <div className="flex gap-3">
+          <TextBox id={id} name="key" type="password" required />
+          <Button type="submit" disabled={isChecking}>
+            {isChecking ? t('tmdb.checking') : t('tmdb.save')}
+          </Button>
+          {onCancel && (
+            <Button look="second" disabled={isChecking} onClick={onCancel}>
+              {t('tmdb.cancel')}
+            </Button>
+          )}
+        </div>
         <p className="mt-2 text-info text-sm">{t('tmdb.where')}</p>
       </div>
       {problem && (
@@ -65,16 +75,6 @@ export function KeyForm({ onSaved, onCancel }: KeyFormProps) {
           {words(problem)}
         </p>
       )}
-      <div className="flex gap-3">
-        <Button type="submit" disabled={isChecking}>
-          {isChecking ? t('tmdb.checking') : t('tmdb.save')}
-        </Button>
-        {onCancel && (
-          <Button look="second" disabled={isChecking} onClick={onCancel}>
-            {t('tmdb.cancel')}
-          </Button>
-        )}
-      </div>
     </form>
   );
 }

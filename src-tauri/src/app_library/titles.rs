@@ -38,7 +38,7 @@ impl AppLibrary {
         let (_, _matching) = self.next_run();
         let _alone = self.without_tmdb();
         self.parts.vault.forget_key()?;
-        self.store()?.forget_catalog_before(i64::MAX)?;
+        self.store()?.forget_all_but_choices()?;
         Ok(self.posters.keep_only(&HashSet::new())?)
     }
 

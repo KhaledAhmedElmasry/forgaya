@@ -167,6 +167,10 @@ impl MatchStore for FakeMatches {
         Ok(())
     }
 
+    fn forget_all_but_choices(&mut self) -> Result<(), StoreError> {
+        unreachable!("matching never forgets by itself")
+    }
+
     fn forget_catalog_before(&mut self, _time: i64) -> Result<(), StoreError> {
         unreachable!("matching never forgets by itself")
     }

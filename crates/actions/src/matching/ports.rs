@@ -134,6 +134,10 @@ pub trait MatchStore: Send {
 
     /// Forgets what the catalog said before this time, and keeps the matches.
     fn forget_catalog_before(&mut self, time: i64) -> Result<(), StoreError>;
+
+    /// Forgets all that came from the catalog, and what the rules made of it. The
+    /// titles that the viewer picked, and the names they kept, stay.
+    fn forget_all_but_choices(&mut self) -> Result<(), StoreError>;
 }
 
 #[derive(Debug, Error)]
