@@ -1,10 +1,10 @@
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import type { Episode, Season, Series } from '@/shared/bridge/library';
+import { Poster } from '@/shared/library/Poster';
 import { linkToTitle, needsHelp } from '@/shared/library/titles';
 import { useText } from '@/shared/text';
 import { Icon } from '@/shared/ui/Icon';
-import { Poster } from '@/shared/ui/Poster';
 
 type SeriesRowProps = {
   series: Series;

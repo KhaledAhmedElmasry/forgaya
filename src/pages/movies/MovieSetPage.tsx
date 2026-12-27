@@ -1,6 +1,6 @@
 import { Navigate, useParams } from 'react-router';
 import type { MissingPart, Movie, MovieSet } from '@/shared/bridge/library';
-import { useLibrary } from '@/shared/library/LibraryContext';
+import { useSavedLibrary } from '@/shared/library/LibraryContext';
 import { useText } from '@/shared/text';
 import { BackLink } from '@/shared/ui/BackLink';
 import { Page } from '@/shared/ui/Page';
@@ -10,7 +10,7 @@ import { MissingCard, MovieCard, MovieGrid, useHolds } from './MovieGrid';
 export function MovieSetPage() {
   const { t } = useText();
   const { id } = useParams();
-  const { library } = useLibrary();
+  const library = useSavedLibrary();
   const holds = useHolds();
 
   if (library === undefined) {
@@ -34,7 +34,7 @@ export function MovieSetPage() {
           'path' in part ? (
             <MovieCard key={part.path} movie={part} />
           ) : (
-            <MissingCard key={`${part.title} ${part.year}`} part={part} />
+            <MissingCard key={`${part.title} ${part.year} ${part.poster}`} part={part} />
           ),
         )}
       </MovieGrid>

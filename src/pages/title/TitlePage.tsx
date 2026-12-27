@@ -3,12 +3,12 @@ import { Navigate, useParams, useSearchParams } from 'react-router';
 import type { Movie, Series, TitleKind } from '@/shared/bridge/library';
 import { HelpLink } from '@/shared/library/HelpLink';
 import { useLibrary } from '@/shared/library/LibraryContext';
+import { Poster } from '@/shared/library/Poster';
 import { findTitle, linkToTitle, needsHelp } from '@/shared/library/titles';
 import { useText } from '@/shared/text';
 import { BackLink } from '@/shared/ui/BackLink';
 import { ButtonLink } from '@/shared/ui/Button';
 import { Page } from '@/shared/ui/Page';
-import { Poster } from '@/shared/ui/Poster';
 import { TitleSearch } from './TitleSearch';
 
 type TitlePageProps = {

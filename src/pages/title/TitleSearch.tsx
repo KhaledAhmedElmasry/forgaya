@@ -2,11 +2,11 @@ import { type SubmitEvent, useEffect, useEffectEvent, useId, useState } from 're
 import { type Problem, problemFrom, type Title } from '@/shared/bridge/library';
 import { type FoundTitle, searchTitles } from '@/shared/bridge/titles';
 import { useLibrary } from '@/shared/library/LibraryContext';
+import { Poster } from '@/shared/library/Poster';
 import { needsHelp } from '@/shared/library/titles';
 import { useProblemWords } from '@/shared/library/useProblemWords';
 import { useText } from '@/shared/text';
 import { Button } from '@/shared/ui/Button';
-import { Poster } from '@/shared/ui/Poster';
 import { Section } from '@/shared/ui/Section';
 import { TextBox } from '@/shared/ui/TextBox';
 

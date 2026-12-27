@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
+import type { MatchProgress } from '@/shared/bridge/titles';
 import {
   madeUpLibrary,
   movie,
@@ -142,4 +143,128 @@ test('a series shows its poster and the name of TMDB', async () => {
 
   const row = await screen.findByRole('button', { name: /^Tide/ });
   expect(posterOf(row)).not.toBeNull();
+});
+
+test('a picture that comes after the card shows as soon as it is there', async () => {
+  let finish = () => {};
+  rustAnswers({
+    library: () =>
+      madeUpLibrary({
+        movies: [{ movie: movie('Paper Boats', 2011, { poster: BOATS }) }],
+      }),
+    check_library: () => NOTHING_NEW,
+    has_tmdb_key: () => true,
+    match_titles: () =>
+      new Promise((resolve) => {
+        finish = () => resolve({ done: 1, total: 1 });
+      }),
+  });
+  openApp('#/movies');
+  const card = await screen.findByRole('listitem');
+  fireEvent.error(posterOf(card) as HTMLImageElement);
+  expect(posterOf(card)).toBeNull();
+
+  finish();
+
+  await waitFor(() => expect(posterOf(card)).not.toBeNull());
+});
+
+test('the progress of the matching does not draw every card again', async () => {
+  let report = (_step: MatchProgress) => {};
+  const isMatching = vi.fn();
+  rustAnswers({
+    library: () =>
+      madeUpLibrary({
+        movies: [{ movie: movie('Paper Boats', 2011, { poster: BOATS }) }],
+      }),
+    check_library: () => NOTHING_NEW,
+    has_tmdb_key: () => true,
+    match_titles: (args) => {
+      const { progress } = args as { progress: { onmessage: typeof report } };
+      report = (step) => progress.onmessage(step);
+      isMatching();
+      return new Promise(() => {});
+    },
+  });
+  openApp('#/movies');
+  await screen.findByText('Paper Boats');
+  await waitFor(() => expect(isMatching).toHaveBeenCalled());
+
+  // A card asks for the address of its poster each time it is drawn.
+  const draws = vi.spyOn(Reflect.get(window, '__TAURI_INTERNALS__'), 'convertFileSrc');
+  for (let done = 1; done <= 20; done += 1) {
+    act(() => report({ done, total: 20 }));
+  }
+
+  expect(draws).not.toHaveBeenCalled();
+});
+
+test('two missing parts of the same name and year are two cards', async () => {
+  const complaints = vi.spyOn(console, 'error');
+  const parts = ['C:\\data\\posters\\1.jpg', null].map((poster) => ({
+    title: 'Lantern Shorts',
+    year: 2004,
+    poster,
+  }));
+  rustAnswers({
+    library: () =>
+      madeUpLibrary({ movies: [set('Lantern', [movie('Lantern', 2001)], parts)] }),
+    check_library: () => NOTHING_NEW,
+  });
+  openApp('#/movies/sets/folder%20Lantern');
+
+  expect(await screen.findAllByText('Lantern Shorts')).toHaveLength(2);
+  expect(complaints).not.toHaveBeenCalled();
+});
+
+test('a movie whose name has only signs can be opened', async () => {
+  const signs = movie('$', 1971);
+  signs.key.name = '';
+  rustAnswers({
+    library: () => madeUpLibrary({ movies: [{ movie: signs }] }),
+    check_library: () => NOTHING_NEW,
+  });
+  const user = userEvent.setup();
+  openApp('#/movies');
+
+  await user.click(await screen.findByRole('link', { name: '$ 1971' }));
+
+  expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('$');
+});
+
+test('a page opens at its top, also from far down the shelf', async () => {
+  rustAnswers({
+    library: () => madeUpLibrary({ movies: [{ movie: movie('Paper Boats', 2011) }] }),
+    check_library: () => NOTHING_NEW,
+  });
+  const user = userEvent.setup();
+  openApp('#/movies');
+  const card = await screen.findByRole('link', { name: 'Paper Boats 2011' });
+  screen.getByRole('main').scrollTop = 4000;
+
+  await user.click(card);
+
+  expect(await screen.findByText('Name in your files')).toBeVisible();
+  expect(screen.getByRole('main').scrollTop).toBe(0);
+});
+
+test('a screen reader hears which cards need help', async () => {
+  const unsure = movie('Loose Ends', null, { state: 'unsure' });
+  rustAnswers({
+    library: () =>
+      madeUpLibrary({
+        movies: [
+          { movie: unsure },
+          set('Lantern', [movie('Lantern', 2001), { ...unsure, path: 'other.mkv' }]),
+        ],
+      }),
+    check_library: () => NOTHING_NEW,
+  });
+  openApp('#/movies');
+
+  for (const name of ['Loose Ends', 'Lantern 2 movies']) {
+    expect(await screen.findByRole('link', { name })).toHaveAccessibleDescription(
+      'Needs your help',
+    );
+  }
 });
