@@ -11,7 +11,9 @@ pub(crate) use same_title::mentions;
 use crate::names::key;
 use crate::{Movie, Series};
 
-pub use catalog::{CatalogTitle, Collection, CollectionPart, Knowledge, KnownTitle, MatchState};
+pub use catalog::{
+    CatalogTitle, Collection, CollectionPart, Knowledge, KnownTitle, MatchState, is_poster_name,
+};
 pub use decide::{Verdict, decide};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]

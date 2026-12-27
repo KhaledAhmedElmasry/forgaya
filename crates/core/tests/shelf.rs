@@ -3,8 +3,8 @@
 use std::collections::HashMap;
 
 use forgaya_core::{
-    CatalogTitle, Collection, CollectionPart, Knowledge, KnownTitle, MatchState, Movie, MovieCard,
-    TitleKey, arrange_movies,
+    CatalogTitle, Collection, CollectionPart, Knowledge, KnownMovie, KnownTitle, MatchState, Movie,
+    MovieCard, TitleKey, arrange_movies,
 };
 
 const TODAY: &str = "2026-12-27";

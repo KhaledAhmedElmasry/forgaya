@@ -15,6 +15,8 @@ forgaya-core = { path = "crates/core" }
 forgaya-actions = { path = "crates/actions" }
 forgaya-folders = { path = "crates/folders" }
 forgaya-store = { path = "crates/store" }
+forgaya-tmdb = { path = "crates/tmdb" }
+forgaya-vault = { path = "crates/vault" }
 forgaya-vlc = { path = "crates/vlc" }
 rusqlite = { version = "0.44", features = ["bundled", "fallible_uint"] }
 serde = { version = "1", features = ["derive"] }
@@ -23,6 +25,7 @@ base64 = "0.23"
 thiserror = "2"
 ureq = { version = "3", default-features = false }
 getrandom = { version = "0.4", features = ["std"] }
+keyring = "4"
 rayon = "1"
 regex = "1"
 rfd = { version = "0.18", default-features = false }

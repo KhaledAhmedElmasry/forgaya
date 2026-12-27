@@ -130,3 +130,17 @@ pub trait MatchStore: Send {
     /// Forgets what the catalog said before this time, and keeps the matches.
     fn forget_catalog_before(&mut self, time: i64) -> Result<(), StoreError>;
 }
+
+#[derive(Debug, Error)]
+#[error("the password store of the system can not be used: {0}")]
+pub struct VaultError(#[source] pub Box<dyn std::error::Error + Send + Sync>);
+
+/// Keeps the key of the viewer where only their own account can read it.
+pub trait KeyVault: Send + Sync {
+    fn key(&self) -> Result<Option<String>, VaultError>;
+
+    fn save_key(&self, key: &str) -> Result<(), VaultError>;
+
+    /// It is fine if there is none.
+    fn forget_key(&self) -> Result<(), VaultError>;
+}

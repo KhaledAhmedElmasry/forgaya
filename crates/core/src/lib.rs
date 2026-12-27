@@ -15,7 +15,7 @@ pub use library::{
 };
 pub use matching::{
     Candidate, CatalogTitle, Collection, CollectionPart, Knowledge, KnownTitle, MatchState,
-    TitleKey, TitleKind, Verdict, WantedTitle, decide,
+    TitleKey, TitleKind, Verdict, WantedTitle, decide, is_poster_name,
 };
 pub use playback::PlaybackPosition;
 pub use shelf::{KnownMovie, MovieCard, MovieSet, arrange_movies};

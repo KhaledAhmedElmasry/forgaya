@@ -1,7 +1,10 @@
 //! The saved data of Forgaya, in one SQLite file.
 
 mod catalog;
+mod posters;
 mod schema;
+
+pub use posters::PosterFiles;
 
 use std::path::{Path, PathBuf};
 

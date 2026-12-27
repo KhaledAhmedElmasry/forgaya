@@ -85,3 +85,46 @@ impl CollectionPart {
             .is_some_and(|date| !date.is_empty() && date <= today)
     }
 }
+
+/// A poster is called something like `/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg`. The name is used in
+/// an address and for a file, so nothing else gets through.
+#[must_use]
+pub fn is_poster_name(name: &str) -> bool {
+    name.strip_prefix('/')
+        .and_then(|name| name.rsplit_once('.'))
+        .is_some_and(|(stem, extension)| {
+            !stem.is_empty()
+                && stem
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
+                && matches!(extension, "jpg" | "png")
+        })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_plain_names_of_pictures_are_posters() {
+        for name in ["/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg", "/a-_1.png"] {
+            assert!(is_poster_name(name), "{name}");
+        }
+        for name in [
+            "",
+            "/",
+            "/.jpg",
+            "a.jpg",
+            "/a.exe",
+            "/a/b.jpg",
+            "/../a.jpg",
+            "/a.jpg?x",
+            "/a.b.jpg",
+            r"/a\b.jpg",
+            "/C:a.jpg",
+            "/صورة.jpg",
+        ] {
+            assert!(!is_poster_name(name), "{name}");
+        }
+    }
+}
