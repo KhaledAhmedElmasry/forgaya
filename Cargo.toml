@@ -28,6 +28,7 @@ regex = "1"
 rfd = { version = "0.18", default-features = false }
 tauri = "2.13"
 tauri-build = "2.8"
+tauri-plugin-dialog = "2.9"
 tempfile = "3"
 windows-registry = "0.101"
 

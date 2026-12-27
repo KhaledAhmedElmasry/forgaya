@@ -3,5 +3,11 @@
   "identifier": "main",
   "description": "What the screens may ask of Rust. Add only what a screen needs.",
   "windows": ["main"],
-  "permissions": ["core:app:allow-version"]
+  "permissions": [
+    "core:app:allow-version",
+    "allow-library",
+    "allow-pick-main-folder",
+    "allow-choose-folders",
+    "allow-check-library"
+  ]
 }
