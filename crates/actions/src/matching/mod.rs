@@ -4,6 +4,7 @@ mod find_title;
 mod match_library;
 mod ports;
 mod search_titles;
+mod stoppable;
 
 pub use match_library::{KEEP_FOR, MatchError, MatchProgress, Matching, keep_name};
 pub use ports::{

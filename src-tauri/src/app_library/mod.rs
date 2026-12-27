@@ -4,7 +4,7 @@ mod titles;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, MutexGuard, Once, PoisonError};
+use std::sync::{Mutex, MutexGuard, Once, PoisonError, RwLock};
 use std::time::Instant;
 
 use forgaya_actions::{
@@ -35,6 +35,9 @@ pub struct AppLibrary {
     /// Held while the folders are checked or changed, so these never mix.
     /// Reading the saved library does not wait for it.
     changing: Mutex<()>,
+    /// Shared by a search or a choice of the viewer, which save something of TMDB,
+    /// and taken alone to remove what came from it. So nothing is left behind.
+    using_tmdb: RwLock<()>,
     /// Held while titles are matched, or while everything from TMDB is removed.
     matching: Mutex<()>,
     /// Counts the runs of matching. A new one makes the one before it stop.
@@ -48,6 +51,7 @@ impl AppLibrary {
             posters: PosterFiles::new(posters_folder(&parts.data)),
             parts,
             changing: Mutex::default(),
+            using_tmdb: RwLock::default(),
             matching: Mutex::default(),
             runs: AtomicU64::default(),
             tidied: Once::new(),
@@ -61,7 +65,7 @@ impl AppLibrary {
             return Ok(None);
         };
         let knowledge = store.catalog()?.knowledge();
-        let posters = posters_folder(&self.parts.data);
+        let posters = self.posters.list()?;
         let today = OffsetDateTime::now_utc().date().to_string();
 
         let mut series: Vec<_> = library
@@ -69,7 +73,7 @@ impl AppLibrary {
             .into_iter()
             .map(|series| {
                 let known = knowledge.about(&TitleKey::from(&series));
-                SeriesMessage::new(series, known, &posters)
+                SeriesMessage::new(series, &known, &posters)
             })
             .collect();
         series.sort_by_cached_key(|series| series.title().to_lowercase());
@@ -106,6 +110,7 @@ impl AppLibrary {
     /// Looks in the folders again and saves what is different.
     pub fn check(&self) -> Result<CheckMessage, Problem> {
         let _changing = locked(&self.changing);
+        self.tidy_once()?;
         let start = Instant::now();
         let check = check_library(&DiskFolders, &mut self.store()?)?;
         Ok(CheckMessage::new(check, start.elapsed()))

@@ -119,7 +119,14 @@ fn read_collections(connection: &Connection) -> Result<HashMap<u32, Dated<Collec
 
 fn write_match(connection: &Connection, key: &TitleKey, saved: SavedMatch) -> Result<(), Failure> {
     connection
-        .prepare_cached("INSERT OR REPLACE INTO matches VALUES (?1, ?2, ?3, ?4, ?5, ?6)")?
+        .prepare_cached(
+            "INSERT INTO matches VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+             ON CONFLICT DO UPDATE SET
+                state = excluded.state,
+                catalog_id = excluded.catalog_id,
+                decided_at = excluded.decided_at
+             WHERE excluded.state IN ('picked', 'kept') OR state NOT IN ('picked', 'kept')",
+        )?
         .execute(params![
             name_of_kind(key.kind),
             key.name,

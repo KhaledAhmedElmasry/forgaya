@@ -10,26 +10,49 @@ pub(crate) fn is_same_title(a: &str, b: &str) -> bool {
     !a.is_empty() && a == words(b).concat()
 }
 
-/// Tells whether the whole name is somewhere in the text, as in `Lantern` and
-/// `Lantern films`, but not in `Lanterns`.
-pub(crate) fn mentions(text: &str, name: &str) -> bool {
-    let (text, name) = (words(text), words(name));
+/// The words of a title, read once to be compared with many others.
+#[derive(Debug, Clone)]
+pub(crate) struct TitleWords(Vec<String>);
 
-    !name.is_empty() && text.windows(name.len()).any(|part| part == name)
+impl TitleWords {
+    pub(crate) fn of(title: &str) -> Self {
+        Self(words(title))
+    }
+
+    /// Tells whether the whole name is somewhere in this title, as in `Lantern`
+    /// and `Lantern films`, but not in `Lanterns`.
+    pub(crate) fn mention(&self, name: &Self) -> bool {
+        let name = &name.0;
+
+        !name.is_empty() && self.0.windows(name.len()).any(|part| part == name)
+    }
 }
 
 /// The words of a title without signs, accents and other ways to write a number.
 fn words(title: &str) -> Vec<String> {
     title
         .nfd()
-        .filter(|c| !is_combining_mark(*c) && !matches!(c, '\'' | '’' | '‘' | '`'))
-        .map(|c| if c.is_alphanumeric() { c } else { ' ' })
+        .filter(|c| !is_accent(*c) && !matches!(c, '\'' | '’' | '‘' | '`'))
+        .map(|c| match c {
+            c if c.is_alphanumeric() || is_combining_mark(c) => c,
+            _ => ' ',
+        })
         .flat_map(char::to_lowercase)
         .collect::<String>()
         .split_whitespace()
         .filter(|word| *word != "and")
         .map(|word| one_way_to_write(word).to_owned())
         .collect()
+}
+
+/// The marks that people leave out: those of Latin, Greek and Cyrillic letters,
+/// the vowels of Hebrew and Arabic, and the choice between two looks of a sign. In
+/// Hindi and Japanese a mark makes another letter, so those stay.
+fn is_accent(c: char) -> bool {
+    matches!(
+        c,
+        '\u{300}'..='\u{36f}' | '\u{5b0}'..='\u{5c7}' | '\u{64b}'..='\u{65f}' | '\u{670}' | '\u{fe00}'..='\u{fe0f}'
+    )
 }
 
 fn one_way_to_write(word: &str) -> &str {
@@ -68,8 +91,10 @@ mod tests {
             ("The Bakers Daughter", "The Baker’s Daughter"),
             ("Amelie and the Sea", "Amélie and the Sea"),
             ("H.A.R.P", "H.A.R.P."),
+            ("I ❤\u{fe0f} Ferries", "I ❤ Ferries"),
             ("Night Tram '97", "Night Tram 97"),
             ("مسلسل البحر", "مسلسل البحر"),
+            ("أمواج البَحر", "امواج البحر"),
         ] {
             assert!(is_same_title(a, b), "{a:?} and {b:?}");
         }
@@ -82,6 +107,9 @@ mod tests {
             ("Lantern II", "Lantern III"),
             ("The Long Ferry", "The Long Ferry Returns"),
             ("Ferry", "The Long Ferry"),
+            // These marks are letters, not accents.
+            ("कल", "काला"),
+            ("がき", "かき"),
             ("", ""),
             ("!!!", "???"),
         ] {
@@ -91,6 +119,8 @@ mod tests {
 
     #[test]
     fn a_name_is_found_in_a_text_as_whole_words() {
+        let mentions = |text: &str, name: &str| TitleWords::of(text).mention(&TitleWords::of(name));
+
         assert!(mentions("Lantern films", "Lantern"));
         assert!(mentions("20 Years of The Long Ferry", "The Long Ferry"));
         assert!(!mentions("Lanterns", "Lantern"));

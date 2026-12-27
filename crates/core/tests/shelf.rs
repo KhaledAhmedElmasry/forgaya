@@ -296,3 +296,56 @@ fn a_file_elsewhere_that_may_be_the_missing_part_keeps_it_from_being_missing() {
         "Lantern: Lantern / missing Lantern II, Lantern III"
     );
 }
+
+// The viewer has that part. They only want the name of its file.
+#[test]
+fn a_part_whose_file_name_is_kept_is_not_missing() {
+    let shelf = |kept: &str, year| {
+        Shelf::with(vec![lantern()])
+            .file(None, "Lantern", 2001)
+            .matched(1, Some(LANTERN))
+            .file(None, kept, year)
+            .state(MatchState::Kept)
+            .cards()
+    };
+
+    assert_eq!(
+        shelf("Lantern 2", 2004),
+        ["Lantern: Lantern / missing Lantern III", "Lantern 2"]
+    );
+    // A film of another year is not that part.
+    assert_eq!(
+        shelf("Lantern 2", 2015)[0],
+        "Lantern: Lantern / missing Lantern II, Lantern III"
+    );
+}
+
+#[test]
+fn a_file_that_leaves_out_a_word_of_the_set_may_still_be_the_missing_part() {
+    let ferry = collection(
+        FERRY,
+        "The Long Ferry Collection",
+        &[
+            (8, "The Long Ferry", "2009-01-01"),
+            (9, "Long Ferry Returns: Home", "2012-06-01"),
+            (10, "The Last Harbor", "2015-06-01"),
+        ],
+    );
+    let shelf = |unsure: &str, year| {
+        Shelf::with(vec![ferry.clone()])
+            .file(None, "The Long Ferry", 2009)
+            .matched(8, Some(FERRY))
+            .file(None, unsure, year)
+            .state(MatchState::Unsure)
+            .cards()
+    };
+
+    assert_eq!(
+        shelf("Long Ferry Returns", 2012)[1],
+        "The Long Ferry: The Long Ferry / missing The Last Harbor"
+    );
+    assert_eq!(
+        shelf("Last Harbor", 2015)[1],
+        "The Long Ferry: The Long Ferry / missing Long Ferry Returns: Home"
+    );
+}

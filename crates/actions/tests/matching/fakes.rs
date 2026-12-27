@@ -13,6 +13,8 @@ pub struct FakeCatalog {
     pub movies: Vec<TitleDetails>,
     pub series: Vec<TitleDetails>,
     pub collections: HashMap<u32, Collection>,
+    /// A search still finds these, but they were removed.
+    pub removed: Vec<u32>,
     pub asked: Mutex<Vec<String>>,
     /// After this many questions every answer is this problem.
     pub breaks: Option<(usize, CatalogError)>,
@@ -30,6 +32,13 @@ impl FakeCatalog {
         let mut asked = self.asked.lock().unwrap().clone();
         asked.sort();
         asked
+    }
+
+    /// How many questions got the problem as their answer.
+    pub fn failed(&self) -> usize {
+        let asked = self.asked.lock().unwrap().len();
+        let answers = self.breaks.as_ref().map_or(asked, |(answers, _)| *answers);
+        asked - answers
     }
 
     fn ask(&self, question: String) -> Result<(), CatalogError> {
@@ -92,7 +101,7 @@ impl TitleCatalog for FakeCatalog {
         self.ask(format!("title {id}"))?;
         self.all(kind)
             .iter()
-            .find(|entry| entry.about.id == id)
+            .find(|entry| entry.about.id == id && !self.removed.contains(&id))
             .cloned()
             .ok_or(CatalogError::Gone)
     }

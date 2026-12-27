@@ -1,7 +1,7 @@
 //! Posters as real files in a real folder.
 
 use std::collections::HashSet;
-use std::fs;
+use std::{fs, thread};
 
 use forgaya_actions::PosterFolder;
 use forgaya_store::PosterFiles;
@@ -28,6 +28,40 @@ fn a_saved_poster_is_there_with_its_picture() {
     assert!(posters.has("/a.jpg"));
     assert_eq!(fs::read(folder.join("a.jpg")).unwrap(), b"new");
     assert_eq!(names(&folder), ["a.jpg"]);
+}
+
+// The search of the viewer and the matching may want the same one.
+#[test]
+fn one_poster_can_be_saved_by_many_at_the_same_time() {
+    let disk = tempfile::tempdir().unwrap();
+    let posters = PosterFiles::new(disk.path().to_owned());
+    let picture = vec![7; 200_000];
+
+    thread::scope(|scope| {
+        for number in 0..8 {
+            let (posters, picture, folder) = (&posters, &picture, disk.path());
+            scope.spawn(move || {
+                for _ in 0..50 {
+                    let name = if number % 2 == 0 { "/a.jpg" } else { "/a.png" };
+                    posters.save(name, picture).unwrap();
+                    let there = fs::read(folder.join(&name[1..])).unwrap();
+                    assert_eq!(there.len(), picture.len());
+                }
+            });
+        }
+    });
+
+    assert_eq!(names(disk.path()), ["a.jpg", "a.png"]);
+}
+
+// A power cut can leave a file with nothing in it.
+#[test]
+fn an_empty_file_is_no_poster() {
+    let disk = tempfile::tempdir().unwrap();
+    let posters = PosterFiles::new(disk.path().to_owned());
+    fs::write(disk.path().join("a.jpg"), "").unwrap();
+
+    assert!(!posters.has("/a.jpg"));
 }
 
 #[test]

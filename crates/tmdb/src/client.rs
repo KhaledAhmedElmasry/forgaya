@@ -15,9 +15,9 @@ use crate::pace::Pace;
 /// TMDB allows about 40 questions in a second. This is well below that.
 const GAP: Duration = Duration::from_millis(40);
 const TIMEOUT: Duration = Duration::from_secs(20);
-/// How often a question is asked again when TMDB is busy.
-const TRIES: usize = 4;
-const LONGEST_PAUSE: u64 = 30;
+/// How long one question waits in all when TMDB is busy. If TMDB asks for more,
+/// the question is given up, and never asked too early.
+const PATIENCE: Duration = Duration::from_secs(10);
 /// Wide enough for a poster on a sharp screen, and about 30 KB.
 const POSTER_WIDTH: &str = "w342";
 const LARGEST_ANSWER: u64 = 10 * 1024 * 1024;
@@ -86,14 +86,12 @@ impl Tmdb {
             .with_config()
             .limit(LARGEST_ANSWER)
             .read_json()
-            .map_err(|error| match error {
-                ureq::Error::Json(_) => CatalogError::Strange("not what was asked for".to_owned()),
-                _ => CatalogError::Unreachable,
-            })
+            .map_err(|error| problem_of(&error))
     }
 
     fn ask(&self, path: &str, words: &[(&str, &str)]) -> Result<Response<Body>, CatalogError> {
-        for _ in 0..TRIES {
+        let mut patience = PATIENCE;
+        loop {
             self.pace.wait();
             let address = format!("{}/{path}", self.addresses.answers);
             let mut question = self.agent.get(address).query_pairs(words.iter().copied());
@@ -103,13 +101,16 @@ impl Tmdb {
                 question.query("api_key", self.key.as_str())
             };
 
-            let answer = question.call().map_err(|_| CatalogError::Unreachable)?;
+            let answer = question.call().map_err(|error| problem_of(&error))?;
             if answer.status() != StatusCode::TOO_MANY_REQUESTS {
                 return accepted(answer);
             }
-            self.pace.pause(pause_of(&answer));
+            let pause = pause_of(&answer);
+            patience = patience
+                .checked_sub(pause)
+                .ok_or(CatalogError::Unreachable)?;
+            self.pace.pause(pause);
         }
-        Err(CatalogError::Unreachable)
     }
 }
 
@@ -146,8 +147,11 @@ impl TitleCatalog for Tmdb {
             ("append_to_response", "alternative_titles"),
         ];
 
-        self.read::<TitleAnswer>(&path, &words)
-            .map(TitleAnswer::into_details)
+        self.read::<TitleAnswer>(&path, &words).and_then(|answer| {
+            answer
+                .into_details()
+                .ok_or_else(|| CatalogError::Strange("a title without a name".to_owned()))
+        })
     }
 
     fn collection(&self, id: u32) -> Result<Collection, CatalogError> {
@@ -165,7 +169,7 @@ impl TitleCatalog for Tmdb {
             .agent
             .get(address)
             .call()
-            .map_err(|_| CatalogError::Unreachable)?;
+            .map_err(|error| problem_of(&error))?;
         accepted(answer)
             // Pictures need no key, so the key can not be what is wrong.
             .map_err(|problem| match problem {
@@ -176,7 +180,7 @@ impl TitleCatalog for Tmdb {
             .with_config()
             .limit(LARGEST_ANSWER)
             .read_to_vec()
-            .map_err(|_| CatalogError::Unreachable)
+            .map_err(|error| problem_of(&error))
     }
 }
 
@@ -187,6 +191,16 @@ impl fmt::Debug for Tmdb {
             .debug_struct("Tmdb")
             .field("addresses", &self.addresses)
             .finish_non_exhaustive()
+    }
+}
+
+/// Only the kind of problem is told, because its words can hold the address, and
+/// the address holds the key.
+fn problem_of(error: &ureq::Error) -> CatalogError {
+    match error {
+        ureq::Error::Json(_) => CatalogError::Strange("not what was asked for".to_owned()),
+        ureq::Error::BodyExceedsLimit(_) => CatalogError::Strange("much too long".to_owned()),
+        _ => CatalogError::Unreachable,
     }
 }
 
@@ -207,5 +221,5 @@ fn pause_of(answer: &Response<Body>) -> Duration {
         .get("retry-after")
         .and_then(|value| value.to_str().ok()?.parse().ok())
         .unwrap_or(1);
-    Duration::from_secs(seconds.clamp(1, LONGEST_PAUSE))
+    Duration::from_secs(seconds).max(Duration::from_secs(1))
 }

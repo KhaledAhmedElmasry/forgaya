@@ -215,6 +215,48 @@ fn a_set_lists_its_parts_and_when_they_came_out() {
     );
 }
 
+// People fill TMDB in by hand, so one odd entry must not hide all the others.
+#[test]
+fn an_entry_without_a_name_is_left_out() {
+    let odd = r#"{"id": 1, "title": null, "release_date": null, "vote_count": null}, {"id": 2},
+        {"id": 3, "title": "Copper Tide", "name": "Copper Tide", "poster_path": null}"#;
+    let search = Answer::json(&format!(r#"{{"results": [{odd}]}}"#));
+    let set = Answer::json(&format!(
+        r#"{{"id": 70, "name": "Copper", "parts": [{odd}]}}"#
+    ));
+    let server = Server::with(vec![
+        search,
+        set,
+        Answer::json(r#"{"id": 1, "title": null}"#),
+    ]);
+    let tmdb = tmdb(&server);
+
+    let hits = tmdb.search(TitleKind::Movie, "Copper", None).unwrap();
+    let parts = tmdb.collection(70).unwrap().parts;
+
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].candidate.id, 3);
+    assert_eq!(parts.len(), 1);
+    assert_eq!(parts[0].id, 3);
+    assert!(matches!(
+        tmdb.title(TitleKind::Movie, 1),
+        Err(CatalogError::Strange(_))
+    ));
+}
+
+#[test]
+fn other_names_and_seasons_may_be_odd_too() {
+    let server = Server::with(vec![Answer::json(
+        r#"{"id": 5, "name": "Harbor", "seasons": [{"season_number": null}, {"season_number": 2}],
+            "alternative_titles": {"results": [{"title": null}, {"title": "Hafen"}]}}"#,
+    )]);
+
+    let details = tmdb(&server).title(TitleKind::Series, 5).unwrap();
+
+    assert_eq!(details.candidate.last_season, Some(2));
+    assert_eq!(details.candidate.other_titles, ["Hafen"]);
+}
+
 #[test]
 fn the_long_key_goes_in_a_header_and_never_in_the_address() {
     let server = Server::with(vec![Answer::json(r#"{"success": true, "status_code": 1}"#)]);
@@ -322,4 +364,57 @@ fn it_waits_as_long_as_tmdb_asks_and_tries_again() {
     assert_eq!(hits.len(), 2);
     assert!(start.elapsed() >= Duration::from_secs(1));
     assert_eq!(server.asked().len(), 2);
+}
+
+#[test]
+fn it_never_asks_before_the_time_tmdb_gave_and_nobody_waits_for_a_minute() {
+    let busy = Answer {
+        headers: "Retry-After: 60\r\n",
+        ..Answer::status(429)
+    };
+    let server = Server::with(vec![busy, Answer::json(SEARCH_MOVIE)]);
+    let start = Instant::now();
+
+    let answer = tmdb(&server).search(TitleKind::Movie, "Copper", None);
+
+    assert_eq!(answer, Err(CatalogError::Unreachable));
+    assert!(start.elapsed() < Duration::from_secs(5));
+    assert_eq!(server.asked().len(), 1);
+}
+
+// Otherwise all matching would stop at this one title, each time.
+#[test]
+fn an_answer_that_is_much_too_large_is_only_strange() {
+    let huge = Answer {
+        status: 200,
+        headers: "",
+        body: vec![b' '; 11 * 1024 * 1024],
+    };
+    let server = Server::with(vec![huge]);
+
+    for problem in [
+        tmdb(&server).poster("/a.jpg").map(drop),
+        tmdb(&server).collection(1).map(drop),
+    ] {
+        assert!(
+            matches!(problem, Err(CatalogError::Strange(_))),
+            "{problem:?}"
+        );
+    }
+}
+
+#[test]
+fn the_key_does_not_follow_to_another_address() {
+    let other = Server::with(vec![Answer::json(r#"{"success": true}"#)]);
+    let moved = Answer {
+        headers: format!("Location: {}/3/elsewhere\r\n", other.address).leak(),
+        ..Answer::status(302)
+    };
+    let server = Server::with(vec![moved]);
+
+    for key in [KEY, "eyJ.made.up"] {
+        tmdb_with(&server, key).check_key().unwrap();
+    }
+
+    assert_eq!(other.asked(), ["GET /3/elsewhere", "GET /3/elsewhere"]);
 }

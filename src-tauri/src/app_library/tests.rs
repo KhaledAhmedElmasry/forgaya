@@ -1,5 +1,9 @@
 use std::fs::{self, File};
+use std::thread;
+use std::time::Duration;
 
+use forgaya_actions::{Dated, PosterFolder};
+use forgaya_core::{CatalogTitle, TitleKind};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
@@ -365,7 +369,119 @@ fn posters_that_are_no_longer_shown_go_at_the_next_start() {
     let there = |name: &str| fs::exists(disk.path().join("app data/posters").join(name)).unwrap();
     assert!(there("8.jpg") && there("1.jpg"));
 
-    start(&disk, &tmdb.address).tidy().unwrap();
+    start(&disk, &tmdb.address).check().unwrap();
 
     assert!(!there("8.jpg") && there("1.jpg"));
+}
+
+fn key_of(movie: &Value) -> KeyMessage {
+    serde_json::from_value(movie["key"].clone()).unwrap()
+}
+
+#[test]
+fn a_choice_made_while_titles_are_matched_stays() {
+    const SEARCH: &str = "/3/search/movie?query=Loose%20Ends&";
+    let tmdb = tmdb();
+    let (_disk, app) = scanned(&tmdb);
+    app.save_key(KEY).unwrap();
+    let key = key_of(&library(&app)["movies"][2]["movie"]);
+
+    tmdb.hold(SEARCH);
+    thread::scope(|scope| {
+        let matching = scope.spawn(|| app.match_titles(&|_| {}).unwrap());
+        tmdb.wait_for(SEARCH);
+        app.pick(&key, 9).unwrap();
+        tmdb.release();
+        matching.join().unwrap();
+    });
+
+    let movie = &library(&app)["movies"][2]["movie"];
+    assert_eq!(
+        (&movie["state"], &movie["year"]),
+        (&json!("picked"), &json!(2014))
+    );
+}
+
+/// Nothing of TMDB may be left, whatever was going on when the key was removed.
+fn assert_nothing_of_tmdb(disk: &TempDir, app: &AppLibrary) {
+    let posters = disk.path().join("app data/posters");
+    let left: Vec<_> = fs::read_dir(posters).into_iter().flatten().collect();
+    assert!(left.is_empty(), "{left:?}");
+    let catalog = app.store().unwrap().catalog().unwrap();
+    assert!(catalog.titles.is_empty(), "{:?}", catalog.titles);
+    assert!(catalog.collections.is_empty(), "{:?}", catalog.collections);
+}
+
+#[test]
+fn removing_the_key_waits_for_a_choice_and_a_search_that_are_going_on() {
+    type Work = fn(&AppLibrary);
+    let work: [(&str, Work); 3] = [
+        ("/3/movie/9?", |app| {
+            let key = key_of(&library(app)["movies"][2]["movie"]);
+            app.pick(&key, 9).unwrap();
+        }),
+        ("/3/search/movie?query=Loose%20Ends&", |app| {
+            app.search(TitleKindMessage::Movie, "Loose Ends").unwrap();
+        }),
+        ("/t/p/w342/", |app| {
+            app.match_titles(&|_| {}).unwrap();
+        }),
+    ];
+
+    for (question, work) in work {
+        let tmdb = tmdb();
+        let (disk, app) = scanned(&tmdb);
+        app.save_key(KEY).unwrap();
+
+        tmdb.hold(question);
+        thread::scope(|scope| {
+            scope.spawn(|| work(&app));
+            tmdb.wait_for(question);
+            let forgetting = scope.spawn(|| app.forget_key().unwrap());
+            // Long enough to finish, if it does not wait.
+            thread::sleep(Duration::from_millis(100));
+            tmdb.release();
+            forgetting.join().unwrap();
+        });
+
+        assert_nothing_of_tmdb(&disk, &app);
+    }
+}
+
+// The key can also be removed in the settings of Windows.
+#[test]
+fn what_is_too_old_goes_even_without_a_key() {
+    let tmdb = tmdb();
+    let (disk, app) = scanned(&tmdb);
+    let old = Dated {
+        value: CatalogTitle {
+            id: 1,
+            poster: Some("/1.jpg".to_owned()),
+            ..CatalogTitle::default()
+        },
+        read_at: 0,
+    };
+    app.store()
+        .unwrap()
+        .save_title(TitleKind::Movie, &old)
+        .unwrap();
+    app.posters.save("/1.jpg", b"old").unwrap();
+
+    start(&disk, &tmdb.address).check().unwrap();
+
+    assert_nothing_of_tmdb(&disk, &app);
+}
+
+// A picture that fails once stays broken on the screen, even when it comes later.
+#[test]
+fn a_poster_is_shown_only_once_it_is_on_the_disk() {
+    let tmdb = tmdb();
+    let (disk, app) = scanned(&tmdb);
+    app.save_key(KEY).unwrap();
+    app.match_titles(&|_| {}).unwrap();
+    assert!(library(&app)["movies"][0]["movie"]["poster"].is_string());
+
+    fs::remove_file(disk.path().join("app data/posters/1.jpg")).unwrap();
+
+    assert_eq!(library(&app)["movies"][0]["movie"]["poster"], Value::Null);
 }
