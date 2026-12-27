@@ -176,5 +176,26 @@
     "removeYes": "Remove it",
     "removeNo": "Keep it",
     "credit": "This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB."
+  },
+  "playing": {
+    "open": "Playing in VLC",
+    "fromStart": "Play from the beginning",
+    "place": "S{{season}} E{{episode}}",
+    "placeAndTitle": "S{{season}} E{{episode}}, {{title}}",
+    "timeOf": "{{time}} of {{length}}",
+    "minutesLeft": "{{minutes}} min left",
+    "hoursLeft": "{{hours}} h left",
+    "hoursMinutesLeft": "{{hours}} h {{minutes}} left",
+    "noLength": "This file does not say how long it is, so its minutes can not be saved. It may be damaged.",
+    "nextEpisode": "Next episode",
+    "play": "Play",
+    "continue": "Continue",
+    "close": "Close",
+    "markWatched": "Mark as watched",
+    "markNotWatched": "Mark as not watched",
+    "whichCopy": "Which copy do you want to play?",
+    "cancel": "Cancel",
+    "gigabytes": "{{size, number(maximumFractionDigits: 1)}} GB",
+    "megabytes": "{{size, number(maximumFractionDigits: 0)}} MB"
   }
 }

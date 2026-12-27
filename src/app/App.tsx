@@ -1,9 +1,11 @@
 import '@/shared/text';
-import { StrictMode } from 'react';
+import { StrictMode, useState } from 'react';
 import type { DataRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { LibraryContext } from '@/shared/library/LibraryContext';
 import type { LibraryStore } from '@/shared/library/libraryStore';
+import { PlayingContext } from '@/shared/playing/PlayingContext';
+import { createPlayingStore } from '@/shared/playing/playingStore';
 
 type AppProps = {
   router: DataRouter;
@@ -11,10 +13,14 @@ type AppProps = {
 };
 
 export function App({ router, library }: AppProps) {
+  const [playing] = useState(() => createPlayingStore(library));
+
   return (
     <StrictMode>
       <LibraryContext value={library}>
-        <RouterProvider router={router} />
+        <PlayingContext value={playing}>
+          <RouterProvider router={router} />
+        </PlayingContext>
       </LibraryContext>
     </StrictMode>
   );
