@@ -497,3 +497,27 @@ fn less_than_a_second_is_no_place() {
 
     assert_eq!(computer.sync(&mut account, 20), []);
 }
+
+#[test]
+fn times_that_can_not_be_right_do_no_harm() {
+    for (placed_at, changed_at) in [
+        (i64::MAX, i64::MAX),
+        (i64::MIN, i64::MIN),
+        (i64::MIN, i64::MAX),
+        (i64::MAX, i64::MIN),
+    ] {
+        let mut account = Account::watched(&[episode(2)], changed_at);
+        account.place(episode(1), 30, placed_at);
+        let mut computer = Computer::default();
+
+        computer.sync(&mut account, 100);
+
+        assert_eq!(computer.known(episode(1)).1, Some(30));
+        assert!(computer.known(episode(2)).0);
+        // What the viewer does next is still the last thing that was done.
+        assert!((1..=100).contains(&computer.newest()));
+        computer.play(episode(1), 60, 200);
+        computer.sync(&mut account, 210);
+        assert_eq!(account.known(episode(1)), (false, Some(60)));
+    }
+}

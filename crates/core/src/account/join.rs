@@ -520,8 +520,10 @@ fn marked_at(said: &AccountTitle, marked: Video) -> i64 {
         .filter_map(|(_, video)| video.place)
         .map(|place| place.at)
         .max()
-        .filter(|at| said.changed_at <= at + SAVED_WITH_THE_PLACE)
-        .map_or(said.changed_at, |at| said.changed_at.min(at - 1))
+        .filter(|at| said.changed_at <= at.saturating_add(SAVED_WITH_THE_PLACE))
+        .map_or(said.changed_at, |at| {
+            said.changed_at.min(at.saturating_sub(1))
+        })
 }
 
 fn position_of(place: Option<AccountPlace>) -> Option<PlaybackPosition> {
