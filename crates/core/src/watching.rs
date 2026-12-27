@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use crate::{PlaybackPosition, Series, TitleKey};
+use crate::{PlaybackPosition, SameTitles, Series, TitleKey};
 
 /// An episode, by its season and by the first number that its file has.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -70,6 +70,18 @@ impl Watch {
         }
     }
 
+    /// What is known when both are about the same video, under two names.
+    fn and(self, other: Self) -> Self {
+        let watched = self.watched || other.watched;
+        let newest = if self.changed_at >= other.changed_at {
+            self
+        } else {
+            other
+        };
+
+        Self { watched, ..newest }
+    }
+
     fn is_unfinished(&self) -> bool {
         self.position.is_some()
     }
@@ -83,6 +95,25 @@ impl Progress {
     #[must_use]
     pub fn about(&self, video: &VideoKey) -> Watch {
         self.videos.get(video).cloned().unwrap_or_default()
+    }
+
+    /// Puts what is known about files with different names together, when they are
+    /// shown as one title.
+    #[must_use]
+    pub fn joined(mut self, same: &SameTitles) -> Self {
+        let others: Vec<_> = self
+            .videos
+            .extract_if(|video, _| same.shown_as(&video.title) != &video.title)
+            .collect();
+        for (video, watch) in others {
+            let shown = VideoKey {
+                title: same.shown_as(&video.title).clone(),
+                ..video
+            };
+            let known = self.videos.remove(&shown).unwrap_or_default();
+            self.videos.insert(shown, known.and(watch));
+        }
+        self
     }
 }
 
