@@ -74,13 +74,14 @@ impl Shelf {
             .map(|card| match card {
                 MovieCard::Movie(movie) => movie.title().to_owned(),
                 MovieCard::Set(set) => {
-                    let movies: Vec<_> = set.movies.iter().map(|m| m.title()).collect();
+                    let movies: Vec<_> = set.movies.iter().map(KnownMovie::title).collect();
                     let missing: Vec<_> = set.missing.iter().map(|p| p.title.as_str()).collect();
-                    let mut line = format!("{}: {}", set.name, movies.join(", "));
-                    if !missing.is_empty() {
-                        line += &format!(" / missing {}", missing.join(", "));
+                    let line = format!("{}: {}", set.name, movies.join(", "));
+                    if missing.is_empty() {
+                        line
+                    } else {
+                        format!("{line} / missing {}", missing.join(", "))
                     }
-                    line
                 }
             })
             .collect()

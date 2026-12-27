@@ -1,5 +1,6 @@
 //! The saved data of Forgaya, in one SQLite file.
 
+mod catalog;
 mod schema;
 
 use std::path::{Path, PathBuf};

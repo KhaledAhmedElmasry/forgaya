@@ -5,6 +5,7 @@
 
 mod follow_playback;
 mod library;
+mod matching;
 mod player;
 
 pub use follow_playback::follow_playback;
@@ -12,5 +13,9 @@ pub use library::{
     CheckLibraryError, ChooseFoldersError, FileChanges, FolderContents, FolderError, FolderReader,
     LibraryCheck, LibraryFolders, LibraryStore, MediaKind, StoreError, check_library,
     choose_folders, saved_library,
+};
+pub use matching::{
+    CatalogError, Dated, KEEP_FOR, MatchError, MatchProgress, MatchStore, Matching, PosterError,
+    PosterFolder, SavedCatalog, SavedMatch, SearchHit, TitleCatalog, TitleDetails,
 };
 pub use player::{PlayRequest, PlaybackStatus, Player, PlayerError, PlayerSession};
