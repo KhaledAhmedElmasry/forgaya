@@ -52,10 +52,7 @@ Everything that Forgaya has to know about the account, in one answer:
         "watchedEpisodes": [
           {
             "season": 1,
-            "ranges": [
-              [1, 5],
-              [7, 7]
-            ]
+            "ranges": [[1, 5], [7, 7]]
           }
         ],
         "positions": [
@@ -86,7 +83,13 @@ titles, and 2,000 videos in all.
       "posterPath": "/aurora.jpg",
       "yearRange": "2015 - 2019",
       "videos": [
-        { "season": 1, "episode": 6, "at": 1798400100, "watched": true, "position": null },
+        {
+          "season": 1,
+          "episode": 6,
+          "at": 1798400100,
+          "watched": true,
+          "position": null
+        },
         {
           "season": 1,
           "episode": 7,

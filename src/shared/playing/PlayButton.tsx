@@ -14,6 +14,12 @@ type PlayButtonProps = {
   children: string;
 };
 
+type Asked = {
+  video: VideoKey;
+  versions: Version[];
+  fromStart: boolean;
+};
+
 /**
  * Opens a video in VLC, where the viewer stopped. When there are several copies, it asks
  * which one first. Only going on opens the copy that was used before without asking.
@@ -23,8 +29,11 @@ export function PlayButton({ video, watch, versions, children }: PlayButtonProps
   const { play } = usePlayingStore();
   const isOpen = useIsOpen(video);
   const button = useRef<HTMLButtonElement>(null);
-  /** What to play once a copy is chosen, or `null` when nothing is asked. */
-  const [asked, setAsked] = useState<{ fromStart: boolean } | null>(null);
+  /**
+   * What to play once a copy is chosen, or `null` when nothing is asked. A sync can give
+   * the button another video meanwhile, and the question is still about this one.
+   */
+  const [asked, setAsked] = useState<Asked | null>(null);
   const isStarted = watch.position !== null;
 
   const start = (fromStart: boolean) => {
@@ -34,7 +43,7 @@ export function PlayButton({ video, watch, versions, children }: PlayButtonProps
     } else if (isStarted && !fromStart && used !== undefined) {
       play({ video, version: used.path, fromStart });
     } else {
-      setAsked({ fromStart });
+      setAsked({ video, versions, fromStart });
     }
   };
 
@@ -67,11 +76,11 @@ export function PlayButton({ video, watch, versions, children }: PlayButtonProps
       )}
       {asked !== null && (
         <CopyChoice
-          versions={versions}
+          versions={asked.versions}
           onClose={() => setAsked(null)}
           onChoose={({ path }) => {
             setAsked(null);
-            play({ video, version: path, ...asked });
+            play({ video: asked.video, version: path, fromStart: asked.fromStart });
           }}
         />
       )}

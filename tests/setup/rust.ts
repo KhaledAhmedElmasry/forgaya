@@ -18,6 +18,7 @@ const NEW_APP: Record<string, Answer> = {
   'plugin:app|version': () => '9.8.7',
   library: () => null,
   has_tmdb_key: () => false,
+  follow_account: () => ({ state: 'signedOut', hasEnded: false }),
 };
 
 /**

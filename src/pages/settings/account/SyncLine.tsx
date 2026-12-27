@@ -1,0 +1,64 @@
+import { useEffect, useState } from 'react';
+import type { SyncState } from '@/shared/bridge/account';
+import { useProblemWords } from '@/shared/library/useProblemWords';
+import { useText } from '@/shared/text';
+
+type SyncLineProps = {
+  sync: SyncState;
+  /** The viewer asked for this sync, so a screen reader says what comes of it. */
+  isAsked: boolean;
+};
+
+/** Whether everything is the same here and in the account, and since when. */
+export function SyncLine({ sync, isAsked }: SyncLineProps) {
+  const { t } = useText();
+  const words = useProblemWords();
+
+  return (
+    <div role={isAsked ? 'status' : undefined} className="flex flex-col gap-2">
+      {sync.state === 'failed' && (
+        <p className="max-w-2xl wrap-anywhere">
+          {words(sync.problem)} {t('account.triesAgain')}
+        </p>
+      )}
+      <p className="text-info">
+        {sync.state === 'running' ? t('account.syncing') : <LastSync at={sync.at} />}
+      </p>
+    </div>
+  );
+}
+
+function LastSync({ at }: { at: number | null }) {
+  const { t } = useText();
+  const now = useNow();
+
+  if (at === null) {
+    return t('account.notSynced');
+  }
+  const minutes = Math.floor((now / 1000 - at) / 60);
+  const hours = Math.floor(minutes / 60);
+  if (minutes < 1) {
+    return t('account.syncedNow');
+  }
+  if (hours < 1) {
+    return t('account.syncedMinutes', { count: minutes });
+  }
+  return hours < 24
+    ? t('account.syncedHours', { count: hours })
+    : t('account.syncedDays', { count: Math.floor(hours / 24) });
+}
+
+/** How often the words are looked at again, in milliseconds. */
+const LOOK_EVERY = 10_000;
+
+/** The time, which goes on while it shows. */
+function useNow() {
+  const [now, setNow] = useState(Date.now);
+
+  useEffect(() => {
+    const clock = setInterval(() => setNow(Date.now()), LOOK_EVERY);
+    return () => clearInterval(clock);
+  }, []);
+
+  return now;
+}
