@@ -74,9 +74,11 @@ fn watch(store: &mut SqliteStore, videos: &[VideoKey], now: i64) -> Done {
     let position = PlaybackPosition::new(Duration::from_mins(17), Duration::from_mins(45))
         .ok_or("the position is not in the video")?;
 
-    store.change_watches(&watched, &|watch: Watch| watch.marked(true, now - 60))?;
-    store.change_watches(&started, &|watch: Watch| {
-        watch.reached(position, "Made Up/A copy that was played.mkv", now)
+    store.change_watches(&watched, now - 60, &|watch: Watch, at| {
+        watch.marked(true, at)
+    })?;
+    store.change_watches(&started, now, &|watch: Watch, at| {
+        watch.reached(position, "Made Up/A copy that was played.mkv", at)
     })?;
     Ok(())
 }

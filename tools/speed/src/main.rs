@@ -179,8 +179,8 @@ fn measure_saving(store: &mut SqliteStore, library: &Library, now: i64) -> Answe
         let position = PlaybackPosition::new(Duration::from_mins(minute), Duration::from_mins(90))
             .ok_or("the position is not in the video")?;
         Ok(
-            store.change_watches(std::slice::from_ref(&video), &|watch| {
-                watch.reached(position, "Made Up.mkv", now)
+            store.change_watches(std::slice::from_ref(&video), now, &|watch, at| {
+                watch.reached(position, "Made Up.mkv", at)
             })?,
         )
     })?;
@@ -222,6 +222,10 @@ impl Player for ShortPlayer {
 impl PlayerSession for Closed {
     fn status(&mut self) -> Result<PlaybackStatus, PlayerError> {
         Ok(PlaybackStatus::Closed)
+    }
+
+    fn closed_at_once(&self) -> bool {
+        false
     }
 
     fn close(&mut self) -> Result<(), PlayerError> {

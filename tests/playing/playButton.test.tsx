@@ -32,7 +32,7 @@ test('pressing it plays the video, and it says so until VLC closes', async () =>
 
   expect(vlc.last().request).toEqual({
     video: { title: boats().key, episode: null },
-    version: null,
+    version: boats().versions[0]?.path,
     fromStart: false,
   });
   const open = screen.getByRole('button', { name: 'Playing in VLC' });
@@ -53,6 +53,7 @@ test('another video can be played while one is open', async () => {
   const user = userEvent.setup();
 
   await user.click(screen.getByRole('button', { name: 'Play Paper Boats' }));
+  vlc.last().opens();
   await user.click(screen.getByRole('button', { name: 'Play Copper Tide' }));
 
   expect(vlc.plays).toHaveLength(2);
@@ -67,7 +68,7 @@ test('a started video can be played from the beginning too', async () => {
   const fromStart = screen.getByRole('button', { name: 'Play from the beginning' });
   await user.click(fromStart);
 
-  expect(vlc.last().request).toMatchObject({ version: null, fromStart: true });
+  expect(vlc.last().request).toMatchObject({ fromStart: true });
   await waitFor(() => expect(fromStart).not.toBeInTheDocument());
   // What was pressed is gone, so the keyboard is on the button beside it.
   expect(screen.getByRole('button', { name: 'Playing in VLC' })).toHaveFocus();
@@ -157,12 +158,12 @@ test('playing a finished movie again asks for the copy', async () => {
   expect(screen.getByRole('dialog')).toBeVisible();
 });
 
-test('one copy that is left plays without asking', async () => {
+test('the only copy is named, because a file of two episodes can hold this one too', async () => {
   const watch = { ...STARTED, version: 'D:\\Films\\Gone.mkv' };
   const { vlc } = await openWith(boats({ watch, versions: [SMALL] }));
   const user = userEvent.setup();
 
   await user.click(screen.getByRole('button', { name: 'Play Paper Boats' }));
 
-  expect(vlc.last().request).toMatchObject({ version: null, fromStart: false });
+  expect(vlc.last().request).toMatchObject({ version: SMALL.path, fromStart: false });
 });

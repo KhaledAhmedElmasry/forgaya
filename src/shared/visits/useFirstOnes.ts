@@ -8,7 +8,7 @@ import { VisitContext } from './visit';
  */
 export function useFirstOnes<Item>(items: Item[], first: number): Item[] {
   const visit = use(VisitContext);
-  const isBack = visit !== null && visit.scrollTop > 0;
+  const isBack = visit !== null && (visit.scrollTop > 0 || visit.link !== null);
   // Only their number waits. A change in one of them shows at once.
   const count = useDeferredValue(items.length, isBack ? items.length : first);
 

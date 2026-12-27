@@ -1,4 +1,6 @@
+import { expect, vi } from 'vitest';
 import type { AppWindow } from './appWindow';
+import { MADE_UP_KEY } from './fakeTmdb';
 
 /** Chooses the folders of madeUpMedia.ts, up to the button that starts the scan. */
 export async function fillInFolders(app: AppWindow, media: string) {
@@ -20,4 +22,18 @@ export async function fillInFolders(app: AppWindow, media: string) {
   await app.press('//fieldset[contains(., "movies")]//label[. = "Films"]');
   await app.press('//fieldset[contains(., "series")]//label[. = "Shows"]');
   await app.see('//button[. = "Scan my folders" and not(@disabled)]');
+}
+
+/** Saves the key, and waits until all names, pictures and episodes are there. */
+export async function getNames(app: AppWindow) {
+  await app.open('Settings');
+  await app.type('//input[@name = "key"]', MADE_UP_KEY);
+  await app.press('//button[. = "Save key"]');
+  await app.see('//p[starts-with(., "Your key is saved")]');
+
+  await app.open('Home');
+  await vi.waitFor(async () => expect(await app.words()).not.toContain('Getting names'), {
+    timeout: 25_000,
+    interval: 200,
+  });
 }

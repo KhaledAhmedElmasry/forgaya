@@ -42,18 +42,29 @@ test('a set is one card that opens to show its movies', async () => {
   await app.takePicture('movie-set');
 });
 
-test('a series opens to show its episodes, and zipped seasons say so', async () => {
+test('a series opens to show the episodes of the season that is chosen', async () => {
   await app.open('Series');
+  await app.press('//a[starts-with(@aria-label, "Northern Lights")]');
+  await app.see('//section[h2[. = "Season 1"]]//li[8]');
 
-  await app.press('//button[contains(., "Northern Lights")]');
-  await app.press('//button[contains(., "Old Riders")]');
+  await app.press('//button[. = "Season 2"]');
 
-  expect(await app.lines('//section[h2[. = "Season 2"]][ol]')).toEqual([
-    'Season 2',
-    ...['1', '2', '3', '4', '5', '6'],
-  ]);
-  expect(await app.words()).toContain('Unzip it to watch it here.');
+  await app.see('//section[h2[. = "Season 2"]]//li[6]');
+  const names = [1, 2, 3, 4, 5, 6].flatMap((n) => [`${n}`, `Episode ${n}`, 'Play']);
+  expect(await app.lines('//section[h2[. = "Season 2"]]/ol')).toEqual(names);
   await app.takePicture('series-found');
+});
+
+test('a series that is still zipped says so, and has nothing to play', async () => {
+  await app.open('Series');
+  await app.press('//a[@aria-label = "Old Riders 2008"]');
+
+  await app.see('//h1[. = "Old Riders"]');
+  expect(await app.words()).toContain(
+    'This season is in a zip file. Unzip it to watch it here.',
+  );
+  expect(await app.words()).not.toContain('Play');
+  await app.takePicture('series-zipped');
 });
 
 test('a file that no rule could place is on the page for help', async () => {

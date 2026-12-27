@@ -238,6 +238,21 @@ fn a_copy_that_is_shorter_than_the_saved_minute_starts_from_the_beginning() {
     assert_eq!(play(95, slow).opened_at, [95]);
 }
 
+// The minute of this very copy can not be past its end, so the viewer closed it.
+#[test]
+fn a_video_that_the_viewer_closes_at_once_is_not_opened_again() {
+    let mut store = FakeProgress::default();
+    let watch = Watch::default().reached(second(60), &boats().version, 1000);
+    store.progress.videos.insert(boats().name, watch.clone());
+
+    let closed_at_once = vec![Ok(Loading), Ok(Closed)];
+    let played = play_with(store, &FakeRhythm::endless(), 60, vec![closed_at_once]);
+
+    assert_eq!(played.opened_at, [60]);
+    assert_eq!(played.watch, watch);
+    assert!(!played.answer.unwrap());
+}
+
 #[test]
 fn a_player_that_does_not_open_is_an_error() {
     let never = play_with(

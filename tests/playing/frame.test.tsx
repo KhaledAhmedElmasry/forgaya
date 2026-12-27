@@ -208,7 +208,7 @@ test('after an episode the next one waits, and never starts by itself', async ()
   await user.keyboard('{Enter}');
   expect(vlc.last().request).toEqual({
     video: tide(1, 2),
-    version: null,
+    version: 'Episode 2.mkv',
     fromStart: false,
   });
   expect(screen.queryByRole('dialog')).toBeNull();

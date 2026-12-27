@@ -120,6 +120,28 @@ test('the same video is not opened twice', async () => {
   expect(vlc.plays).toHaveLength(1);
 });
 
+// Rust works on several questions at once, so the last one pressed could open first.
+test('the next video is only asked for when the one before it has opened', async () => {
+  const { vlc, playing, openVideo } = await open();
+
+  playing.play(play(ferry));
+  const [first] = vlc.plays;
+  playing.play(play(boats));
+  playing.play(play(tide(1)));
+  expect(vlc.plays).toHaveLength(1);
+  expect(openVideo()).toEqual(tide(1));
+
+  first?.opens();
+  await vi.waitFor(() => expect(vlc.plays).toHaveLength(2));
+  // One that can not be played does not hold up the others.
+  vlc.last().refuses({ kind: 'videoMissing', path: 'Paper Boats.mkv' });
+  await vi.waitFor(() => expect(vlc.plays).toHaveLength(3));
+  vlc.last().opens();
+  await settle();
+
+  expect(openVideo()).toEqual(tide(1));
+});
+
 test('the library follows VLC each minute, without loading it again', async () => {
   const { vlc, playing, shown, watchOf, loads } = await open();
   const before = shown();
@@ -214,6 +236,7 @@ test('late events of the first video do not touch the second', async () => {
   const first = vlc.last();
   first.opens();
   first.says(at(600));
+  await settle();
 
   playing.play(play(boats));
   const second = vlc.last();
@@ -243,6 +266,7 @@ test('a second video ends the first, even when the first never says so', async (
   playing.play(play(ferry));
   vlc.last().opens();
   vlc.last().says(at(600));
+  await settle();
 
   playing.play(play(boats));
   rust.saved = withFerry(stoppedAt({ seconds: 604, length: 6000 }));
@@ -259,6 +283,7 @@ test('when the second can not open, the first goes on', async () => {
   const first = vlc.last();
   first.opens();
   first.says(at(600));
+  await settle();
 
   playing.play(play(boats));
   vlc.last().refuses({ kind: 'videoMissing', path: 'D:\\Paper Boats.mkv' });

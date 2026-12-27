@@ -11,12 +11,15 @@ import {
   type WebDriver,
   type WebElement,
 } from 'selenium-webdriver';
+import { isRunning, type Program, programs, untilEnded } from './processes';
 
 const DRIVER_PORT = 4444;
 /** How long something may take to show, in milliseconds. */
 const WAIT = 10_000;
+/** How long the app may take to open. Without an end, nobody would learn that it did not. */
+const OPENS_WITHIN = 20_000;
 const PICTURES = resolve('tests/e2e/pictures');
-const PROGRAM = resolve(
+export const PROGRAM = resolve(
   'target/debug',
   process.platform === 'win32' ? 'forgaya.exe' : 'forgaya',
 );
@@ -35,6 +38,11 @@ const UNTIL_DRAWN = `
     .then(() => setTimeout(done, 300));
 `;
 
+/** The size of the page in the window, as in `src-tauri/tauri.conf.json`. */
+export const NORMAL = { width: 1280, height: 760 };
+export const SMALLEST = { width: 960, height: 600 };
+type Size = typeof NORMAL;
+
 export type AppWindow = {
   page: WebDriver;
   /** Waits until something shows, and gives it. */
@@ -51,6 +59,11 @@ export type AppWindow = {
   words: () => Promise<string>;
   /** Saves how the window looks, once its posters are drawn. */
   takePicture: (name: string) => Promise<void>;
+  /** The same, and once more in the smallest window that the app allows. */
+  takePictures: (name: string) => Promise<void>;
+  resize: (size: Size) => Promise<void>;
+  /** The running app itself. */
+  program: Program;
   close: () => Promise<void>;
 };
 
@@ -60,23 +73,41 @@ export function makeTestFolder() {
   return { path, remove: () => rmSync(path, { recursive: true, force: true }) };
 }
 
+type StandIns = {
+  /** The address of the server that stands in for TMDB. */
+  tmdb?: string;
+  /** The program to open as VLC. Without it, the app finds no VLC. */
+  vlc?: string;
+};
+
+/** What the app is started with in a test. A second start needs the same. */
+export const environment = (data: string, { tmdb, vlc }: StandIns = {}) => ({
+  ...process.env,
+  FORGAYA_TEST_DATA: data,
+  ...(tmdb === undefined ? {} : { FORGAYA_TEST_TMDB: tmdb }),
+  ...(vlc === undefined ? {} : { FORGAYA_TEST_VLC: vlc }),
+});
+
 /**
  * Opens the built app through tauri-driver, the way a person would see it. What it
- * saves goes into `data`, so it starts new when that folder is empty. `tmdb` is the
- * address of the server that stands in for TMDB.
+ * saves goes into `data`, so it starts new when that folder is empty.
  */
-export async function openAppWindow(data: string, tmdb?: string): Promise<AppWindow> {
+export async function openAppWindow(
+  data: string,
+  standIns: StandIns = {},
+): Promise<AppWindow> {
   if (!existsSync(PROGRAM)) {
     throw new Error(`Build the app first: pnpm tauri build --debug --no-bundle`);
   }
+  // It would open the app with the folders of another test.
+  if (await answers()) {
+    throw new Error(`Something else already listens on port ${DRIVER_PORT}`);
+  }
 
+  const before = openApps();
   const driver = spawn('tauri-driver', [], {
     stdio: 'ignore',
-    env: {
-      ...process.env,
-      FORGAYA_TEST_DATA: data,
-      ...(tmdb === undefined ? {} : { FORGAYA_TEST_TMDB: tmdb }),
-    },
+    env: environment(data, standIns),
   });
   await untilReady(driver);
 
@@ -84,10 +115,16 @@ export async function openAppWindow(data: string, tmdb?: string): Promise<AppWin
   capabilities.set('tauri:options', { application: PROGRAM });
   capabilities.setBrowserName('wry');
 
-  const page = await new Builder()
+  const opening = new Builder()
     .withCapabilities(capabilities)
     .usingServer(`http://127.0.0.1:${DRIVER_PORT}/`)
     .build();
+  const page = await Promise.race([opening, wait(OPENS_WITHIN, null, { ref: false })]);
+  const program = openApps().find(({ pid }) => !before.some((app) => app.pid === pid));
+  if (page === null || program === undefined) {
+    driver.kill();
+    throw new Error('the app did not open');
+  }
 
   /**
    * Waits until something shows, and uses it. A page can draw it anew in between,
@@ -118,6 +155,25 @@ export async function openAppWindow(data: string, tmdb?: string): Promise<AppWin
   };
   const press = (path: string) => use(path, (element) => element.click());
 
+  const resize = async (size: Size) => {
+    await page.manage().window().setRect(size);
+    await page.wait(
+      () => page.executeScript('return window.innerWidth === arguments[0]', size.width),
+      WAIT,
+      `the window did not get ${size.width} wide`,
+    );
+  };
+
+  const takePicture = async (name: string) => {
+    await page.executeAsyncScript(UNTIL_DRAWN);
+    mkdirSync(PICTURES, { recursive: true });
+    writeFileSync(
+      resolve(PICTURES, `${name}.png`),
+      await page.takeScreenshot(),
+      'base64',
+    );
+  };
+
   return {
     page,
     see: (path) => use(path, async (element) => element),
@@ -142,21 +198,34 @@ export async function openAppWindow(data: string, tmdb?: string): Promise<AppWin
       await use(`${link}[@aria-current = "page"]`, async () => {});
     },
     words: () => page.findElement(By.css('main')).getText(),
-    takePicture: async (name) => {
-      await page.executeAsyncScript(UNTIL_DRAWN);
-      mkdirSync(PICTURES, { recursive: true });
-      writeFileSync(
-        resolve(PICTURES, `${name}.png`),
-        await page.takeScreenshot(),
-        'base64',
-      );
+    takePicture,
+    takePictures: async (name) => {
+      await takePicture(name);
+      await resize(SMALLEST);
+      await takePicture(`${name}-small`);
+      await resize(NORMAL);
     },
+    resize,
+    program,
     close: async () => {
-      await page.quit();
+      if (isRunning(program)) {
+        await page.quit();
+        // The driver ends the app, so it has to stay until that is done.
+        if (!(await untilEnded(program))) {
+          process.kill(program.pid, 'SIGKILL');
+        }
+      }
       driver.kill();
     },
   };
 }
+
+const openApps = () => programs().filter(({ words }) => words.startsWith(PROGRAM));
+
+const answers = async () => {
+  const answer = await fetch(`http://127.0.0.1:${DRIVER_PORT}/status`).catch(() => null);
+  return answer?.ok === true;
+};
 
 async function untilReady(driver: ChildProcess) {
   let failure: Error | undefined;
@@ -169,10 +238,7 @@ async function untilReady(driver: ChildProcess) {
     if (failure !== undefined) {
       throw new Error('tauri-driver could not start', { cause: failure });
     }
-    const answer = await fetch(`http://127.0.0.1:${DRIVER_PORT}/status`).catch(
-      () => null,
-    );
-    if (answer?.ok) {
+    if (await answers()) {
       return;
     }
   }

@@ -27,17 +27,24 @@ export type Shape = (x: number, y: number) => number;
 /** One number for a whole shape, or another one for each point. */
 type Opacity = number | Shape;
 
-/** A picture that is made by laying shapes over each other. */
+/** A picture that is made by laying shapes over each other. It is a poster by itself. */
 export class Drawing {
-  readonly #pixels = new Float32Array(WIDTH * HEIGHT * 3);
+  readonly #pixels: Float32Array;
+
+  constructor(
+    readonly width = WIDTH,
+    readonly height = HEIGHT,
+  ) {
+    this.#pixels = new Float32Array(width * height * 3);
+  }
 
   fill(name: string, shape: Shape, opacity: Opacity = 1) {
     const color = PALETTE.get(name);
     if (color === undefined) {
       throw new Error(`${name} is not in the palette`);
     }
-    for (let y = 0; y < HEIGHT; y += 1) {
-      for (let x = 0; x < WIDTH; x += 1) {
+    for (let y = 0; y < this.height; y += 1) {
+      for (let x = 0; x < this.width; x += 1) {
         // Half covered at the edge itself, so edges are smooth.
         const covered = clamp(0.5 - shape(x, y));
         if (covered > 0) {
@@ -49,7 +56,7 @@ export class Drawing {
   }
 
   #mix(x: number, y: number, color: Color, strength: number) {
-    const start = (y * WIDTH + x) * 3;
+    const start = (y * this.width + x) * 3;
     for (let index = 0; index < 3; index += 1) {
       const old = this.#pixels[start + index] ?? 0;
       this.#pixels[start + index] = old + ((color[index] ?? 0) - old) * strength;
@@ -58,17 +65,17 @@ export class Drawing {
 
   /** The bytes of a PNG file. */
   toPng(): Buffer {
-    const rowSize = WIDTH * 3;
+    const rowSize = this.width * 3;
     // Every row starts with a zero, which says that it is stored as it is.
-    const rows = Buffer.alloc((rowSize + 1) * HEIGHT);
-    for (let y = 0; y < HEIGHT; y += 1) {
+    const rows = Buffer.alloc((rowSize + 1) * this.height);
+    for (let y = 0; y < this.height; y += 1) {
       const row = this.#pixels.subarray(y * rowSize, (y + 1) * rowSize);
       rows.set(row.map(Math.round), y * (rowSize + 1) + 1);
     }
 
     const header = Buffer.alloc(13);
-    header.writeUInt32BE(WIDTH, 0);
-    header.writeUInt32BE(HEIGHT, 4);
+    header.writeUInt32BE(this.width, 0);
+    header.writeUInt32BE(this.height, 4);
     // 8 bits for each of red, green and blue.
     header.set([8, 2], 8);
 

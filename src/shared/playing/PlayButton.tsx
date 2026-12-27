@@ -30,7 +30,7 @@ export function PlayButton({ video, watch, versions, children }: PlayButtonProps
   const start = (fromStart: boolean) => {
     const used = versions.find(({ path }) => path === watch.version);
     if (versions.length < 2) {
-      play({ video, version: null, fromStart });
+      play({ video, version: versions[0]?.path ?? null, fromStart });
     } else if (isStarted && !fromStart && used !== undefined) {
       play({ video, version: used.path, fromStart });
     } else {
