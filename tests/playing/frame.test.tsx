@@ -4,6 +4,7 @@ import { createMemoryRouter } from 'react-router';
 import { expect, test } from 'vitest';
 import { App } from '@/app/App';
 import { AppShell } from '@/app/AppShell';
+import { createAccountStore } from '@/shared/account/accountStore';
 import type { Library, Problem } from '@/shared/bridge/library';
 import type { PlayEvent } from '@/shared/bridge/playing';
 import { createLibraryStore } from '@/shared/library/libraryStore';
@@ -76,7 +77,8 @@ async function openFrame(saved: Library = FULL) {
   const router = createMemoryRouter([
     { element: <AppShell />, children: [{ path: '*', element: page }] },
   ]);
-  render(<App router={router} library={library} />);
+  const account = createAccountStore(library);
+  render(<App router={router} library={library} account={account} />);
   await waitFor(() => expect(library.getState().library).toBe(saved));
 
   const play = (video: typeof boats | ReturnType<typeof tide>) =>
