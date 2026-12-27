@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use crate::matching::{Collection, CollectionPart, Knowledge, KnownTitle, mentions};
+use crate::matching::{Collection, CollectionPart, Knowledge, KnownTitle, TitleWords};
 use crate::{Movie, TitleKey};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -28,7 +28,8 @@ pub struct MovieSet {
     pub movies: Vec<KnownMovie>,
     /// The parts that are out and that the viewer does not have, oldest first.
     ///
-    /// It stays empty while a movie that could be one of them waits for its match.
+    /// It stays empty while a movie that could be one of them waits for its match,
+    /// and leaves out a part that a file without a match is named after.
     pub missing: Vec<CollectionPart>,
 }
 
@@ -45,11 +46,7 @@ pub fn arrange_movies(movies: Vec<Movie>, knowledge: &Knowledge, today: &str) ->
         })
         .collect();
     let owned: HashSet<_> = movies.iter().filter_map(KnownMovie::id).collect();
-    let unsettled: Vec<_> = movies
-        .iter()
-        .filter(|movie| !movie.known.is_settled())
-        .map(|movie| movie.title().to_owned())
-        .collect();
+    let unmatched: Vec<_> = movies.iter().filter_map(Unmatched::of).collect();
     let folders = Folders::of(&movies, collections);
 
     let mut cards = Vec::new();
@@ -64,14 +61,16 @@ pub fn arrange_movies(movies: Vec<Movie>, knowledge: &Knowledge, today: &str) ->
         cards.push(match set {
             SetOf::Collection(id) => {
                 let collection = &collections[&id];
-                let name = base_name(collection);
+                let name = TitleWords::of(base_name(collection));
                 let all_known = movies.iter().all(|movie| movie.known.is_settled())
-                    && !unsettled.iter().any(|title| mentions(title, name));
+                    && !unmatched
+                        .iter()
+                        .any(|file| !file.is_settled && file.words.mention(&name));
                 known_set(
                     collection,
                     movies,
                     if all_known {
-                        missing_parts(collection, &owned, today)
+                        missing_parts(collection, &owned, &unmatched, today)
                     } else {
                         Vec::new()
                     },
@@ -108,16 +107,48 @@ fn known_set(
 fn missing_parts(
     collection: &Collection,
     owned: &HashSet<u32>,
+    unmatched: &[Unmatched],
     today: &str,
 ) -> Vec<CollectionPart> {
     let mut missing: Vec<_> = collection
         .parts
         .iter()
         .filter(|part| part.is_out(today) && !owned.contains(&part.id))
+        .filter(|part| !may_be_there(part, unmatched))
         .cloned()
         .collect();
     missing.sort_by(|a, b| a.released.cmp(&b.released));
     missing
+}
+
+/// A movie without a title of the catalog, so only its file says what it is.
+struct Unmatched {
+    words: TitleWords,
+    year: Option<u16>,
+    is_settled: bool,
+}
+
+impl Unmatched {
+    fn of(movie: &KnownMovie) -> Option<Self> {
+        movie.known.about.is_none().then(|| Self {
+            words: TitleWords::of(movie.title()),
+            year: movie.year(),
+            is_settled: movie.known.is_settled(),
+        })
+    }
+}
+
+/// Whether one of the files is named after the part, and of about the same year.
+fn may_be_there(part: &CollectionPart, unmatched: &[Unmatched]) -> bool {
+    let (words, year) = (TitleWords::of(&part.title), part.year());
+
+    unmatched
+        .iter()
+        .filter(|file| match (file.year, year) {
+            (Some(file), Some(part)) => file.abs_diff(part) <= 1,
+            _ => true,
+        })
+        .any(|file| file.words.mention(&words) || words.mention(&file.words))
 }
 
 /// One movie with nothing missing beside it is not a set.
@@ -179,9 +210,10 @@ impl<'a> Folders<'a> {
         // The catalog leaves specials out of its sets, but the viewer put this
         // one beside them. A folder such as `Comedy` proves nothing, so the name
         // of the set has to be in the name of the folder or of the movie.
+        let (title, words) = (TitleWords::of(movie.title()), TitleWords::of(folder));
         let home = found.iter().find(|id| {
-            let name = base_name(&self.collections[*id]);
-            mentions(folder, name) || mentions(name, folder) || mentions(movie.title(), name)
+            let name = TitleWords::of(base_name(&self.collections[*id]));
+            words.mention(&name) || name.mention(&words) || title.mention(&name)
         });
 
         match home {

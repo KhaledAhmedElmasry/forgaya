@@ -6,7 +6,7 @@ mod catalog;
 mod decide;
 mod same_title;
 
-pub(crate) use same_title::mentions;
+pub(crate) use same_title::TitleWords;
 
 use crate::names::key;
 use crate::{Movie, Series};
