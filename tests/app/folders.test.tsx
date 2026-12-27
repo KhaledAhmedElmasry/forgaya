@@ -15,7 +15,7 @@ const picked = () => ({
 
 test('from an empty app to a library, by choosing the folders', async () => {
   let isChosen = false;
-  const library = madeUpLibrary({ movies: [movie('Paper Boats', 2011)] });
+  const library = madeUpLibrary({ movies: [{ movie: movie('Paper Boats', 2011) }] });
   const asked = rustAnswers({
     pick_main_folder: picked,
     choose_folders: () => {

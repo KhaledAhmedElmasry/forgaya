@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { generatePath, Link } from 'react-router';
-import type { Movie } from '@/shared/bridge/library';
-import type { MovieSet } from '@/shared/library/movieSets';
+import type { MissingPart, Movie, MovieSet } from '@/shared/bridge/library';
+import { linkToTitle, needsHelp } from '@/shared/library/titles';
 import { useText } from '@/shared/text';
+import { Poster } from '@/shared/ui/Poster';
 
 type MovieGridProps = {
   children: ReactNode;
@@ -17,20 +18,32 @@ export function MovieGrid({ children }: MovieGridProps) {
 }
 
 const COVER =
-  'flex aspect-2/3 flex-col justify-end rounded-card border border-line bg-surface p-4';
+  'block aspect-2/3 overflow-hidden rounded-card border border-line bg-surface';
 
 type MovieCardProps = {
   movie: Movie;
 };
 
-/** A movie in the shape of its poster. The poster itself comes with TMDB. */
 export function MovieCard({ movie }: MovieCardProps) {
+  const { t } = useText();
+  const { key, title, year, poster } = movie;
+
   return (
     <li>
-      <div className={COVER}>
-        <CardTitle>{movie.title}</CardTitle>
-        {movie.year !== null && <p className="mt-1 text-info text-sm">{movie.year}</p>}
-      </div>
+      <Link
+        to={linkToTitle(key)}
+        aria-label={year === null ? title : `${title} ${year}`}
+        draggable={false}
+        className="group block"
+      >
+        <span className={`${COVER} group-hover:border-main`}>
+          <Poster file={poster} icon="movies" />
+        </span>
+        <Caption title={title}>{year}</Caption>
+        {needsHelp(movie) && (
+          <span className="block text-main text-sm">{t('help.needs')}</span>
+        )}
+      </Link>
     </li>
   );
 }
@@ -42,28 +55,76 @@ type SetCardProps = {
 /** One card for a whole set. Pressing it shows the movies in it. */
 export function SetCard({ set }: SetCardProps) {
   const { t } = useText();
-  const count = t('count.movies', { count: set.movies.length });
+  const holds = useHolds()(set);
 
   return (
     <li>
       <Link
-        to={generatePath('/movies/sets/:name', { name: set.name })}
-        aria-label={`${set.name} ${count}`}
+        to={generatePath('/movies/sets/:id', { id: set.id })}
+        aria-label={`${set.name} ${holds}`}
         draggable={false}
-        className="group relative block pt-2.5 pr-2.5"
+        className="group block"
       >
-        <span className="absolute inset-0 bottom-2.5 left-2.5 rounded-card border border-line bg-raised" />
-        <span className={`${COVER} relative group-hover:border-main`}>
-          <CardTitle>{set.name}</CardTitle>
-          <span className="mt-1 text-main text-sm">{count}</span>
+        <span className="relative block pt-2.5 pr-2.5">
+          <span className="absolute inset-0 bottom-2.5 left-2.5 rounded-card border border-line bg-raised" />
+          <span className={`${COVER} relative group-hover:border-main`}>
+            <Poster file={set.poster ?? set.movies[0]?.poster ?? null} icon="movies" />
+          </span>
         </span>
+        <Caption title={set.name}>{holds}</Caption>
+        {set.movies.some(needsHelp) && (
+          <span className="block text-main text-sm">{t('help.needs')}</span>
+        )}
       </Link>
     </li>
   );
 }
 
-function CardTitle({ children }: { children: string }) {
+/** `2 movies, 1 part missing`. */
+export function useHolds() {
+  const { t } = useText();
+
+  return ({ movies, missing }: MovieSet) =>
+    missing.length === 0
+      ? t('count.movies', { count: movies.length })
+      : t('movies.holdsMissing', { movies: movies.length, missing: missing.length });
+}
+
+type MissingCardProps = {
+  part: MissingPart;
+};
+
+/** A part of a set that the viewer does not have. There is nothing to press. */
+export function MissingCard({ part }: MissingCardProps) {
+  const { t } = useText();
+
   return (
-    <span className="line-clamp-4 font-bold leading-snug wrap-anywhere">{children}</span>
+    <li>
+      <span className="block aspect-2/3 overflow-hidden rounded-card border border-info border-dashed">
+        <span className="block size-full opacity-35">
+          <Poster file={part.poster} icon="movies" />
+        </span>
+      </span>
+      <Caption title={part.title}>{part.year}</Caption>
+      <span className="block text-main text-sm">{t('movies.missingPart')}</span>
+    </li>
+  );
+}
+
+type CaptionProps = {
+  title: string;
+  children: ReactNode;
+};
+
+function Caption({ title, children }: CaptionProps) {
+  return (
+    <>
+      <span className="mt-2.5 line-clamp-2 font-bold leading-snug wrap-anywhere">
+        {title}
+      </span>
+      {children !== null && (
+        <span className="mt-0.5 block text-info text-sm">{children}</span>
+      )}
+    </>
   );
 }

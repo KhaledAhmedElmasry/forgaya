@@ -1,7 +1,10 @@
 import { useId, useState } from 'react';
+import { Link } from 'react-router';
 import type { Episode, Season, Series } from '@/shared/bridge/library';
+import { linkToTitle, needsHelp } from '@/shared/library/titles';
 import { useText } from '@/shared/text';
 import { Icon } from '@/shared/ui/Icon';
+import { Poster } from '@/shared/ui/Poster';
 
 type SeriesRowProps = {
   series: Series;
@@ -23,15 +26,21 @@ export function SeriesRow({ series }: SeriesRowProps) {
         aria-expanded={isOpen}
         aria-controls={id}
         onClick={() => setOpen(!isOpen)}
-        className="flex w-full items-center gap-4 rounded-card px-5 py-4 text-left hover:bg-raised"
+        className="flex w-full items-center gap-4 rounded-card px-5 py-3 text-left hover:bg-raised"
       >
         <span className={`text-info ${isOpen ? 'rotate-90' : ''}`}>
           <Icon name="next" size={18} />
+        </span>
+        <span className="h-[66px] w-11 shrink-0 overflow-hidden rounded-control bg-raised">
+          <Poster file={series.poster} icon="series" />
         </span>
         <span className="min-w-0 font-bold text-[17px] wrap-anywhere">
           {series.title}
         </span>
         {series.year !== null && <span className="text-info text-sm">{series.year}</span>}
+        {needsHelp(series) && (
+          <span className="shrink-0 text-main text-sm">{t('help.needs')}</span>
+        )}
         <span className="ml-auto shrink-0 text-info text-sm">
           {episodes === 0
             ? t('series.holdsZips', { seasons })
@@ -43,6 +52,15 @@ export function SeriesRow({ series }: SeriesRowProps) {
           {series.seasons.map((season) => (
             <SeasonPart key={season.number} season={season} />
           ))}
+          <p>
+            <Link
+              to={linkToTitle(series.key)}
+              draggable={false}
+              className="font-bold text-main text-sm hover:text-text"
+            >
+              {t('series.findRight')}
+            </Link>
+          </p>
         </div>
       )}
     </li>

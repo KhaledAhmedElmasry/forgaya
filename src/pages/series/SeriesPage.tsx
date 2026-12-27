@@ -13,7 +13,7 @@ export function SeriesPage() {
       {library?.series.length ? (
         <ul className="flex flex-col gap-3">
           {library.series.map((series) => (
-            <SeriesRow key={`${series.title} ${series.year}`} series={series} />
+            <SeriesRow key={`${series.key.name} ${series.key.year}`} series={series} />
           ))}
         </ul>
       ) : (

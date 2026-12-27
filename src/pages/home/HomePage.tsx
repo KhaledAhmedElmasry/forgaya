@@ -1,8 +1,10 @@
 import { useLibrary } from '@/shared/library/LibraryContext';
+import { moviesOf } from '@/shared/library/titles';
 import { useText } from '@/shared/text';
 import { ButtonLink } from '@/shared/ui/Button';
 import { Section } from '@/shared/ui/Section';
 import { Banner } from './Banner';
+import { TitlesNotice } from './TitlesNotice';
 
 export function HomePage() {
   const { t } = useText();
@@ -10,6 +12,7 @@ export function HomePage() {
   return (
     <div className="flex min-h-full flex-col gap-8">
       <LibraryBanner />
+      <TitlesNotice />
       <Section title={t('home.continueTitle')}>
         <p className="rounded-item bg-surface px-6 py-5 text-info">
           {t('home.continueEmpty')}
@@ -36,7 +39,8 @@ function LibraryBanner() {
     );
   }
 
-  const isEmpty = library.movies.length + library.series.length === 0;
+  const movies = moviesOf(library.movies).length;
+  const isEmpty = movies + library.series.length === 0;
   return (
     <Banner
       title={
@@ -45,7 +49,7 @@ function LibraryBanner() {
           : t('home.readyTitle')
       }
       text={t('home.readyText', {
-        movies: library.movies.length,
+        movies,
         series: library.series.length,
       })}
     />

@@ -1,3 +1,4 @@
+import tmdbLogo from '@/shared/assets/tmdb-logo.png';
 import { useAppVersion } from '@/shared/bridge/appVersion';
 import { useText } from '@/shared/text';
 import { Logo } from '@/shared/ui/Logo';
@@ -9,11 +10,17 @@ export function About() {
 
   return (
     <Section title={t('settings.aboutTitle')}>
-      <div className="flex items-center justify-between rounded-card bg-surface px-6 py-5">
-        <Logo />
-        <div className="text-right text-info text-sm">
-          {version !== null && <p>{t('settings.version', { version })}</p>}
-          <p>{t('app.rights')}</p>
+      <div className="flex flex-col gap-5 rounded-card bg-surface px-6 py-5">
+        <div className="flex items-center justify-between">
+          <Logo />
+          <div className="text-right text-info text-sm">
+            {version !== null && <p>{t('settings.version', { version })}</p>}
+            <p>{t('app.rights')}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-5 border-line border-t pt-5">
+          <img src={tmdbLogo} alt="TMDB" width={90} height={12} draggable={false} />
+          <p className="text-info text-sm">{t('tmdb.credit')}</p>
         </div>
       </div>
     </Section>

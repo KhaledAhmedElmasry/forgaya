@@ -1,0 +1,35 @@
+import { generatePath } from 'react-router';
+import type {
+  Library,
+  Movie,
+  MovieCard,
+  Series,
+  Title,
+  TitleKey,
+} from '@/shared/bridge/library';
+
+/** The movies on the shelf, with those inside a set. */
+export const moviesOf = (cards: MovieCard[]): Movie[] =>
+  cards.flatMap((card) => ('set' in card ? card.set.movies : [card.movie]));
+
+export const needsHelp = ({ state }: Title) => state === 'unsure' || state === 'notFound';
+
+export const titlesToFix = ({ movies, series }: Library): Title[] =>
+  [...moviesOf(movies), ...series].filter(needsHelp);
+
+export function findTitle(
+  { movies, series }: Library,
+  { kind, name, year }: TitleKey,
+): Movie | Series | undefined {
+  const titles = kind === 'movie' ? moviesOf(movies) : series;
+  return titles.find(({ key }) => key.name === name && key.year === year);
+}
+
+/** The address of the page about one title. */
+export function linkToTitle({ kind, name, year }: TitleKey) {
+  const path = generatePath(
+    kind === 'movie' ? '/movies/title/:name' : '/series/title/:name',
+    { name },
+  );
+  return year === null ? path : `${path}?year=${year}`;
+}

@@ -19,7 +19,13 @@
     "seasons_one": "{{count}} season",
     "seasons_other": "{{count}} seasons",
     "episodes_one": "{{count}} episode",
-    "episodes_other": "{{count}} episodes"
+    "episodes_other": "{{count}} episodes",
+    "titles_one": "{{count}} title",
+    "titles_other": "{{count}} titles",
+    "files_one": "{{count}} file",
+    "files_other": "{{count}} files",
+    "missing_one": "{{count}} part missing",
+    "missing_other": "{{count}} parts missing"
   },
   "home": {
     "emptyTitle": "Your library is empty",
@@ -28,7 +34,10 @@
     "scanningTitle": "Looking through your folders…",
     "readyText": "$t(count.movies, {\"count\": {{movies}} }) and $t(count.series, {\"count\": {{series}} })",
     "continueTitle": "Continue watching",
-    "continueEmpty": "Titles you start will wait here at the minute you stopped."
+    "continueEmpty": "Titles you start will wait here at the minute you stopped.",
+    "matching": "Getting names and posters: {{done}} of {{total}}",
+    "keyText": "Add a key from TMDB, and your titles get their real names and posters.",
+    "openSettings": "Open Settings"
   },
   "folders": {
     "title": "Choose your folders",
@@ -46,7 +55,9 @@
     "title": "Movies",
     "emptyTitle": "No movies yet",
     "emptyText": "Every movie in your movies folder will show here.",
-    "all": "All movies"
+    "all": "All movies",
+    "holdsMissing": "$t(count.movies, {\"count\": {{movies}} }), $t(count.missing, {\"count\": {{missing}} })",
+    "missingPart": "You don’t have this part"
   },
   "series": {
     "title": "Series",
@@ -57,7 +68,8 @@
     "season": "Season {{number}}",
     "specials": "Specials",
     "zipped_one": "This season is in a zip file. Unzip it to watch it here.",
-    "zipped_other": "This season is in {{count}} zip files. Unzip them to watch it here."
+    "zipped_other": "This season is in {{count}} zip files. Unzip them to watch it here.",
+    "findRight": "Find the right series"
   },
   "search": {
     "title": "Search",
@@ -77,18 +89,6 @@
     "nothingNew": "Nothing new. The scan took {{seconds, number(maximumFractionDigits: 2; minimumFractionDigits: 1)}} seconds.",
     "found_one": "{{count}} file added, {{changed}} changed, {{removed}} removed. The scan took {{seconds, number(maximumFractionDigits: 2; minimumFractionDigits: 1)}} seconds.",
     "found_other": "{{count}} files added, {{changed}} changed, {{removed}} removed. The scan took {{seconds, number(maximumFractionDigits: 2; minimumFractionDigits: 1)}} seconds.",
-    "unclearTitle_one": "{{count}} file needs your help",
-    "unclearTitle_other": "{{count}} files need your help",
-    "unclear": {
-      "noTitle": "Its name has no title.",
-      "besideMovie": "It is beside a movie, but its name is different.",
-      "noEpisode": "Its name has no episode number.",
-      "noSeason": "Its name and its folder do not say which season it is in.",
-      "disc": "This is a copy of a disc, which Forgaya can’t show yet.",
-      "zipped": "This is a zip, and its name does not say which season is in it. Unzip it to watch it here."
-    },
-    "unreadableTitle_one": "{{count}} place could not be read",
-    "unreadableTitle_other": "{{count}} places could not be read",
     "aboutTitle": "About",
     "version": "Version {{version}}"
   },
@@ -98,6 +98,80 @@
     "sameFolder": "Your movies and your series need two different folders.",
     "noFolders": "No folders are chosen yet.",
     "savedDataUnusable": "Forgaya could not use its saved data: {{details}}.",
-    "fault": "Something went wrong in Forgaya: {{details}}."
+    "fault": "Something went wrong in Forgaya: {{details}}.",
+    "noKey": "Add your TMDB key in Settings first.",
+    "keyRefused": "TMDB does not accept this key. Check that you copied all of it.",
+    "keyStoreUnusable": "Forgaya could not use the password store of Windows: {{details}}.",
+    "tmdbUnreachable": "TMDB can not be reached. Check your internet, then try again. What was already found still shows.",
+    "tmdbStrange": "TMDB gave an answer that Forgaya does not understand: {{details}}."
+  },
+  "help": {
+    "title": "Needs your help",
+    "needs": "Needs your help",
+    "link_one": "{{count}} thing needs your help",
+    "link_other": "{{count}} things need your help",
+    "more_one": "{{count}} more thing needs your help",
+    "more_other": "{{count}} more things need your help",
+    "emptyTitle": "Nothing needs your help",
+    "emptyText": "When Forgaya is not sure about a title or a file, it asks you here instead of guessing.",
+    "movie": "Movie",
+    "series": "Series",
+    "unsure": "TMDB has more than one title that this could be.",
+    "notFound": "TMDB has nothing with this name.",
+    "unclear": {
+      "noTitle": "Its name has no title.",
+      "besideMovie": "It is beside a movie, but its name is different.",
+      "noEpisode": "Its name has no episode number.",
+      "noSeason": "Its name and its folder do not say which season it is in.",
+      "disc": "This is a copy of a disc, which Forgaya can’t show yet.",
+      "zipped": "This is a zip, and its name does not say which season is in it. Unzip it to watch it here."
+    },
+    "unreadableTitle_one": "{{count}} place could not be read",
+    "unreadableTitle_other": "{{count}} places could not be read"
+  },
+  "titlePage": {
+    "allSeries": "All series",
+    "nameInFiles": "Name in your files",
+    "file": "File",
+    "seasons": "Seasons",
+    "states": {
+      "waiting": "TMDB was not asked about this title yet.",
+      "sure": "Forgaya found this title by its name.",
+      "picked": "You picked this title.",
+      "unsure": "TMDB has more than one title that this could be. Pick the right one below.",
+      "notFound": "TMDB has nothing with this name. Try other words below.",
+      "kept": "You kept the name of your file."
+    },
+    "searchTitle": "Pick the right title",
+    "search": "Search TMDB",
+    "searchHint": "You can add the year at the end, as in “Paper Boats 2011”.",
+    "searchButton": "Search",
+    "searching": "Searching…",
+    "results": "Titles on TMDB",
+    "nothing": "TMDB has nothing for these words. Try fewer words, or the name in another language.",
+    "keepName": "Keep the name of my file"
+  },
+  "tmdb": {
+    "title": "Names and posters",
+    "add": "Add your TMDB key",
+    "why": "The real names, the posters and the parts of a set come from TMDB, a free movie database. It gives everyone a key of their own.",
+    "step1": "Open the key page. Sign in to TMDB, or make a free account there.",
+    "step2": "Ask for a key for your own use, and copy the “API Key”.",
+    "step3": "Paste it here.",
+    "openPage": "Open the key page on TMDB",
+    "pageFailed": "Your browser did not open. Go to this address yourself: www.themoviedb.org/settings/api",
+    "label": "Your TMDB key",
+    "save": "Save key",
+    "checking": "Asking TMDB…",
+    "cancel": "Cancel",
+    "where": "It is kept in the password store of Windows, and sent to nobody but TMDB.",
+    "saved": "Your key is saved in the password store of Windows.",
+    "change": "Change key",
+    "remove": "Remove key",
+    "tryAgain": "Try again",
+    "removeText": "The names and posters from TMDB go too, because its terms ask for that. The titles you picked are remembered for the next key.",
+    "removeYes": "Remove it",
+    "removeNo": "Keep it",
+    "credit": "This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB."
   }
 }

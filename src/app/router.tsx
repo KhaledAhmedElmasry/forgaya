@@ -1,11 +1,13 @@
 import { createHashRouter, Navigate, type RouteObject } from 'react-router';
 import { FoldersPage } from '@/pages/folders/FoldersPage';
+import { HelpPage } from '@/pages/help/HelpPage';
 import { HomePage } from '@/pages/home/HomePage';
 import { MovieSetPage } from '@/pages/movies/MovieSetPage';
 import { MoviesPage } from '@/pages/movies/MoviesPage';
 import { SearchPage } from '@/pages/search/SearchPage';
 import { SeriesPage } from '@/pages/series/SeriesPage';
 import { SettingsPage } from '@/pages/settings/SettingsPage';
+import { TitlePage } from '@/pages/title/TitlePage';
 import { AppShell } from './AppShell';
 
 const routes: RouteObject[] = [
@@ -15,10 +17,13 @@ const routes: RouteObject[] = [
       { index: true, element: <HomePage /> },
       { path: 'folders', element: <FoldersPage /> },
       { path: 'movies', element: <MoviesPage /> },
-      { path: 'movies/sets/:name', element: <MovieSetPage /> },
+      { path: 'movies/sets/:id', element: <MovieSetPage /> },
+      { path: 'movies/title/:name', element: <TitlePage kind="movie" /> },
       { path: 'series', element: <SeriesPage /> },
+      { path: 'series/title/:name', element: <TitlePage kind="series" /> },
       { path: 'search', element: <SearchPage /> },
       { path: 'settings', element: <SettingsPage /> },
+      { path: 'settings/help', element: <HelpPage /> },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

@@ -16,12 +16,12 @@ const LINK_LOOKS: Record<Look, string> = {
   second: 'bg-raised text-text hover:bg-line',
 };
 
-type ButtonProps = Omit<ComponentProps<'button'>, 'className' | 'type'> & {
+type ButtonProps = Omit<ComponentProps<'button'>, 'className'> & {
   look?: Look;
 };
 
 export function Button({ look = 'main', ...props }: ButtonProps) {
-  return <button type="button" className={`${SHAPE} ${LOOKS[look]}`} {...props} />;
+  return <button type="button" {...props} className={`${SHAPE} ${LOOKS[look]}`} />;
 }
 
 type ButtonLinkProps = Omit<LinkProps, 'className'> & {

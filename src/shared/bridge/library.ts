@@ -11,23 +11,63 @@ export type LibraryFolders = {
 
 export type Library = {
   folders: LibraryFolders;
-  movies: Movie[];
+  movies: MovieCard[];
   series: Series[];
   unclear: UnclearFile[];
 };
 
-export type Movie = {
-  /** Its first file, which no other movie has. */
-  path: string;
-  title: string;
-  year: number | null;
-  /** The set it belongs to, when its folder holds several movies. */
-  collection: string | null;
+/** One card on the shelf: a movie, or a whole set of them. */
+export type MovieCard = { movie: Movie } | { set: MovieSet };
+
+export type MovieSet = {
+  id: string;
+  name: string;
+  poster: string | null;
+  /** Oldest first. */
+  movies: Movie[];
+  /** The parts that came out and that the viewer does not have, oldest first. */
+  missing: MissingPart[];
 };
 
-export type Series = {
+export type MissingPart = {
   title: string;
   year: number | null;
+  poster: string | null;
+};
+
+export type TitleKind = 'movie' | 'series';
+
+/** Tells the titles of the viewer apart. */
+export type TitleKey = {
+  kind: TitleKind;
+  name: string;
+  year: number | null;
+};
+
+export type Title = {
+  key: TitleKey;
+  /** The real name if it is known, or else the one of the files. */
+  title: string;
+  year: number | null;
+  /** The file of its poster on this computer. */
+  poster: string | null;
+  state: MatchState;
+  /** The name as it is in the files. */
+  fileTitle: string;
+};
+
+/**
+ * How Forgaya came to the name: not asked yet, found by the rules, picked by the
+ * viewer, more than one that fits, none that fits, or the viewer kept their own.
+ */
+export type MatchState = 'waiting' | 'sure' | 'picked' | 'unsure' | 'notFound' | 'kept';
+
+export type Movie = Title & {
+  /** Its first file, which no other movie has. */
+  path: string;
+};
+
+export type Series = Title & {
   seasons: Season[];
 };
 
@@ -70,6 +110,11 @@ export type Problem =
   | { kind: 'sameFolder' }
   | { kind: 'noFolders' }
   | { kind: 'savedDataUnusable'; details: string }
+  | { kind: 'noKey' }
+  | { kind: 'keyRefused' }
+  | { kind: 'keyStoreUnusable'; details: string }
+  | { kind: 'tmdbUnreachable' }
+  | { kind: 'tmdbStrange'; details: string }
   /** Not from the library: something in the app itself is broken. */
   | { kind: 'fault'; details: string };
 
