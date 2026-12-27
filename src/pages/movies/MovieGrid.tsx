@@ -1,8 +1,8 @@
 import { type ReactNode, useId } from 'react';
-import { generatePath, Link } from 'react-router';
+import { Link } from 'react-router';
 import type { MissingPart, Movie, MovieSet } from '@/shared/bridge/library';
 import { Poster } from '@/shared/library/Poster';
-import { linkToTitle, needsHelp } from '@/shared/library/titles';
+import { linkToSet, linkToTitle, needsHelp } from '@/shared/library/titles';
 import { useText } from '@/shared/text';
 
 type MovieGridProps = {
@@ -59,7 +59,7 @@ export function SetCard({ set }: SetCardProps) {
   return (
     <li>
       <Link
-        to={generatePath('/movies/sets/:id', { id: set.id })}
+        to={linkToSet(set)}
         aria-label={`${set.name} ${holds}`}
         aria-describedby={helpId}
         draggable={false}
