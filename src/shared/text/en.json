@@ -1,0 +1,42 @@
+{
+  "app": {
+    "name": "Forgaya",
+    "rights": "Copyright © 2026 Khaled Elmasry. All rights reserved."
+  },
+  "sidebar": {
+    "label": "Main",
+    "home": "Home",
+    "movies": "Movies",
+    "series": "Series",
+    "search": "Search",
+    "settings": "Settings"
+  },
+  "home": {
+    "emptyTitle": "Your library is empty",
+    "emptyText": "Your movies and series will show here with their posters. Choosing their folders comes next.",
+    "continueTitle": "Continue watching",
+    "continueEmpty": "Titles you start will wait here at the minute you stopped."
+  },
+  "movies": {
+    "title": "Movies",
+    "emptyTitle": "No movies yet",
+    "emptyText": "Every movie in your movies folder will show here."
+  },
+  "series": {
+    "title": "Series",
+    "emptyTitle": "No series yet",
+    "emptyText": "Every series in your series folder will show here, with its seasons and episodes."
+  },
+  "search": {
+    "title": "Search",
+    "emptyTitle": "Nothing to search yet",
+    "emptyText": "Once your library has titles, you can find them here by name."
+  },
+  "settings": {
+    "title": "Settings",
+    "emptyTitle": "Nothing to set up yet",
+    "emptyText": "Your folders, your TMDB key and your account will be here.",
+    "aboutTitle": "About",
+    "version": "Version {{version}}"
+  }
+}

@@ -1,0 +1,33 @@
+const PATHS = {
+  home: 'M3 10 L11 3 L19 10 V19 H13 V13 H9 V19 H3Z',
+  movies: 'M3 5 H19 V17 H3Z M8 5 V17 M14 5 V17',
+  series: 'M3 4 H19 V15 H3Z M7 19 H15',
+  search: 'M9 3 A6 6 0 1 0 9.01 3 M14 14 L19 19',
+  settings: 'M4 6 H18 M4 11 H18 M4 16 H18 M8 4 V8 M14 9 V13 M7 14 V18',
+} as const;
+
+export type IconName = keyof typeof PATHS;
+
+type IconProps = {
+  name: IconName;
+  size?: number;
+};
+
+/** A line icon in the color of the text around it. */
+export function Icon({ name, size = 22 }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 22 22"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}
