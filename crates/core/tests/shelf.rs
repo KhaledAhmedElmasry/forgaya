@@ -279,3 +279,20 @@ fn nothing_is_called_missing_while_a_movie_of_the_set_is_unsure() {
 
     assert_eq!(cards, ["Lantern: Lantern, Lantern Two"]);
 }
+
+#[test]
+fn a_file_elsewhere_that_may_be_the_missing_part_keeps_it_from_being_missing() {
+    let shelf = |unsure: &str| {
+        Shelf::with(vec![lantern()])
+            .file(None, "Lantern", 2001)
+            .matched(1, Some(LANTERN))
+            .file(None, unsure, 2004)
+            .state(MatchState::Unsure)
+    };
+
+    assert_eq!(shelf("Lantern 2").cards(), ["Lantern", "Lantern 2"]);
+    assert_eq!(
+        shelf("Paper Boats").cards()[0],
+        "Lantern: Lantern / missing Lantern II, Lantern III"
+    );
+}

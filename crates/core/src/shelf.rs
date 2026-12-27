@@ -28,8 +28,7 @@ pub struct MovieSet {
     pub movies: Vec<KnownMovie>,
     /// The parts that are out and that the viewer does not have, oldest first.
     ///
-    /// It stays empty while a movie of the set waits for its match, because that
-    /// movie could be the part that seems to be missing.
+    /// It stays empty while a movie that could be one of them waits for its match.
     pub missing: Vec<CollectionPart>,
 }
 
@@ -46,6 +45,11 @@ pub fn arrange_movies(movies: Vec<Movie>, knowledge: &Knowledge, today: &str) ->
         })
         .collect();
     let owned: HashSet<_> = movies.iter().filter_map(KnownMovie::id).collect();
+    let unsettled: Vec<_> = movies
+        .iter()
+        .filter(|movie| !movie.known.is_settled())
+        .map(|movie| movie.title().to_owned())
+        .collect();
     let folders = Folders::of(&movies, collections);
 
     let mut cards = Vec::new();
@@ -58,7 +62,21 @@ pub fn arrange_movies(movies: Vec<Movie>, knowledge: &Knowledge, today: &str) ->
     }
     for (set, movies) in sets {
         cards.push(match set {
-            SetOf::Collection(id) => known_set(&collections[&id], movies, &owned, today),
+            SetOf::Collection(id) => {
+                let collection = &collections[&id];
+                let name = base_name(collection);
+                let all_known = movies.iter().all(|movie| movie.known.is_settled())
+                    && !unsettled.iter().any(|title| mentions(title, name));
+                known_set(
+                    collection,
+                    movies,
+                    if all_known {
+                        missing_parts(collection, &owned, today)
+                    } else {
+                        Vec::new()
+                    },
+                )
+            }
             SetOf::Folder(name) => set_or_movie(MovieSet {
                 collection: None,
                 name,
@@ -76,18 +94,8 @@ pub fn arrange_movies(movies: Vec<Movie>, knowledge: &Knowledge, today: &str) ->
 fn known_set(
     collection: &Collection,
     movies: Vec<KnownMovie>,
-    owned: &HashSet<u32>,
-    today: &str,
+    missing: Vec<CollectionPart>,
 ) -> MovieCard {
-    let all_known = movies.iter().all(|movie| movie.known.is_settled());
-    let mut missing: Vec<_> = collection
-        .parts
-        .iter()
-        .filter(|part| all_known && part.is_out(today) && !owned.contains(&part.id))
-        .cloned()
-        .collect();
-    missing.sort_by(|a, b| a.released.cmp(&b.released));
-
     set_or_movie(MovieSet {
         collection: Some(collection.id),
         name: base_name(collection).to_owned(),
@@ -95,6 +103,21 @@ fn known_set(
         movies,
         missing,
     })
+}
+
+fn missing_parts(
+    collection: &Collection,
+    owned: &HashSet<u32>,
+    today: &str,
+) -> Vec<CollectionPart> {
+    let mut missing: Vec<_> = collection
+        .parts
+        .iter()
+        .filter(|part| part.is_out(today) && !owned.contains(&part.id))
+        .cloned()
+        .collect();
+    missing.sort_by(|a, b| a.released.cmp(&b.released));
+    missing
 }
 
 /// One movie with nothing missing beside it is not a set.

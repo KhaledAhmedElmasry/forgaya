@@ -5,7 +5,9 @@ mod fakes;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use forgaya_actions::{CatalogError, MatchError, MatchProgress, Matching, TitleDetails};
+use forgaya_actions::{
+    CatalogError, MatchError, MatchProgress, Matching, TitleDetails, keep_name, search_titles,
+};
 use forgaya_core::{
     Collection, CollectionPart, KnownTitle, MatchState, TitleKey, TitleKind, WantedTitle,
 };
@@ -368,10 +370,41 @@ fn a_kept_name_is_never_looked_up_again() {
     let mut app = App::default();
     app.run(&catalog, std::slice::from_ref(&wanted), NOW);
 
-    app.matching(&catalog, NOW).keep_name(&wanted.key).unwrap();
+    keep_name(&mut app.matches, &wanted.key, NOW).unwrap();
     catalog.asked.lock().unwrap().clear();
     app.run(&catalog, std::slice::from_ref(&wanted), NOW + 200 * DAY);
 
     assert_eq!(app.state(&wanted), (MatchState::Kept, None));
+    assert_eq!(catalog.questions(), [] as [&str; 0]);
+}
+
+#[test]
+fn a_search_of_the_viewer_may_end_with_the_year() {
+    let catalog = FakeCatalog::with_movies(vec![
+        entry(1, "Birthday", 1981),
+        entry(2, "Birthday", 2015),
+        entry(3, "Harbor 2049", 2017),
+    ]);
+    let ids = |text: &str| -> Vec<u32> {
+        search_titles(&catalog, TitleKind::Movie, text)
+            .unwrap()
+            .iter()
+            .map(|hit| hit.candidate.id)
+            .collect()
+    };
+
+    assert_eq!(ids(" Birthday "), [1, 2]);
+    assert_eq!(ids("Birthday 2015"), [2]);
+    assert_eq!(ids("Birthday (2015)"), [2]);
+    // Here it is a part of the name.
+    assert_eq!(ids("Harbor 2049"), [3]);
+    assert_eq!(ids("2015"), [] as [u32; 0]);
+}
+
+#[test]
+fn an_empty_search_asks_nothing() {
+    let catalog = FakeCatalog::default();
+
+    assert_eq!(search_titles(&catalog, TitleKind::Movie, "  "), Ok(vec![]));
     assert_eq!(catalog.questions(), [] as [&str; 0]);
 }

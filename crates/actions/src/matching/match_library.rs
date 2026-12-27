@@ -129,11 +129,16 @@ impl Matching<'_> {
         run.save_details(key.kind, &details.about)?;
         run.save_match(key, MatchState::Picked, Some(id))
     }
+}
 
-    /// The viewer wants the name of the file to stay as it is.
-    pub fn keep_name(&self, key: &TitleKey) -> Result<(), MatchError> {
-        Run::start(self)?.save_match(key, MatchState::Kept, None)
-    }
+/// The viewer wants the name of the file to stay as it is.
+pub fn keep_name(store: &mut dyn MatchStore, key: &TitleKey, now: i64) -> Result<(), StoreError> {
+    let kept = SavedMatch {
+        state: MatchState::Kept,
+        id: None,
+        decided_at: now,
+    };
+    store.save_match(key, kept)
 }
 
 /// One run over the library, which reads nothing twice.

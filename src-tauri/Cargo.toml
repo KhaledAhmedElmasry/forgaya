@@ -19,9 +19,13 @@ forgaya-actions.workspace = true
 forgaya-core.workspace = true
 forgaya-folders.workspace = true
 forgaya-store.workspace = true
+forgaya-tmdb.workspace = true
+forgaya-vault.workspace = true
 serde.workspace = true
 tauri.workspace = true
 tauri-plugin-dialog.workspace = true
+tauri-plugin-opener.workspace = true
+time.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true

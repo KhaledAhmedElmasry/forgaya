@@ -61,12 +61,12 @@ impl TitleCatalog for FakeCatalog {
             Some(year) => format!("search {title} {year}"),
             None => format!("search {title}"),
         })?;
-        let shares_a_word = |name: &String| {
-            let name = name.to_lowercase();
+        let has_the_words = |name: &String| {
+            let name = name.to_lowercase().replace(':', " ");
             title
                 .to_lowercase()
                 .split_whitespace()
-                .any(|word| name.split_whitespace().any(|other| other == word))
+                .all(|word| name.split_whitespace().any(|other| other == word))
         };
 
         Ok(self
@@ -74,8 +74,8 @@ impl TitleCatalog for FakeCatalog {
             .iter()
             .filter(|entry| year.is_none() || entry.candidate.year == year)
             .filter(|entry| {
-                shares_a_word(&entry.candidate.title)
-                    || entry.candidate.other_titles.iter().any(shares_a_word)
+                has_the_words(&entry.candidate.title)
+                    || entry.candidate.other_titles.iter().any(has_the_words)
             })
             .map(|entry| SearchHit {
                 candidate: Candidate {

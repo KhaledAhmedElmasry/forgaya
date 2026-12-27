@@ -84,6 +84,11 @@ impl CollectionPart {
             .as_deref()
             .is_some_and(|date| !date.is_empty() && date <= today)
     }
+
+    #[must_use]
+    pub fn year(&self) -> Option<u16> {
+        self.released.as_deref()?.get(..4)?.parse().ok()
+    }
 }
 
 /// A poster is called something like `/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg`. The name is used in

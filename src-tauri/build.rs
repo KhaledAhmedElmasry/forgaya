@@ -5,6 +5,14 @@ const COMMANDS: &[&str] = &[
     "pick_main_folder",
     "choose_folders",
     "check_library",
+    "has_tmdb_key",
+    "save_tmdb_key",
+    "forget_tmdb_key",
+    "open_tmdb_key_page",
+    "match_titles",
+    "search_titles",
+    "pick_title",
+    "keep_name",
 ];
 
 fn main() {
