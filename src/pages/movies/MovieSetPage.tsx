@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { Navigate, useParams } from 'react-router';
 import type { MissingPart, Movie, MovieSet } from '@/shared/bridge/library';
-import { useLibrary } from '@/shared/library/LibraryContext';
+import { useSavedLibrary } from '@/shared/library/LibraryContext';
+import { linkToSet, setsOf } from '@/shared/library/titles';
 import { useText } from '@/shared/text';
 import { BackLink } from '@/shared/ui/BackLink';
 import { Page } from '@/shared/ui/Page';
@@ -10,19 +12,24 @@ import { MissingCard, MovieCard, MovieGrid, useHolds } from './MovieGrid';
 export function MovieSetPage() {
   const { t } = useText();
   const { id } = useParams();
-  const { library } = useLibrary();
+  const library = useSavedLibrary();
   const holds = useHolds();
+  const [shown, setShown] = useState<MovieSet | null>(null);
 
   if (library === undefined) {
     return null;
   }
 
-  // The set can be gone after a scan, such as when its folder was renamed.
-  const set = library?.movies
-    .map((card) => ('set' in card ? card.set : null))
-    .find((set) => set?.id === id);
+  const sets = setsOf(library?.movies ?? []);
+  const set = sets.find((set) => set.id === id);
   if (!set) {
-    return <Navigate to="/movies" replace />;
+    // A set of a folder becomes one of TMDB once it is known. After a scan it can
+    // also be gone, such as when its movies were moved.
+    const next = shown && sets.find((set) => haveSameMovie(set, shown));
+    return <Navigate to={next ? linkToSet(next) : '/movies'} replace />;
+  }
+  if (set !== shown) {
+    setShown(set);
   }
 
   return (
@@ -34,13 +41,16 @@ export function MovieSetPage() {
           'path' in part ? (
             <MovieCard key={part.path} movie={part} />
           ) : (
-            <MissingCard key={`${part.title} ${part.year}`} part={part} />
+            <MissingCard key={`${part.title} ${part.year} ${part.poster}`} part={part} />
           ),
         )}
       </MovieGrid>
     </Page>
   );
 }
+
+const haveSameMovie = (a: MovieSet, b: MovieSet) =>
+  a.movies.some(({ path }) => b.movies.some((movie) => movie.path === path));
 
 /** Oldest first. Those without a year come last. */
 function inOrder({ movies, missing }: MovieSet): (Movie | MissingPart)[] {

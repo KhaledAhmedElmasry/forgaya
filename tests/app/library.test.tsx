@@ -111,6 +111,47 @@ test('a set with signs in its name can be opened', async () => {
   expect(screen.getAllByRole('listitem')).toHaveLength(2);
 });
 
+test('an open set stays open when TMDB says which set it is', async () => {
+  let isMatched = false;
+  let finish = () => {};
+  const movies = [movie('Lantern', 2001), movie('Lantern II', 2004)];
+  rustAnswers({
+    library: () =>
+      madeUpLibrary({
+        movies: [
+          isMatched
+            ? {
+                set: {
+                  id: 'tmdb 70',
+                  name: 'The Lantern',
+                  poster: null,
+                  movies,
+                  missing: [],
+                },
+              }
+            : LANTERN,
+        ],
+      }),
+    check_library: () => NOTHING_NEW,
+    has_tmdb_key: () => true,
+    match_titles: () =>
+      new Promise((resolve) => {
+        finish = () => {
+          isMatched = true;
+          resolve({ done: 2, total: 2 });
+        };
+      }),
+  });
+  openApp('#/movies/sets/folder%20Lantern');
+  expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(/^Lantern$/);
+
+  await waitFor(() => {
+    finish();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('The Lantern');
+  });
+  expect(screen.getAllByRole('listitem')).toHaveLength(2);
+});
+
 test('a series opens to show its seasons and episodes', async () => {
   openWith(
     {

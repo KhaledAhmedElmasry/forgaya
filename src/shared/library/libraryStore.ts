@@ -45,13 +45,21 @@ export type LibraryStore = ReturnType<typeof createLibraryStore>;
 /** How often new names and posters show while they are still being found. */
 const SHOW_EVERY = 3000;
 
+const IDLE: Matching = { state: 'idle' };
+
+/** A key that is gone is asked for again. Every other problem is said. */
+const stoppedBy = (problem: Problem): Partial<LibraryState> =>
+  problem.kind === 'noKey'
+    ? { hasKey: false, matching: IDLE }
+    : { matching: { state: 'failed', problem } };
+
 /** The library that all the pages share. */
 export function createLibraryStore() {
   let state: LibraryState = {
     library: undefined,
     scan: { state: 'notYet' },
     hasKey: undefined,
-    matching: { state: 'idle' },
+    matching: IDLE,
   };
   const listeners = new Set<() => void>();
 
@@ -63,12 +71,14 @@ export function createLibraryStore() {
   };
 
   let loads = 0;
+  let shown = 0;
   /** Shows what is saved now. A slow answer never replaces a newer one. */
   const refresh = async () => {
     loads += 1;
     const load = loads;
     const library = await loadLibrary();
-    if (load === loads) {
+    if (load > shown) {
+      shown = load;
       change({ library });
     }
   };
@@ -92,14 +102,17 @@ export function createLibraryStore() {
   const match = async () => {
     runs += 1;
     const run = runs;
+    const isLast = () => run === runs;
     if (!state.hasKey || !state.library) {
       return;
     }
 
     let shownAt = Date.now();
+    let isOver = false;
     change({ matching: { state: 'running', progress: { done: 0, total: 0 } } });
-    const matching: Matching = await matchTitles((progress) => {
-      if (run !== runs) {
+    const ending = await matchTitles((progress) => {
+      // The last word on the progress can come after the end itself.
+      if (isOver || !isLast()) {
         return;
       }
       change({ matching: { state: 'running', progress } });
@@ -108,13 +121,17 @@ export function createLibraryStore() {
         refresh().catch(() => {});
       }
     }).then(
-      () => ({ state: 'idle' }),
-      (thrown) => ({ state: 'failed', problem: problemFrom(thrown) }),
+      () => ({ matching: IDLE }),
+      (thrown) => stoppedBy(problemFrom(thrown)),
     );
+    isOver = true;
 
-    if (run === runs) {
+    if (isLast()) {
       await attempt(refresh);
-      change({ matching });
+    }
+    // While that loaded, a new run or the end of the key can have come.
+    if (isLast()) {
+      change(ending);
     }
   };
 
@@ -178,7 +195,7 @@ export function createLibraryStore() {
       runs += 1;
       try {
         await forgetTmdbKey();
-        change({ hasKey: false, matching: { state: 'idle' } });
+        change({ hasKey: false, matching: IDLE });
       } catch (thrown) {
         change({ matching: { state: 'failed', problem: problemFrom(thrown) } });
       }
@@ -189,7 +206,7 @@ export function createLibraryStore() {
 
     saveKey: async (key: string) => {
       await saveTmdbKey(key);
-      change({ hasKey: true });
+      change({ hasKey: true, matching: IDLE });
       match();
     },
 

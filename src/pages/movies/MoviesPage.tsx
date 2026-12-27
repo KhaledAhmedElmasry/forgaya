@@ -1,12 +1,12 @@
 import { EmptyShelf } from '@/shared/library/EmptyShelf';
-import { useLibrary } from '@/shared/library/LibraryContext';
+import { useSavedLibrary } from '@/shared/library/LibraryContext';
 import { useText } from '@/shared/text';
 import { Page } from '@/shared/ui/Page';
 import { MovieCard, MovieGrid, SetCard } from './MovieGrid';
 
 export function MoviesPage() {
   const { t } = useText();
-  const { library } = useLibrary();
+  const library = useSavedLibrary();
 
   return (
     <Page title={t('movies.title')}>

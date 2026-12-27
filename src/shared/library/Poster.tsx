@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import type { Library } from '@/shared/bridge/library';
 import { posterAddress } from '@/shared/bridge/titles';
-import { Icon, type IconName } from './Icon';
+import { Icon, type IconName } from '@/shared/ui/Icon';
+import { useSavedLibrary } from './LibraryContext';
 
 type PosterProps = {
   /** The file of the poster on this computer. */
@@ -11,9 +13,11 @@ type PosterProps = {
 
 /** Fills the box around it with a poster. The name has to be beside it. */
 export function Poster({ file, icon }: PosterProps) {
-  const [broken, setBroken] = useState<string | null>(null);
+  const library = useSavedLibrary();
+  // Names come before their pictures, so each newer library is a new try.
+  const [failedIn, setFailedIn] = useState<Library | null>(null);
 
-  if (file === null || file === broken) {
+  if (file === null || (failedIn !== null && failedIn === library)) {
     return (
       <span className="flex size-full items-center justify-center text-line">
         <Icon name={icon} size={44} />
@@ -27,7 +31,7 @@ export function Poster({ file, icon }: PosterProps) {
       loading="lazy"
       decoding="async"
       draggable={false}
-      onError={() => setBroken(file)}
+      onError={() => setFailedIn(library ?? null)}
       className="size-full object-cover"
     />
   );

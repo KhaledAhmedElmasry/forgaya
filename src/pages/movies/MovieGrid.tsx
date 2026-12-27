@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react';
-import { generatePath, Link } from 'react-router';
+import { type ReactNode, useId } from 'react';
+import { Link } from 'react-router';
 import type { MissingPart, Movie, MovieSet } from '@/shared/bridge/library';
-import { linkToTitle, needsHelp } from '@/shared/library/titles';
+import { Poster } from '@/shared/library/Poster';
+import { linkToSet, linkToTitle, needsHelp } from '@/shared/library/titles';
 import { useText } from '@/shared/text';
-import { Poster } from '@/shared/ui/Poster';
 
 type MovieGridProps = {
   children: ReactNode;
@@ -25,7 +25,7 @@ type MovieCardProps = {
 };
 
 export function MovieCard({ movie }: MovieCardProps) {
-  const { t } = useText();
+  const helpId = useId();
   const { key, title, year, poster } = movie;
 
   return (
@@ -33,6 +33,7 @@ export function MovieCard({ movie }: MovieCardProps) {
       <Link
         to={linkToTitle(key)}
         aria-label={year === null ? title : `${title} ${year}`}
+        aria-describedby={needsHelp(movie) ? helpId : undefined}
         draggable={false}
         className="group block"
       >
@@ -40,9 +41,7 @@ export function MovieCard({ movie }: MovieCardProps) {
           <Poster file={poster} icon="movies" />
         </span>
         <Caption title={title}>{year}</Caption>
-        {needsHelp(movie) && (
-          <span className="block text-main text-sm">{t('help.needs')}</span>
-        )}
+        {needsHelp(movie) && <HelpNote id={helpId} />}
       </Link>
     </li>
   );
@@ -54,14 +53,16 @@ type SetCardProps = {
 
 /** One card for a whole set. Pressing it shows the movies in it. */
 export function SetCard({ set }: SetCardProps) {
-  const { t } = useText();
+  const helpId = useId();
   const holds = useHolds()(set);
+  const asksForHelp = set.movies.some(needsHelp);
 
   return (
     <li>
       <Link
-        to={generatePath('/movies/sets/:id', { id: set.id })}
+        to={linkToSet(set)}
         aria-label={`${set.name} ${holds}`}
+        aria-describedby={asksForHelp ? helpId : undefined}
         draggable={false}
         className="group block"
       >
@@ -72,11 +73,20 @@ export function SetCard({ set }: SetCardProps) {
           </span>
         </span>
         <Caption title={set.name}>{holds}</Caption>
-        {set.movies.some(needsHelp) && (
-          <span className="block text-main text-sm">{t('help.needs')}</span>
-        )}
+        {asksForHelp && <HelpNote id={helpId} />}
       </Link>
     </li>
+  );
+}
+
+/** The card has a name of its own, so a screen reader hears this by its `id`. */
+function HelpNote({ id }: { id: string }) {
+  const { t } = useText();
+
+  return (
+    <span id={id} className="block text-main text-sm">
+      {t('help.needs')}
+    </span>
   );
 }
 
