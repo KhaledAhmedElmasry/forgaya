@@ -1,7 +1,8 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { linkToTitle } from '@/shared/library/titles';
 import type { Started } from '@/shared/playing/continueList';
 import { useText } from '@/shared/text';
+import { useKept } from '@/shared/visits/visit';
 import { ContinueCard } from './ContinueCard';
 import { useRoom } from './useRoom';
 
@@ -17,7 +18,7 @@ export function ContinueWatching({ started }: ContinueWatchingProps) {
   const { t } = useText();
   const id = useId();
   const { ref, room } = useRoom<HTMLElement>(CARD, GAP);
-  const [showsAll, setShowsAll] = useState(false);
+  const [showsAll, setShowsAll] = useKept('showsAll', false);
 
   return (
     <section ref={ref} aria-labelledby={id} className="flex flex-col gap-2.5">

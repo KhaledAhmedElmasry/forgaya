@@ -4,6 +4,7 @@ import { linkToTitle } from '@/shared/library/titles';
 import { clock } from '@/shared/library/useTimeWords';
 import type { Started } from '@/shared/playing/continueList';
 import { PlayButton } from '@/shared/playing/PlayButton';
+import { useIsOpen } from '@/shared/playing/PlayingContext';
 import { useText } from '@/shared/text';
 import { ButtonLink } from '@/shared/ui/Button';
 import { Banner } from './Banner';
@@ -34,12 +35,19 @@ export function StartedBanner({ started }: StartedBannerProps) {
 function useWhere({ video, episode, watch }: Started) {
   const { t } = useText();
   const place = usePlaceWords();
+  const isOpen = useIsOpen(video);
   const time = (position: Position) => clock(position.seconds);
 
   if (episode === null || video.episode === null) {
+    if (isOpen) {
+      return t('home.playing');
+    }
     return watch.position ? t('home.stoppedAt', { time: time(watch.position) }) : '';
   }
   const words = place.long(video.episode.season, episode);
+  if (isOpen) {
+    return t('home.episodePlaying', { episode: words });
+  }
   return watch.position
     ? t('home.episodeStopped', { episode: words, time: time(watch.position) })
     : t('home.episodeNext', { episode: words });

@@ -203,3 +203,28 @@ test('a title that is gone after a scan leads back to its shelf', async () => {
 
   expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Movies');
 });
+
+test('picking the title that another file already has leads to the two as one', async () => {
+  const files = (path: string) => ({ versions: [{ path, size: 1 }] });
+  const known = movie('Paper Boats', 2011, { state: 'sure', ...files('Boats.mkv') });
+  const strange = movie('pb final cut', null, { state: 'unsure', ...files('pb.mkv') });
+  let shelf = [{ movie: known }, { movie: strange }];
+  rustAnswers({
+    library: () => madeUpLibrary({ movies: shelf }),
+    check_library: () => NOTHING_NEW,
+    has_tmdb_key: () => true,
+    match_titles: () => ({ done: 0, total: 0 }),
+    search_titles: () => [{ id: 7, title: 'Paper Boats', year: 2011, poster: null }],
+    pick_title: () => {
+      const versions = [...known.versions, ...strange.versions];
+      shelf = [{ movie: { ...known, versions } }];
+    },
+  });
+  openApp('#/movies/match/pbfinalcut');
+  const user = userEvent.setup();
+
+  await user.click(await screen.findByRole('button', { name: 'Paper Boats 2011' }));
+
+  expect(await screen.findByRole('link', { name: 'Back to Paper Boats' })).toBeVisible();
+  expect(screen.getByText('Forgaya found this title by its name.')).toBeVisible();
+});

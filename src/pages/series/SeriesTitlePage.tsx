@@ -9,14 +9,14 @@ import {
   inOrder,
   isAllWatched,
   isSpecials,
+  isTouched,
+  nextOf,
   usePlaceWords,
   videoOf,
 } from '@/shared/library/episodes';
-import { useSavedLibrary } from '@/shared/library/LibraryContext';
-import { findTitle } from '@/shared/library/titles';
-import { useTitleKey } from '@/shared/library/useTitleKey';
+import { linkToTitle } from '@/shared/library/titles';
+import { useOpenTitle } from '@/shared/library/useOpenTitle';
 import { WayBack } from '@/shared/library/WayBack';
-import { nextOf } from '@/shared/playing/continueList';
 import { PlayButton } from '@/shared/playing/PlayButton';
 import { useText } from '@/shared/text';
 import { useKept } from '@/shared/visits/visit';
@@ -25,15 +25,13 @@ import { SeasonPart } from './SeasonPart';
 
 /** What a series is, how far the viewer is with it, and its episodes. */
 export function SeriesTitlePage() {
-  const library = useSavedLibrary();
-  const key = useTitleKey('series');
+  const { title: series, movedTo } = useOpenTitle('series');
 
-  if (library === undefined) {
+  if (series === undefined) {
     return null;
   }
-  const series = library && findTitle(library, key);
-  if (!series || !('seasons' in series)) {
-    return <Navigate to="/series" replace />;
+  if (series === null || !('seasons' in series)) {
+    return <Navigate to={movedTo ? linkToTitle(movedTo.key) : '/series'} replace />;
   }
   return <SeriesDetails series={series} />;
 }
@@ -64,11 +62,28 @@ function SeriesDetails({ series }: SeriesDetailsProps) {
       {open && (
         <div className="flex flex-col gap-5">
           <SeasonChoice seasons={seasons} open={open.number} onChoose={choose} />
-          <SeasonPart key={open.number} series={series} season={open} />
+          <SeasonPart
+            key={open.number}
+            series={series}
+            season={open}
+            // The next episode can be in another season then, but the viewer is here.
+            onMark={() => choose(open.number)}
+          />
         </div>
       )}
     </div>
   );
+}
+
+function useHolds(seasons: number, episodes: number) {
+  const { t } = useText();
+
+  if (seasons === 0) {
+    return t('count.episodes', { count: episodes });
+  }
+  return episodes === 0
+    ? t('series.holdsZips', { seasons })
+    : t('series.holds', { seasons, episodes });
 }
 
 /** `2021 to 2024, 3 seasons, 26 episodes` */
@@ -78,10 +93,7 @@ function useFacts(series: Series) {
 
   const seasons = series.seasons.filter((season) => !isSpecials(season)).length;
   const episodes = countEpisodes(episodesOf(series));
-  const holds =
-    episodes === 0
-      ? t('series.holdsZips', { seasons })
-      : t('series.holds', { seasons, episodes });
+  const holds = useHolds(seasons, episodes);
   if (year === null) {
     return holds;
   }
@@ -111,9 +123,7 @@ function Progress({ series }: SeriesDetailsProps) {
   );
   const all = countEpisodes(episodesOf(series));
   const watched = countEpisodes(seen);
-  const isStarted =
-    next !== undefined &&
-    (seen.length > 0 || episodes.some(({ episode }) => episode.watch.position !== null));
+  const isStarted = next !== undefined && episodesOf(series).some(isTouched);
   const place = { episode: words.short(toPlay.season, toPlay.episode) };
 
   return (

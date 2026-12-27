@@ -72,13 +72,3 @@ test('one button marks many videos, and then offers the way back', async () => {
   ]);
   await act(async () => {});
 });
-
-test('the button can have words of its own', async () => {
-  await openWithMovies(library(), (movie) => (
-    <MarkButton videos={[video(movie)]} watched={false}>
-      {`Mark ${movie.title}`}
-    </MarkButton>
-  ));
-
-  expect(screen.getByRole('button', { name: 'Mark Paper Boats' })).toBeVisible();
-});

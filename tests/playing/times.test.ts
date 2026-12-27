@@ -3,7 +3,7 @@ import { renderHook } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { clock, useTimeWords } from '@/shared/library/useTimeWords';
 
-const { left } = renderHook(useTimeWords).result.current;
+const { left, length } = renderHook(useTimeWords).result.current;
 
 test.each([
   [0, '0:00'],
@@ -28,4 +28,13 @@ test.each([
   [{ seconds: 2880, length: 2880 }, '1 min left'],
 ])('%o reads as %s', (position, words) => {
   expect(left(position)).toBe(words);
+});
+
+test.each([
+  [0.3, '1 min'],
+  [46, '46 min'],
+  [120, '2 h'],
+  [124.4, '2 h 4 min'],
+])('%s minutes read as %s', (minutes, words) => {
+  expect(length(minutes)).toBe(words);
 });

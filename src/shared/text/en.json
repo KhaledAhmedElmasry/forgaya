@@ -40,6 +40,8 @@
     "openSettings": "Open Settings",
     "stoppedAt": "You stopped at {{time}}.",
     "episodeStopped": "{{episode}}. You stopped at {{time}}.",
+    "playing": "Playing now.",
+    "episodePlaying": "{{episode}}. Playing now.",
     "episodeNext": "{{episode}}. Not started yet.",
     "episodes": "Episodes",
     "details": "Details",
@@ -89,7 +91,8 @@
     "longSpecial_one": "Special {{numbers}}",
     "longSpecial_other": "Specials {{numbers}}",
     "untitled_one": "Episode {{numbers}}",
-    "untitled_other": "Episodes {{numbers}}"
+    "untitled_other": "Episodes {{numbers}}",
+    "withTitle": "{{episode}}, {{title}}"
   },
   "play": {
     "play": "Play",
@@ -179,7 +182,6 @@
     "back": "Back to {{title}}",
     "nameInFiles": "Name in your files",
     "file": "File",
-    "seasons": "Seasons",
     "states": {
       "waiting": "TMDB was not asked about this title yet.",
       "sure": "Forgaya found this title by its name.",
@@ -223,13 +225,9 @@
   "playing": {
     "open": "Playing in VLC",
     "fromStart": "Play from the beginning",
-    "place": "S{{season}} E{{episode}}",
-    "placeAndTitle": "S{{season}} E{{episode}}, {{title}}",
     "timeOf": "{{time}} of {{length}}",
     "noLength": "This file does not say how long it is, so its minutes can not be saved. It may be damaged.",
     "nextEpisode": "Next episode",
-    "play": "Play",
-    "continue": "Continue",
     "close": "Close",
     "markWatched": "Mark as watched",
     "markNotWatched": "Mark as not watched",

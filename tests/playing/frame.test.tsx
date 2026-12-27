@@ -47,10 +47,10 @@ const tide = (season: number, number: number) => ({
   episode: { season, episode: number },
 });
 
-/** Pages are tested by themselves. This one only gives the store to the test. */
+/** Pages are tested by themselves. This one gives the store, and a box to type in. */
 function EmptyPage({ onStore }: { onStore: (playing: PlayingStore) => void }) {
   onStore(usePlayingStore());
-  return null;
+  return <input type="search" />;
 }
 
 /** The frame of the app, around a page that has nothing on it. */
@@ -117,6 +117,53 @@ test('every page says what plays and how far it is, until VLC closes', async () 
   expect(screen.queryByRole('region', { name: 'Playing in VLC' })).toBeNull();
 });
 
+test('two episodes in one file, and specials, are named as on their page', async () => {
+  const seasons = [
+    { number: 0, zips: 0, episodes: [episode(1), episode(2)] },
+    { number: 1, zips: 0, episodes: [episode(1), episode(2, { last: 3 })] },
+  ];
+  const { play, say } = await openFrame(
+    madeUpLibrary({ series: [series('Tide', 2013, seasons)] }),
+  );
+  const user = userEvent.setup();
+  const bar = () => screen.getByRole('region', { name: 'Playing in VLC' });
+
+  await play(tide(1, 2));
+  expect(bar()).toHaveTextContent('S1 E2–3');
+  await play(tide(1, 1));
+  await say(finished(1, 2));
+  expect(screen.getByRole('dialog')).toHaveTextContent('S1 E2–3');
+  await user.click(screen.getByRole('button', { name: 'Close' }));
+
+  await play(tide(0, 1));
+  expect(bar()).toHaveTextContent('Special 1');
+  await say(finished(0, 2));
+  expect(screen.getByRole('dialog')).toHaveTextContent('Special 2');
+});
+
+test('a title that gets its real name while it plays is called by it', async () => {
+  const { rust, library, play } = await openFrame();
+  await play(boats);
+  rust.saved = madeUpLibrary({ movies: [{ movie: { ...BOATS, title: 'Papierboote' } }] });
+
+  await act(() => library.reload());
+
+  const bar = screen.getByRole('region', { name: 'Playing in VLC' });
+  expect(bar).toHaveTextContent('Papierboote');
+});
+
+test('a video that left the library while it plays keeps its name', async () => {
+  const { rust, library, play } = await openFrame();
+  await play(tide(1, 2));
+  rust.saved = madeUpLibrary();
+
+  await act(() => library.reload());
+
+  const bar = screen.getByRole('region', { name: 'Playing in VLC' });
+  expect(bar).toHaveTextContent('Tide');
+  expect(bar).toHaveTextContent('S1 E2');
+});
+
 test('a damaged video says that its minutes can not be saved', async () => {
   const { play, say } = await openFrame();
 
@@ -181,6 +228,22 @@ test('the next episode can be left for later', async () => {
   await user.keyboard('{Escape}');
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(vlc.plays).toHaveLength(2);
+});
+
+test('the next episode waits while the viewer is typing', async () => {
+  const { vlc, play, say } = await openFrame();
+  const user = userEvent.setup();
+  await play(tide(1, 1));
+  const box = screen.getByRole('searchbox');
+
+  await user.type(box, 'paper');
+  await say(finished(1, 2));
+  await user.keyboard(' boats');
+
+  expect(box).toHaveValue('paper boats');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(await screen.findByRole('dialog', {}, { timeout: 4000 })).toBeVisible();
+  expect(vlc.plays).toHaveLength(1);
 });
 
 test('a next episode with two copies asks which one, and can go back', async () => {

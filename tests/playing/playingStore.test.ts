@@ -50,10 +50,14 @@ const withFerry = (watch: Watch) =>
 
 /** Both stores, on a Rust whose saved library the test can change. */
 async function open(first = shelf({ series: [TIDE] })) {
-  const rust = { saved: first, set_watched: (_args: unknown): unknown => undefined };
+  const rust = {
+    saved: first,
+    library: (): unknown => rust.saved,
+    set_watched: (_args: unknown): unknown => undefined,
+  };
   const vlc = madeUpVlc();
   const asked = rustAnswers({
-    library: () => rust.saved,
+    library: () => rust.library(),
     check_library: () => NOTHING_NEW,
     play_video: vlc.play_video,
     set_watched: (args) => rust.set_watched(args),
@@ -475,4 +479,38 @@ test('marking by hand while VLC closes keeps the mark', async () => {
   save();
   await isSaved;
   expect(watchOf(FERRY)).toEqual({ ...UNTOUCHED, watched: true, changedAt: 200 });
+});
+
+test('a library that can not be loaded after a video is said, and can be closed', async () => {
+  const { rust, vlc, library, playing } = await open();
+  const saved = rust.saved;
+  playing.play(play(ferry));
+  vlc.last().opens();
+  rust.library = () => {
+    throw { kind: 'savedDataUnusable', details: 'it is locked' };
+  };
+
+  vlc.last().says(closed);
+  await vi.waitFor(() =>
+    expect(playing.getState().problem).toMatchObject({ kind: 'savedDataUnusable' }),
+  );
+
+  // The folders have nothing to do with it, so no page says that a scan failed.
+  expect(library.getState()).toMatchObject({ library: saved, scan: { state: 'done' } });
+  playing.closeProblem();
+  expect(playing.getState().problem).toBeNull();
+});
+
+test('why a video failed is not hidden by what goes wrong after it', async () => {
+  const { rust, vlc, playing } = await open();
+  playing.play(play(ferry));
+  vlc.last().opens();
+  rust.library = () => {
+    throw { kind: 'savedDataUnusable', details: 'it is locked' };
+  };
+
+  vlc.last().says({ kind: 'failed', problem: { kind: 'vlcMissing' } });
+  await settle();
+
+  expect(playing.getState().problem).toEqual({ kind: 'vlcMissing' });
 });
