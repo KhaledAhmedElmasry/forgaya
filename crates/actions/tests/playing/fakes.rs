@@ -112,14 +112,15 @@ impl ProgressStore for FakeProgress {
     fn change_watches(
         &mut self,
         videos: &[VideoKey],
-        change: &dyn Fn(Watch) -> Watch,
+        now: i64,
+        change: &dyn Fn(Watch, i64) -> Watch,
     ) -> Result<(), StoreError> {
         if self.failures > 0 {
             self.failures -= 1;
             return Err(StoreError("the disk is full".into()));
         }
         for video in videos {
-            let watch = change(self.progress.about(video));
+            let watch = change(self.progress.about(video), now);
             self.log.borrow_mut().push(match watch.position {
                 Some(position) => format!("save {}", position.elapsed().as_secs()),
                 None => "save the end".to_owned(),

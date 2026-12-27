@@ -40,5 +40,5 @@ pub fn set_watched(
     names.sort();
     names.dedup();
 
-    store.change_watches(&names, &|watch| watch.marked(watched, now))
+    store.change_watches(&names, now, &|watch, now| watch.marked(watched, now))
 }

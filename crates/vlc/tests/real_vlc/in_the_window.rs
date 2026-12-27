@@ -169,10 +169,11 @@ impl ProgressStore for Memory {
     fn change_watches(
         &mut self,
         videos: &[VideoKey],
-        change: &dyn Fn(Watch) -> Watch,
+        now: i64,
+        change: &dyn Fn(Watch, i64) -> Watch,
     ) -> Result<(), StoreError> {
         for video in videos {
-            let watch = change(self.0.about(video));
+            let watch = change(self.0.about(video), now);
             self.0.videos.insert(video.clone(), watch);
         }
         Ok(())

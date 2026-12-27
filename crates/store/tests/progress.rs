@@ -8,6 +8,9 @@ use forgaya_actions::{LibraryFolders, LibraryStore, MatchStore, ProgressStore};
 use forgaya_core::{EpisodePlace, PlaybackPosition, TitleKey, TitleKind, VideoKey, Watch};
 use forgaya_store::SqliteStore;
 
+/// Later than all that these tests save.
+const NOW: i64 = 1_900_000_000;
+
 fn open(folder: &Path) -> SqliteStore {
     SqliteStore::open(&folder.join("forgaya.db")).unwrap()
 }
@@ -48,7 +51,7 @@ fn watched() -> Watch {
 
 fn save(store: &mut SqliteStore, video: &VideoKey, watch: &Watch) {
     store
-        .change_watches(std::slice::from_ref(video), &|_| watch.clone())
+        .change_watches(std::slice::from_ref(video), 0, &|_, _| watch.clone())
         .unwrap();
 }
 
@@ -99,7 +102,9 @@ fn a_change_starts_from_what_is_saved() {
     save(&mut store, &tide(1, 1), &halfway());
 
     store
-        .change_watches(&[tide(1, 1), tide(1, 2)], &|watch| watch.marked(true, 5))
+        .change_watches(&[tide(1, 1), tide(1, 2)], NOW, &|watch, now| {
+            watch.marked(true, now)
+        })
         .unwrap();
 
     let progress = store.progress().unwrap();
@@ -108,7 +113,7 @@ fn a_change_starts_from_what_is_saved() {
         Watch {
             watched: true,
             position: None,
-            changed_at: 5,
+            changed_at: NOW,
             ..halfway()
         }
     );
@@ -121,10 +126,37 @@ fn what_does_not_change_is_not_written() {
     let mut store = open(disk.path());
 
     store
-        .change_watches(&[tide(1, 1)], &|watch| watch.marked(false, 5))
+        .change_watches(&[tide(1, 1)], NOW, &|watch, now| watch.marked(false, now))
         .unwrap();
 
     assert_eq!(store.progress().unwrap().videos.len(), 0);
+}
+
+// A computer can get a wrong clock from another system on it, or from an empty battery.
+#[test]
+fn what_was_done_last_stays_last_when_the_clock_is_set_back() {
+    let disk = tempfile::tempdir().unwrap();
+    let mut store = open(disk.path());
+    let mut mark = |episode, now| {
+        store
+            .change_watches(&[tide(1, episode)], now, &|watch, now| {
+                watch.marked(true, now)
+            })
+            .unwrap();
+        store
+            .progress()
+            .unwrap()
+            .about(&tide(1, episode))
+            .changed_at
+    };
+
+    let first = mark(5, 2_000_000_000);
+    let second = mark(2, 1_800_000_000);
+    let third = mark(3, 1_800_000_010);
+
+    assert_eq!(first, 2_000_000_000);
+    assert!(first < second && second < third, "{second} {third}");
+    assert_eq!(mark(4, 2_100_000_000), 2_100_000_000);
 }
 
 // A video plays and saves while the viewer marks things by hand, and two Forgayas can
@@ -141,7 +173,7 @@ fn changes_at_the_same_moment_are_all_kept() {
                 let mut store = open(disk.path());
                 for _ in 0..TIMES {
                     store
-                        .change_watches(&[tide(1, 1)], &|watch| Watch {
+                        .change_watches(&[tide(1, 1)], 0, &|watch, _| Watch {
                             changed_at: watch.changed_at + 1,
                             ..watch
                         })

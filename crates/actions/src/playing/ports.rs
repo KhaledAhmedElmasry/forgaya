@@ -9,9 +9,13 @@ pub trait ProgressStore {
 
     /// Changes what is known about these videos, all of them or none. Nothing else can
     /// change them in between, because a video can play while it is marked by hand.
+    ///
+    /// `change` gets `now`, in seconds since 1970. When the clock was set back, it gets a
+    /// time after the last change that is saved. So what was done last is always newest.
     fn change_watches(
         &mut self,
         videos: &[VideoKey],
-        change: &dyn Fn(Watch) -> Watch,
+        now: i64,
+        change: &dyn Fn(Watch, i64) -> Watch,
     ) -> Result<(), StoreError>;
 }

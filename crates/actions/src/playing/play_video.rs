@@ -167,11 +167,11 @@ impl Playing<'_> {
     }
 
     fn save(&mut self, position: PlaybackPosition) -> Result<(), StoreError> {
-        let now = self.rhythm.now();
-        self.store
-            .change_watches(std::slice::from_ref(&self.video.name), &|watch| {
-                watch.reached(position, &self.video.version, now)
-            })?;
+        self.store.change_watches(
+            std::slice::from_ref(&self.video.name),
+            self.rhythm.now(),
+            &|watch, now| watch.reached(position, &self.video.version, now),
+        )?;
         self.saved = Some(position);
         self.saved_at = self.rhythm.elapsed();
         Ok(())

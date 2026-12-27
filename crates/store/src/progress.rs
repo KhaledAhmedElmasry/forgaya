@@ -18,9 +18,10 @@ impl ProgressStore for SqliteStore {
     fn change_watches(
         &mut self,
         videos: &[VideoKey],
-        change: &dyn Fn(Watch) -> Watch,
+        now: i64,
+        change: &dyn Fn(Watch, i64) -> Watch,
     ) -> Result<(), StoreError> {
-        Ok(change_watches(&mut self.connection, videos, change)?)
+        Ok(change_watches(&mut self.connection, videos, now, change)?)
     }
 }
 
@@ -39,10 +40,16 @@ fn read_progress(connection: &Connection) -> Result<Progress, Failure> {
 fn change_watches(
     connection: &mut Connection,
     videos: &[VideoKey],
-    change: &dyn Fn(Watch) -> Watch,
+    now: i64,
+    change: &dyn Fn(Watch, i64) -> Watch,
 ) -> Result<(), Failure> {
+    // Nothing can bring this back, so it has to be on the disk also after a power cut.
+    connection.pragma_update(None, "synchronous", "FULL")?;
     // It takes the right to write before it reads, so nobody writes in between.
     let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let newest: Option<i64> =
+        transaction.query_row("SELECT max(changed_at) FROM progress", [], |row| row.get(0))?;
+    let now = newest.map_or(now, |newest| now.max(newest.saturating_add(1)));
     {
         let mut read = transaction.prepare_cached(
             "SELECT watched, elapsed, length, version, changed_at FROM progress
@@ -64,7 +71,7 @@ fn change_watches(
                 .query_row(params![kind, title.name, year, season, episode], watch_from)
                 .optional()?
                 .unwrap_or_default();
-            let after = change(before.clone());
+            let after = change(before.clone(), now);
             if after == before {
                 continue;
             }
