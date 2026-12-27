@@ -53,11 +53,12 @@ cargo test -p forgaya-vlc --test real_vlc -- --ignored
 
 ### With the real password store
 
-This writes a made-up key to the password store of your system, under the name “Forgaya test”,
-and removes it again. Run it while signed in to a desktop.
+On Windows, this writes a made-up key to Credential Manager, under the name “Forgaya test”, and
+removes it again. It is a part of `cargo test --workspace` there. Other systems have no store in
+Forgaya yet, so there it does nothing.
 
 ```sh
-cargo test -p forgaya-vault -- --ignored
+cargo test -p forgaya-vault
 ```
 
 ### With the real app window

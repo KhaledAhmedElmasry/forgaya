@@ -7,9 +7,8 @@
 #![allow(clippy::needless_pass_by_value)]
 
 use tauri::ipc::Channel;
-use tauri::{AppHandle, State, WebviewWindow};
+use tauri::{State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
-use tauri_plugin_opener::OpenerExt;
 
 use crate::app_library::AppLibrary;
 use crate::messages::{
@@ -74,8 +73,8 @@ pub fn forget_tmdb_key(library: State<'_, AppLibrary>) -> Result<(), Problem> {
 /// Opens the page of TMDB with the key in the viewer's own browser. The answer is
 /// whether that worked.
 #[tauri::command(async)]
-pub fn open_tmdb_key_page(app: AppHandle) -> bool {
-    app.opener().open_url(KEY_PAGE, None::<&str>).is_ok()
+pub fn open_tmdb_key_page() -> bool {
+    open::that_detached(KEY_PAGE).is_ok()
 }
 
 #[tauri::command(async)]

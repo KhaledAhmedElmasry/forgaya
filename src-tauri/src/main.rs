@@ -19,7 +19,6 @@ use tauri::{App, Manager};
 fn main() -> tauri::Result<()> {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             let parts = match test_parts() {
                 Some(parts) => parts,

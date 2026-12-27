@@ -261,9 +261,7 @@ fn other_names_and_seasons_may_be_odd_too() {
 fn the_long_key_goes_in_a_header_and_never_in_the_address() {
     let server = Server::with(vec![Answer::json(r#"{"success": true, "status_code": 1}"#)]);
 
-    tmdb_with(&server, "eyJ.made.up")
-        .check_key()
-        .unwrap();
+    tmdb_with(&server, "eyJ.made.up").check_key().unwrap();
 
     assert_eq!(
         server.asked(),

@@ -13,4 +13,7 @@ workspace = true
 
 [dependencies]
 forgaya-actions.workspace = true
-keyring.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+keyring-core.workspace = true
+windows-native-keyring-store.workspace = true
