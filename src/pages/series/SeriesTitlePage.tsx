@@ -14,9 +14,8 @@ import {
   usePlaceWords,
   videoOf,
 } from '@/shared/library/episodes';
-import { useSavedLibrary } from '@/shared/library/LibraryContext';
-import { findTitle } from '@/shared/library/titles';
-import { useTitleKey } from '@/shared/library/useTitleKey';
+import { linkToTitle } from '@/shared/library/titles';
+import { useOpenTitle } from '@/shared/library/useOpenTitle';
 import { WayBack } from '@/shared/library/WayBack';
 import { PlayButton } from '@/shared/playing/PlayButton';
 import { useText } from '@/shared/text';
@@ -26,15 +25,13 @@ import { SeasonPart } from './SeasonPart';
 
 /** What a series is, how far the viewer is with it, and its episodes. */
 export function SeriesTitlePage() {
-  const library = useSavedLibrary();
-  const key = useTitleKey('series');
+  const { title: series, movedTo } = useOpenTitle('series');
 
-  if (library === undefined) {
+  if (series === undefined) {
     return null;
   }
-  const series = library && findTitle(library, key);
-  if (!series || !('seasons' in series)) {
-    return <Navigate to="/series" replace />;
+  if (series === null || !('seasons' in series)) {
+    return <Navigate to={movedTo ? linkToTitle(movedTo.key) : '/series'} replace />;
   }
   return <SeriesDetails series={series} />;
 }

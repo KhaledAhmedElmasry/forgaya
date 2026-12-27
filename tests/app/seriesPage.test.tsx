@@ -335,3 +335,31 @@ test('a series that is gone after a scan leads back to the shelf', async () => {
 
   expect(await screen.findByRole('link', { name: 'Salt Harbour 2021' })).toBeVisible();
 });
+
+test('the page follows a series whose folder turns out to be part of another', async () => {
+  const folder = (name: string, number: number) =>
+    series(name, null, [
+      {
+        number,
+        zips: 0,
+        episodes: [
+          episode(1, { versions: [{ path: `${name}/S0${number}E01.mkv`, size: 1 }] }),
+        ],
+      },
+    ]);
+  const [first, second] = [folder('Tide', 1), folder('Tide Two', 2)];
+  let shelf = [first, second];
+  rustAnswers({
+    library: () => madeUpLibrary({ series: shelf }),
+    check_library: () => NOTHING_NEW,
+    has_tmdb_key: () => true,
+    match_titles: () => {
+      shelf = [{ ...first, seasons: [...first.seasons, ...second.seasons] }];
+      return { done: 2, total: 2 };
+    },
+  });
+  openApp('#/series/title/tidetwo');
+
+  expect(await screen.findByText('2 seasons, 2 episodes')).toBeVisible();
+  expect(window.location.hash).toBe('#/series/title/tide');
+});

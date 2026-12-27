@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
 import type { Movie, MovieCard, Watch } from '@/shared/bridge/library';
@@ -110,4 +110,25 @@ test('a movie that needs help leads to it, and every other to a wrong match', as
   await user.click(await screen.findByRole('link', { name: 'Needs your help' }));
 
   expect(await screen.findByRole('searchbox', { name: 'Search TMDB' })).toBeVisible();
+});
+
+test('the page follows a movie that turns out to be the same as another', async () => {
+  const small = { path: 'Ferry 720p.mkv', size: 1 };
+  const large = { path: 'Harbour to Harbour.mkv', size: 2 };
+  const other = movie('Harbour to Harbour', null, { versions: [large] });
+  let shelf = [{ movie: ferry({ versions: [small] }) }, { movie: other }];
+  openWith(PAGE, () => shelf, {
+    has_tmdb_key: () => true,
+    match_titles: () => {
+      const joined = { title: 'The Long Ferry', year: 2019, versions: [large, small] };
+      shelf = [{ movie: { ...other, ...joined, backdrop: null } }];
+      return { done: 2, total: 2 };
+    },
+  });
+
+  await waitFor(() => expect(window.location.hash).toContain('harbourtoharbour'));
+
+  expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
+    'The Long Ferry',
+  );
 });
