@@ -18,7 +18,8 @@ A fast Windows app for the videos already on your computer.
 </div>
 
 > [!NOTE]
-> Forgaya is **in development**. It finds a library, but has no posters and plays nothing yet.
+> Forgaya is **in development**. It finds a library and gets its names and posters, but plays
+> nothing yet. Names and posters have only been tested with made-up answers of TMDB.
 > There is nothing to download until version 1.
 
 ## What it is
@@ -38,27 +39,46 @@ Version 1 is built in seven phases. Only the ticked lines exist today.
 - [x] A small trial that checks VLC on your computer
 - [x] Finds movies, movie sets, series, seasons, episodes and subtitles in your folders
 - [x] Looks only for what changed since the last time
-- [ ] Real names and posters from TMDB, with your own free key
-- [ ] A “Needs your help” list for file names that are unclear
-- [ ] The finished home, movies, series and search pages
-- [ ] Says which part of a movie set you do not have
+- [x] Real names and posters from TMDB, with your own free key
+- [x] One poster for a movie set, which also says which part you do not have
+- [x] A “Needs your help” list, where you pick the right title when a name is unclear
+- [x] Names and posters stay on your computer, so they show without the internet
+- [ ] The finished home, movies, series and search pages, with the names of episodes
 - [ ] Plays in VLC, resumes where you stopped, and marks a title watched at 90%
 - [ ] Optional account, in sync with TrackIt
 - [ ] Updates itself, after asking
 
 [PROGRESS.md](PROGRESS.md) says what is done, what is proven and what comes next.
 
+## Names and posters
+
+They come from [TMDB](https://www.themoviedb.org), a free movie database. It gives everyone a
+key of their own:
+
+1. Open [www.themoviedb.org/settings/api](https://www.themoviedb.org/settings/api) in the
+   browser of a computer, and sign in or make a free account.
+2. Ask for a key for your own use, and accept TMDB’s terms.
+3. Copy the “API Key”.
+4. In Forgaya, open **Settings**, paste it under **Names and posters**, and press **Save key**.
+
+The key is kept in the password store of Windows and is sent to nobody but TMDB. Without a key,
+Forgaya shows the names of your files.
+
 ## Pictures
 
-The app today, with made-up titles. The posters come next:
+The app today, with made-up titles:
 
 | Choosing the folders                                                                                        | Movies                                                                                                 |
 | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | <img src="docs/assets/app-folders.png" alt="Choosing which folder holds the movies and which the series" /> | <img src="docs/assets/app-movies.png" alt="The Movies page, with a set of three movies as one card" /> |
 
-| Series                                                                                              | Settings                                                                                                        |
-| --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| <img src="docs/assets/app-series.png" alt="The Series page, with the seasons of two series open" /> | <img src="docs/assets/app-settings.png" alt="The Settings page, with the folders and a file that needs help" /> |
+| Series                                                                                              | Settings                                                                                              |
+| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| <img src="docs/assets/app-series.png" alt="The Series page, with the seasons of two series open" /> | <img src="docs/assets/app-settings.png" alt="The Settings page, with the folders and the TMDB key" /> |
+
+| A set, with the part that is missing                                                                           | Needs your help                                                                          |
+| -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| <img src="docs/assets/app-set.png" alt="A movie set that is open, with a card for the part that is missing" /> | <img src="docs/assets/app-help.png" alt="The list of titles and files that need help" /> |
 
 Where it is going. This is the approved design, with made-up titles:
 
@@ -73,6 +93,7 @@ Where it is going. This is the approved design, with made-up titles:
 | The work    | [Rust](https://www.rust-lang.org)                                                                                 |
 | The window  | [Tauri 2](https://v2.tauri.app)                                                                                   |
 | The screens | [React](https://react.dev), [TypeScript](https://www.typescriptlang.org), [Tailwind CSS](https://tailwindcss.com) |
+| The names   | [TMDB](https://www.themoviedb.org)                                                                                |
 | Saved data  | [SQLite](https://www.sqlite.org)                                                                                  |
 | The player  | [VLC](https://www.videolan.org)                                                                                   |
 
@@ -85,17 +106,27 @@ those is a separate part that can be replaced alone.
 crates/core       the rules: reading names, sorting a library, positions
 crates/actions    what the app can do, and the ports it needs
 crates/folders    lists the files on the disk
-crates/store      the saved data, in SQLite
+crates/store      the saved data, in SQLite, and the posters
+crates/tmdb       the TMDB part
+crates/vault      keeps the TMDB key in the password store
 crates/vlc        the VLC part
 src-tauri         the Windows app, which joins everything
 src               the screens
 tools/vlc-trial   the VLC trial
 tools/speed       measures the speed with a large made-up library
-docs              architecture, design, development, CI/CD
+docs              architecture, TMDB, design, development, CI/CD
 ```
 
 [docs/architecture.md](docs/architecture.md) explains the parts and the reasons.
+[docs/tmdb.md](docs/tmdb.md) says how a title is matched, and which rules of TMDB are followed.
 [docs/development.md](docs/development.md) has the commands to build and test it.
+
+## Credit
+
+<img src="src/shared/assets/tmdb-logo.png" width="120" alt="TMDB" />
+
+This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise
+approved by TMDB.
 
 ## Copyright
 
@@ -105,5 +136,5 @@ This code is public so that it can be seen, not so that it can be used. It is no
 Without written permission, you may not use, run, copy, change, share or build on any part of
 it. The full words are in [LICENSE](LICENSE).
 
-Libraries, the Inter font and the names VLC, TMDB and Windows belong to their owners. Forgaya is
-not connected to any of them.
+Libraries, the Inter font, the TMDB logo and the names VLC, TMDB and Windows belong to their
+owners. Forgaya is not connected to any of them.
