@@ -12,10 +12,12 @@ import { TextBox } from '@/shared/ui/TextBox';
 
 type TitleSearchProps = {
   title: Title;
+  /** The answer of the viewer is saved. */
+  onAnswer: () => void;
 };
 
 /** Finds titles on TMDB for the viewer to pick the right one. */
-export function TitleSearch({ title }: TitleSearchProps) {
+export function TitleSearch({ title, onAnswer }: TitleSearchProps) {
   const { t } = useText();
   const { pick, keepName } = useLibrary();
   const words = useProblemWords();
@@ -23,39 +25,48 @@ export function TitleSearch({ title }: TitleSearchProps) {
   const [text, setText] = useState(title.fileTitle);
   const [found, setFound] = useState<FoundTitle[] | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
-  const [isBusy, setBusy] = useState(false);
+  const [work, setWork] = useState<'search' | 'answer' | null>(null);
+  const isBusy = work !== null;
+  const isAsked = needsHelp(title);
 
   /** One thing at a time, and what goes wrong is said here. */
-  const run = async (step: () => Promise<void>) => {
-    setBusy(true);
+  const run = async (kind: typeof work, step: () => Promise<void>) => {
+    setWork(kind);
     setProblem(null);
     try {
       await step();
     } catch (thrown) {
       setProblem(problemFrom(thrown));
     } finally {
-      setBusy(false);
+      setWork(null);
     }
   };
 
   const search = () =>
-    run(async () => {
+    run('search', async () => {
+      // What was found for other words says nothing about these.
+      setFound(null);
       setFound(await searchTitles(title.key.kind, text));
     });
   /** The answer is saved, so the list has done its work. */
   const answer = (step: Promise<void>) =>
-    run(async () => {
+    run('answer', async () => {
       await step;
       setFound(null);
+      onAnswer();
     });
 
   // An open question comes with its answers. A match that is there does not.
   const searchAtOnce = useEffectEvent(() => {
-    if (needsHelp(title)) {
+    if (!isBusy && found === null) {
       search();
     }
   });
-  useEffect(() => searchAtOnce(), []);
+  useEffect(() => {
+    if (isAsked) {
+      searchAtOnce();
+    }
+  }, [isAsked]);
 
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
@@ -95,9 +106,7 @@ export function TitleSearch({ title }: TitleSearchProps) {
           {words(problem)}
         </p>
       )}
-      {isBusy && found === null && (
-        <p className="text-info">{t('titlePage.searching')}</p>
-      )}
+      {work === 'search' && <p className="text-info">{t('titlePage.searching')}</p>}
       {found?.length === 0 && <p>{t('titlePage.nothing')}</p>}
       {found !== null && found.length > 0 && (
         <ul

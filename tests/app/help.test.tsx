@@ -53,7 +53,7 @@ test('Home leads to the titles that need help, and to the files too', async () =
       .getAllByRole('link')
       .map((link) => link.textContent),
   ).toEqual([
-    'Loose EndsMovieTMDB has more than one title that this could be.',
+    'Loose EndsMovieForgaya is not sure which title on TMDB this is.',
     'Home TapesSeriesTMDB has nothing with this name.',
   ]);
   const files = screen.getByRole('region', { name: '1 file' });

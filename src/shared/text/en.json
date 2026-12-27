@@ -116,7 +116,7 @@
     "emptyText": "When Forgaya is not sure about a title or a file, it asks you here instead of guessing.",
     "movie": "Movie",
     "series": "Series",
-    "unsure": "TMDB has more than one title that this could be.",
+    "unsure": "Forgaya is not sure which title on TMDB this is.",
     "notFound": "TMDB has nothing with this name.",
     "unclear": {
       "noTitle": "Its name has no title.",
@@ -138,7 +138,7 @@
       "waiting": "TMDB was not asked about this title yet.",
       "sure": "Forgaya found this title by its name.",
       "picked": "You picked this title.",
-      "unsure": "TMDB has more than one title that this could be. Pick the right one below.",
+      "unsure": "Forgaya is not sure which title on TMDB this is. Pick the right one below.",
       "notFound": "TMDB has nothing with this name. Try other words below.",
       "kept": "You kept the name of your file."
     },
