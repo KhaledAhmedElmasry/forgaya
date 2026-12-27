@@ -123,7 +123,7 @@ impl Playing<'_> {
         let last = follow_playback(
             session,
             &mut || {
-                playing.borrow_mut().tell_again();
+                playing.borrow_mut().stands_still();
                 is_stopped = !rhythm.wait();
                 !is_stopped
             },
@@ -146,10 +146,7 @@ impl Playing<'_> {
         match status {
             PlaybackStatus::At(position) => {
                 self.tell_place(position);
-                if self.rhythm.elapsed() >= self.saved_at + SAVE_EVERY {
-                    // If it fails, the next one may not, and the last one is reported.
-                    let _ = self.save(position);
-                }
+                self.save_now_and_then(position);
             }
             PlaybackStatus::NoLength => (self.tell)(PlayNews::NoLength),
             PlaybackStatus::Loading | PlaybackStatus::Closed => {}
@@ -162,11 +159,21 @@ impl Playing<'_> {
         self.told_at = self.rhythm.elapsed();
     }
 
-    fn tell_again(&mut self) {
-        if let Some(position) = self.told
-            && self.rhythm.elapsed() >= self.told_at + TELL_EVERY
-        {
+    /// The player may be paused, and then nothing changes any more.
+    fn stands_still(&mut self) {
+        let Some(position) = self.told else { return };
+        if self.rhythm.elapsed() >= self.told_at + TELL_EVERY {
             self.tell_place(position);
+        }
+        if self.saved != self.told {
+            self.save_now_and_then(position);
+        }
+    }
+
+    fn save_now_and_then(&mut self, position: PlaybackPosition) {
+        if self.rhythm.elapsed() >= self.saved_at + SAVE_EVERY {
+            // If it fails, the next one may not, and the last one is reported.
+            let _ = self.save(position);
         }
     }
 

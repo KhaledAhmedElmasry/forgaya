@@ -104,6 +104,18 @@ fn the_minute_is_saved_every_five_seconds_and_when_the_player_closes() {
 }
 
 #[test]
+fn the_minute_is_saved_once_when_the_video_is_paused() {
+    let mut script = seconds(20, 22);
+    script.extend((0..140).map(|_| Ok(PlaybackStatus::At(second(22)))));
+
+    let played = play(20, then(script, Ok(Closed)));
+
+    assert_eq!(played.log, ["save 22"]);
+    // That was after five seconds, and not when the player closed, much later.
+    assert_eq!(played.watch.changed_at, 1_000_005);
+}
+
+#[test]
 fn the_viewer_hears_that_it_opened_and_then_each_second() {
     let played = play(0, then(seconds(0, 2), Ok(Closed)));
 
@@ -154,7 +166,7 @@ fn a_player_that_is_silent_for_long_goes_on_where_it_is_then() {
 
     let played = play(20, then(script, Ok(Closed)));
 
-    assert_eq!(played.log, ["save 25", "save 27", "save 28"]);
+    assert_eq!(played.log, ["save 25", "save 26", "save 27", "save 28"]);
 }
 
 #[test]
@@ -205,7 +217,7 @@ fn a_disk_that_fails_for_a_moment_costs_only_that_moment() {
         20,
         vec![then(seconds(20, 27), Ok(Closed))],
     );
-    assert_eq!(played.log, ["save 26", "save 27"]);
+    assert_eq!(played.log, ["save 25", "save 27"]);
     assert!(played.answer.is_ok());
 
     // When the last one fails, the viewer has to know. The player still closes.
