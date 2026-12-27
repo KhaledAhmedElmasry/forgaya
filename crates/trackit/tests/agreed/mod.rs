@@ -33,10 +33,12 @@ pub struct Sender {
 
 impl Sender {
     pub fn with_a_new_account(address: &str, email: &str, password: &str) -> Self {
-        let new = TrackIt::new(address).sign_up(email, password);
+        let Ok(new) = TrackIt::new(address).sign_up(email, password) else {
+            panic!("{email} got no account");
+        };
         Self {
             address: address.to_owned(),
-            sign_in: new.ok().expect("a new account").sign_in,
+            sign_in: new.sign_in,
         }
     }
 
@@ -113,7 +115,7 @@ fn whole(titles: &BTreeMap<String, Change>, change: &Change) -> Value {
     };
     let mut title = titles[kind].clone();
     title.extend(change.clone());
-    for name in title.remove("without").iter().flat_map(Value::as_array) {
+    for name in title.remove("without").iter().filter_map(Value::as_array) {
         title.retain(|field, _| !name.iter().any(|name| name == field));
     }
     title.into()

@@ -7,6 +7,7 @@ mod agreed;
 #[allow(dead_code, reason = "these stories need only a part of what it can do")]
 #[path = "../whole/computer.rs"]
 mod computer;
+mod random;
 mod website;
 
 use std::sync::atomic::{AtomicUsize, Ordering};
