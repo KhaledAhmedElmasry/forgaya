@@ -1,0 +1,138 @@
+import { Navigate } from 'react-router';
+import type { Series } from '@/shared/bridge/library';
+import { Actions } from '@/shared/library/details/Actions';
+import { HowFar } from '@/shared/library/details/HowFar';
+import { TitleDetails } from '@/shared/library/details/TitleDetails';
+import {
+  countEpisodes,
+  episodesOf,
+  inOrder,
+  isAllWatched,
+  isSpecials,
+  usePlaceWords,
+  videoOf,
+} from '@/shared/library/episodes';
+import { useSavedLibrary } from '@/shared/library/LibraryContext';
+import { findTitle } from '@/shared/library/titles';
+import { useTitleKey } from '@/shared/library/useTitleKey';
+import { WayBack } from '@/shared/library/WayBack';
+import { nextOf } from '@/shared/playing/continueList';
+import { PlayButton } from '@/shared/playing/PlayButton';
+import { useText } from '@/shared/text';
+import { useKept } from '@/shared/visits/visit';
+import { SeasonChoice } from './SeasonChoice';
+import { SeasonPart } from './SeasonPart';
+
+/** What a series is, how far the viewer is with it, and its episodes. */
+export function SeriesTitlePage() {
+  const library = useSavedLibrary();
+  const key = useTitleKey('series');
+
+  if (library === undefined) {
+    return null;
+  }
+  const series = library && findTitle(library, key);
+  if (!series || !('seasons' in series)) {
+    return <Navigate to="/series" replace />;
+  }
+  return <SeriesDetails series={series} />;
+}
+
+type SeriesDetailsProps = {
+  series: Series;
+};
+
+function SeriesDetails({ series }: SeriesDetailsProps) {
+  const { t } = useText();
+  const [chosen, choose] = useKept<number | null>('season', null);
+
+  const seasons = inOrder(series.seasons);
+  const numbered = (number: number | null | undefined) =>
+    seasons.find((season) => season.number === number);
+  // Until the viewer chooses one, the page follows the episode that comes next.
+  const open = numbered(chosen) ?? numbered(series.next?.season) ?? seasons[0];
+
+  return (
+    <div className="flex flex-col gap-8">
+      <TitleDetails
+        title={series}
+        facts={useFacts(series)}
+        back={<WayBack to="/series">{t('series.all')}</WayBack>}
+      >
+        <Progress series={series} />
+      </TitleDetails>
+      {open && (
+        <div className="flex flex-col gap-5">
+          <SeasonChoice seasons={seasons} open={open.number} onChoose={choose} />
+          <SeasonPart key={open.number} series={series} season={open} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** `2021 to 2024, 3 seasons, 26 episodes` */
+function useFacts(series: Series) {
+  const { t } = useText();
+  const { year, lastYear } = series;
+
+  const seasons = series.seasons.filter((season) => !isSpecials(season)).length;
+  const episodes = countEpisodes(episodesOf(series));
+  const holds =
+    episodes === 0
+      ? t('series.holdsZips', { seasons })
+      : t('series.holds', { seasons, episodes });
+  if (year === null) {
+    return holds;
+  }
+  const years =
+    lastYear === null || lastYear === year
+      ? year
+      : t('series.years', { from: year, to: lastYear });
+  return `${years}, ${holds}`;
+}
+
+/** There is nothing to watch while all of it is still zipped. */
+function Progress({ series }: SeriesDetailsProps) {
+  const { t } = useText();
+  const words = usePlaceWords();
+
+  const episodes = inOrder(series.seasons).flatMap((season) =>
+    season.episodes.map((episode) => ({ season: season.number, episode })),
+  );
+  const next = nextOf(series);
+  const toPlay = episodes.find(({ episode }) => episode === next) ?? episodes[0];
+  if (toPlay === undefined) {
+    return null;
+  }
+
+  const seen = episodes.flatMap(({ episode }) =>
+    episode.watch.watched ? [episode] : [],
+  );
+  const all = countEpisodes(episodesOf(series));
+  const watched = countEpisodes(seen);
+  const isStarted =
+    next !== undefined &&
+    (seen.length > 0 || episodes.some(({ episode }) => episode.watch.position !== null));
+  const place = { episode: words.short(toPlay.season, toPlay.episode) };
+
+  return (
+    <>
+      <HowFar done={watched} all={all}>
+        {t('series.watched', { watched, all })}
+      </HowFar>
+      <Actions
+        videos={episodes.map(({ season, episode }) => videoOf(series, season, episode))}
+        isWatched={isAllWatched(series)}
+      >
+        <PlayButton
+          video={videoOf(series, toPlay.season, toPlay.episode)}
+          watch={toPlay.episode.watch}
+          versions={toPlay.episode.versions}
+        >
+          {isStarted ? t('play.continueEpisode', place) : t('play.playEpisode', place)}
+        </PlayButton>
+      </Actions>
+    </>
+  );
+}

@@ -4,8 +4,10 @@ import { HelpPage } from '@/pages/help/HelpPage';
 import { HomePage } from '@/pages/home/HomePage';
 import { MovieSetPage } from '@/pages/movies/MovieSetPage';
 import { MoviesPage } from '@/pages/movies/MoviesPage';
+import { MovieTitlePage } from '@/pages/movies/MovieTitlePage';
 import { SearchPage } from '@/pages/search/SearchPage';
 import { SeriesPage } from '@/pages/series/SeriesPage';
+import { SeriesTitlePage } from '@/pages/series/SeriesTitlePage';
 import { SettingsPage } from '@/pages/settings/SettingsPage';
 import { TitlePage } from '@/pages/title/TitlePage';
 import { AppShell } from './AppShell';
@@ -18,9 +20,11 @@ const routes: RouteObject[] = [
       { path: 'folders', element: <FoldersPage /> },
       { path: 'movies', element: <MoviesPage /> },
       { path: 'movies/sets/:id', element: <MovieSetPage /> },
-      { path: 'movies/title/:name?', element: <TitlePage kind="movie" /> },
+      { path: 'movies/title/:name?', element: <MovieTitlePage /> },
+      { path: 'movies/match/:name?', element: <TitlePage kind="movie" /> },
       { path: 'series', element: <SeriesPage /> },
-      { path: 'series/title/:name?', element: <TitlePage kind="series" /> },
+      { path: 'series/title/:name?', element: <SeriesTitlePage /> },
+      { path: 'series/match/:name?', element: <TitlePage kind="series" /> },
       { path: 'search', element: <SearchPage /> },
       { path: 'settings', element: <SettingsPage /> },
       { path: 'settings/help', element: <HelpPage /> },

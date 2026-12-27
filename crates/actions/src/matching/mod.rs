@@ -1,14 +1,17 @@
-//! Finds the real names, posters and sets of the viewer's titles.
+//! Finds the real names, pictures, sets and episodes of the viewer's titles.
 
+mod add_details;
 mod find_title;
 mod match_library;
+mod pictures;
 mod ports;
 mod search_titles;
 mod stoppable;
+mod work;
 
 pub use match_library::{KEEP_FOR, MatchError, MatchProgress, Matching, keep_name};
 pub use ports::{
-    CatalogError, Dated, KeyVault, MatchStore, PosterError, PosterFolder, SavedCatalog, SavedMatch,
-    SearchHit, TitleCatalog, TitleDetails, VaultError,
+    CatalogError, Dated, KeyVault, MatchStore, PictureKind, PosterError, PosterFolder,
+    SavedCatalog, SavedMatch, SearchHit, SeriesDetails, TitleCatalog, TitleDetails, VaultError,
 };
 pub use search_titles::search_titles;

@@ -1,8 +1,9 @@
+import { CardGrid } from '@/shared/library/cards/CardGrid';
+import { MovieCard, SetCard } from '@/shared/library/cards/cards';
 import { EmptyShelf } from '@/shared/library/EmptyShelf';
 import { useSavedLibrary } from '@/shared/library/LibraryContext';
 import { useText } from '@/shared/text';
 import { Page } from '@/shared/ui/Page';
-import { MovieCard, MovieGrid, SetCard } from './MovieGrid';
 
 export function MoviesPage() {
   const { t } = useText();
@@ -11,15 +12,19 @@ export function MoviesPage() {
   return (
     <Page title={t('movies.title')}>
       {library?.movies.length ? (
-        <MovieGrid>
+        <CardGrid>
           {library.movies.map((card) =>
             'set' in card ? (
-              <SetCard key={card.set.id} set={card.set} />
+              <li key={card.set.id}>
+                <SetCard set={card.set} />
+              </li>
             ) : (
-              <MovieCard key={card.movie.path} movie={card.movie} />
+              <li key={card.movie.path}>
+                <MovieCard movie={card.movie} />
+              </li>
             ),
           )}
-        </MovieGrid>
+        </CardGrid>
       ) : (
         library !== undefined && (
           <EmptyShelf

@@ -1,4 +1,4 @@
-//! The real names, posters and sets of the titles, and the key they need.
+//! The real names, pictures, sets and episodes of the titles, and the key they need.
 
 use std::collections::HashSet;
 use std::sync::atomic::Ordering;
@@ -6,8 +6,8 @@ use std::sync::{Mutex, PoisonError, RwLockReadGuard, RwLockWriteGuard};
 use std::thread;
 
 use forgaya_actions::{
-    KEEP_FOR, MatchProgress, MatchStore, Matching, PosterFolder, SearchHit, TitleCatalog,
-    keep_name, saved_library, search_titles,
+    KEEP_FOR, MatchProgress, MatchStore, Matching, PictureKind, PosterFolder, SearchHit,
+    TitleCatalog, keep_name, saved_library, search_titles,
 };
 use forgaya_core::WantedTitle;
 use forgaya_tmdb::{Tmdb, TmdbKey};
@@ -39,10 +39,10 @@ impl AppLibrary {
         let _alone = self.without_tmdb();
         self.parts.vault.forget_key()?;
         self.store()?.forget_all_but_choices()?;
-        Ok(self.posters.keep_only(&HashSet::new())?)
+        Ok(self.posters.keep_only(&HashSet::new(), now())?)
     }
 
-    /// Finds the names, posters and sets of all titles that still need them.
+    /// Finds the names, pictures, sets and episodes of all titles that still need them.
     pub fn match_titles(
         &self,
         on_progress: &(dyn Fn(MatchProgressMessage) + Sync),
@@ -105,20 +105,31 @@ impl AppLibrary {
         tidied
     }
 
-    /// Removes what is too old to keep, and the posters that nothing shows.
+    /// Removes what is too old to keep, and the pictures that nothing shows.
     fn tidy(&self) -> Result<(), Problem> {
         let _alone = self.without_tmdb();
         let mut store = self.store()?;
-        store.forget_catalog_before(now() - KEEP_FOR)?;
+        let too_old = now() - KEEP_FOR;
+        store.forget_catalog_before(too_old)?;
         let catalog = store.catalog()?;
 
-        let titles = catalog.titles.values().map(|title| &title.value.poster);
+        let titles = catalog
+            .titles
+            .values()
+            .flat_map(|title| [&title.value.poster, &title.value.backdrop]);
+        let episodes = catalog.episodes.values().flatten();
+        let stills = episodes.map(|episode| &episode.value.still);
         let sets = catalog.collections.values().flat_map(|set| {
             let parts = set.value.parts.iter().map(|part| &part.poster);
             parts.chain([&set.value.poster])
         });
-        let shown = titles.chain(sets).flatten().cloned().collect();
-        Ok(self.posters.keep_only(&shown)?)
+        let shown = titles
+            .chain(stills)
+            .chain(sets)
+            .flatten()
+            .cloned()
+            .collect();
+        Ok(self.posters.keep_only(&shown, too_old)?)
     }
 
     fn matching<'a>(&'a self, tmdb: &'a Tmdb, store: &'a mut dyn MatchStore) -> Matching<'a> {
@@ -155,7 +166,7 @@ impl AppLibrary {
     fn with_poster(&self, tmdb: &Tmdb, hit: SearchHit) -> HitMessage {
         let poster = hit.poster.as_ref().and_then(|name| {
             if !self.posters.has(name) {
-                let picture = tmdb.poster(name).ok()?;
+                let picture = tmdb.picture(PictureKind::Poster, name).ok()?;
                 self.posters.save(name, &picture).ok()?;
             }
             self.posters.file(name)

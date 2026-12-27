@@ -19,6 +19,7 @@ export function useLibrary() {
     ...state,
     scanAgain: store.scan,
     matchAgain: store.match,
+    reload: store.reload,
     chooseFolders: store.choose,
     saveKey: store.saveKey,
     forgetKey: store.forgetKey,

@@ -75,6 +75,7 @@ fn serve(mut stream: &TcpStream, answer: &Answer) -> String {
         answer.body.len()
     );
     stream.write_all(head.as_bytes()).unwrap();
-    stream.write_all(&answer.body).unwrap();
+    // It fails when the answer is too long for who asked.
+    stream.write_all(&answer.body).unwrap_or_default();
     question
 }

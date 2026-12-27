@@ -1,12 +1,18 @@
-import { Outlet, useLocation } from 'react-router';
+import { useState } from 'react';
+import { Outlet, useLocation, useNavigationType } from 'react-router';
+import type { LinkState } from '@/shared/visits/visit';
 import { NextEpisode } from './NextEpisode';
+import { PageFrame, type Visits } from './PageFrame';
 import { PlayingBar } from './PlayingBar';
 import { ProblemNotice } from './ProblemNotice';
 import { Sidebar } from './Sidebar';
 
 /** The floating sidebar, beside it the page that is open, and under that what plays. */
 export function AppShell() {
-  const { pathname } = useLocation();
+  const { pathname, search, state } = useLocation();
+  const isStepBack = useNavigationType() === 'POP';
+  const [visits] = useState<Visits>(() => ({ pages: new Map(), hadFocus: false }));
+  const address = `${pathname}${search}`;
 
   return (
     <div className="flex h-full gap-8 pl-4">
@@ -14,15 +20,16 @@ export function AppShell() {
         <Sidebar />
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* A new one for each page, so none opens where the last was scrolled to. The
-            room at its left is for the ring around what the keyboard is on. */}
-        <main
-          key={pathname}
-          className="-ml-1 flex min-h-0 flex-1 flex-col overflow-y-auto py-[30px] pr-10 pl-1"
+        {/* A new one for each page, so none opens where the last was scrolled to. */}
+        <PageFrame
+          key={address}
+          address={address}
+          isBack={isStepBack || (state as LinkState | null)?.isBack === true}
+          visits={visits}
         >
           <ProblemNotice />
           <Outlet />
-        </main>
+        </PageFrame>
         <PlayingBar />
       </div>
       <NextEpisode />

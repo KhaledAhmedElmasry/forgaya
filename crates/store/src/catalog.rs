@@ -1,11 +1,14 @@
 //! Which title of the catalog each title is, and what the catalog said.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use forgaya_actions::{Dated, MatchStore, SavedCatalog, SavedMatch, StoreError};
-use forgaya_core::{CatalogTitle, Collection, CollectionPart, MatchState, TitleKey, TitleKind};
+use forgaya_core::{
+    CatalogEpisode, CatalogTitle, Collection, CollectionPart, MatchState, TitleKey, TitleKind,
+};
 use rusqlite::{Connection, params};
 
+use crate::episodes::{read_episodes, write_episodes};
 use crate::{Failure, SqliteStore};
 
 impl MatchStore for SqliteStore {
@@ -14,6 +17,8 @@ impl MatchStore for SqliteStore {
             matches: read_matches(&self.connection)?,
             titles: read_titles(&self.connection)?,
             collections: read_collections(&self.connection)?,
+            incomplete: read_incomplete(&self.connection)?,
+            episodes: read_episodes(&self.connection)?,
         })
     }
 
@@ -31,6 +36,14 @@ impl MatchStore for SqliteStore {
 
     fn save_collection(&mut self, collection: &Dated<Collection>) -> Result<(), StoreError> {
         Ok(write_collection(&mut self.connection, collection)?)
+    }
+
+    fn save_episodes(
+        &mut self,
+        series: u32,
+        episodes: &Dated<Vec<CatalogEpisode>>,
+    ) -> Result<(), StoreError> {
+        Ok(write_episodes(&mut self.connection, series, episodes)?)
     }
 
     fn forget_catalog_before(&mut self, time: i64) -> Result<(), StoreError> {
@@ -67,7 +80,11 @@ type Titles = HashMap<(TitleKind, u32), Dated<CatalogTitle>>;
 
 fn read_titles(connection: &Connection) -> Result<Titles, Failure> {
     let titles = connection
-        .prepare("SELECT kind, id, title, year, poster, collection, read_at FROM catalog_titles")?
+        .prepare(
+            "SELECT kind, id, title, year, poster, collection, read_at,
+                overview, backdrop, minutes, last_year
+             FROM catalog_titles",
+        )?
         .query_map([], |row| {
             let title = Dated {
                 value: CatalogTitle {
@@ -76,12 +93,25 @@ fn read_titles(connection: &Connection) -> Result<Titles, Failure> {
                     year: row.get(3)?,
                     poster: row.get(4)?,
                     collection: row.get(5)?,
-                    ..CatalogTitle::default()
+                    overview: row.get(7)?,
+                    backdrop: row.get(8)?,
+                    minutes: row.get(9)?,
+                    last_year: row.get(10)?,
                 },
                 read_at: row.get(6)?,
             };
             let kind = kind_from(&row.get::<_, String>(0)?);
             Ok(((kind, title.value.id), title))
+        })?
+        .collect::<Result<_, _>>()?;
+    Ok(titles)
+}
+
+fn read_incomplete(connection: &Connection) -> Result<HashSet<(TitleKind, u32)>, Failure> {
+    let titles = connection
+        .prepare("SELECT kind, id FROM catalog_titles WHERE NOT is_complete")?
+        .query_map([], |row| {
+            Ok((kind_from(&row.get::<_, String>(0)?), row.get(1)?))
         })?
         .collect::<Result<_, _>>()?;
     Ok(titles)
@@ -150,7 +180,9 @@ fn write_title(
 ) -> Result<(), Failure> {
     connection
         .prepare_cached(
-            "INSERT OR REPLACE INTO catalog_titles VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            "INSERT OR REPLACE INTO catalog_titles (kind, id, title, year, poster, collection,
+                read_at, overview, backdrop, minutes, last_year, is_complete)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 1)",
         )?
         .execute(params![
             name_of_kind(kind),
@@ -159,7 +191,11 @@ fn write_title(
             value.year,
             value.poster,
             value.collection,
-            read_at
+            read_at,
+            value.overview,
+            value.backdrop,
+            value.minutes,
+            value.last_year
         ])?;
     Ok(())
 }
@@ -199,6 +235,7 @@ fn forget_before(connection: &mut Connection, time: i64) -> Result<(), Failure> 
     let transaction = connection.transaction()?;
     transaction.execute("DELETE FROM catalog_titles WHERE read_at < ?1", [time])?;
     transaction.execute("DELETE FROM catalog_collections WHERE read_at < ?1", [time])?;
+    transaction.execute("DELETE FROM catalog_episodes WHERE read_at < ?1", [time])?;
     transaction.execute(
         "DELETE FROM catalog_parts
          WHERE collection NOT IN (SELECT id FROM catalog_collections)",
@@ -220,7 +257,8 @@ fn forget_all_but_choices(connection: &mut Connection) -> Result<(), Failure> {
     transaction.execute_batch(
         "DELETE FROM catalog_titles;
          DELETE FROM catalog_collections;
-         DELETE FROM catalog_parts;",
+         DELETE FROM catalog_parts;
+         DELETE FROM catalog_episodes;",
     )?;
     transaction.commit()?;
     Ok(())

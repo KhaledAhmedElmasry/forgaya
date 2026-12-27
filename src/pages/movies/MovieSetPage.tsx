@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Navigate, useParams } from 'react-router';
 import type { MissingPart, Movie, MovieSet } from '@/shared/bridge/library';
+import { CardGrid } from '@/shared/library/cards/CardGrid';
+import { MovieCard, useHolds } from '@/shared/library/cards/cards';
 import { useSavedLibrary } from '@/shared/library/LibraryContext';
 import { linkToSet, setsOf } from '@/shared/library/titles';
+import { WayBack } from '@/shared/library/WayBack';
 import { useText } from '@/shared/text';
-import { BackLink } from '@/shared/ui/BackLink';
 import { Page } from '@/shared/ui/Page';
-import { MissingCard, MovieCard, MovieGrid, useHolds } from './MovieGrid';
+import { MissingCard } from './MissingCard';
 
 /** The movies of one set, and between them the parts that are missing. */
 export function MovieSetPage() {
@@ -33,18 +35,21 @@ export function MovieSetPage() {
   }
 
   return (
-    <Page title={set.name}>
-      <BackLink to="/movies">{t('movies.all')}</BackLink>
+    <Page title={set.name} back={<WayBack to="/movies">{t('movies.all')}</WayBack>}>
       <p className="-mt-3 text-info">{holds(set)}</p>
-      <MovieGrid>
+      <CardGrid>
         {inOrder(set).map((part) =>
           'path' in part ? (
-            <MovieCard key={part.path} movie={part} />
+            <li key={part.path}>
+              <MovieCard movie={part} />
+            </li>
           ) : (
-            <MissingCard key={`${part.title} ${part.year} ${part.poster}`} part={part} />
+            <li key={`${part.title} ${part.year} ${part.poster}`}>
+              <MissingCard part={part} />
+            </li>
           ),
         )}
-      </MovieGrid>
+      </CardGrid>
     </Page>
   );
 }

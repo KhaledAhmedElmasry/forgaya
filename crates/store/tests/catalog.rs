@@ -4,7 +4,9 @@ use std::path::Path;
 use std::thread;
 
 use forgaya_actions::{Dated, LibraryFolders, LibraryStore, MatchStore, SavedMatch};
-use forgaya_core::{CatalogTitle, Collection, CollectionPart, MatchState, TitleKey, TitleKind};
+use forgaya_core::{
+    CatalogEpisode, CatalogTitle, Collection, CollectionPart, MatchState, TitleKey, TitleKind,
+};
 use forgaya_store::SqliteStore;
 
 fn open(folder: &Path) -> SqliteStore {
@@ -27,7 +29,10 @@ fn title(id: u32, read_at: i64) -> Dated<CatalogTitle> {
             year: Some(1999),
             poster: Some(format!("/{id}.jpg")),
             collection: Some(70),
-            ..CatalogTitle::default()
+            overview: Some("A tide comes in.".to_owned()),
+            backdrop: Some(format!("/wide{id}.jpg")),
+            minutes: Some(91),
+            last_year: Some(2004),
         },
         read_at,
     }
@@ -51,6 +56,71 @@ fn collection(id: u32, read_at: i64, parts: &[u32]) -> Dated<Collection> {
         },
         read_at,
     }
+}
+
+fn episodes(read_at: i64, places: &[(u16, u16)]) -> Dated<Vec<CatalogEpisode>> {
+    let episode = |&(season, number)| CatalogEpisode {
+        season,
+        number,
+        title: Some(format!("Part {number}, read at {read_at}")),
+        overview: Some("Something happens.".to_owned()),
+        still: Some(format!("/s{season}e{number}.jpg")),
+        minutes: Some(42),
+    };
+    Dated {
+        value: places.iter().map(episode).collect(),
+        read_at,
+    }
+}
+
+/// The saved episodes of a series, with the time when each was read.
+fn saved_episodes(store: &SqliteStore, series: u32) -> Vec<(u16, u16, i64)> {
+    let catalog = store.catalog().unwrap();
+    let saved = catalog.episodes.get(&series).into_iter().flatten();
+    saved
+        .map(|episode| (episode.value.season, episode.value.number, episode.read_at))
+        .collect()
+}
+
+#[test]
+fn the_episodes_of_a_series_come_back() {
+    let disk = tempfile::tempdir().unwrap();
+    let bare = CatalogEpisode {
+        season: 0,
+        number: 9,
+        ..CatalogEpisode::default()
+    };
+    let read = episodes(7, &[(0, 1), (1, 1), (1, 2)]);
+    {
+        let mut store = open(disk.path());
+        store.save_episodes(5, &read).unwrap();
+        let bare = Dated {
+            value: vec![bare.clone()],
+            read_at: 8,
+        };
+        store.save_episodes(6, &bare).unwrap();
+    }
+
+    let known = open(disk.path()).catalog().unwrap().knowledge().episodes;
+
+    assert_eq!(known.len(), 2);
+    assert_eq!(known[&5], read.value);
+    assert_eq!(known[&6], [bare]);
+}
+
+#[test]
+fn an_episode_that_is_read_again_leaves_the_others_as_they_are() {
+    let disk = tempfile::tempdir().unwrap();
+    let mut store = open(disk.path());
+    store
+        .save_episodes(5, &episodes(1, &[(1, 1), (1, 2)]))
+        .unwrap();
+
+    store
+        .save_episodes(5, &episodes(9, &[(1, 2), (1, 3)]))
+        .unwrap();
+
+    assert_eq!(saved_episodes(&store, 5), [(1, 1, 1), (1, 2, 9), (1, 3, 9)]);
 }
 
 #[test]
@@ -161,6 +231,8 @@ fn old_answers_are_forgotten_but_the_choices_stay() {
     store.save_title(TitleKind::Movie, &title(2, 100)).unwrap();
     store.save_collection(&collection(70, 99, &[1])).unwrap();
     store.save_collection(&collection(71, 100, &[1])).unwrap();
+    store.save_episodes(1, &episodes(99, &[(1, 1)])).unwrap();
+    store.save_episodes(1, &episodes(100, &[(1, 2)])).unwrap();
 
     store.forget_catalog_before(100).unwrap();
 
@@ -171,6 +243,7 @@ fn old_answers_are_forgotten_but_the_choices_stay() {
         [&(TitleKind::Movie, 2)]
     );
     assert_eq!(catalog.collections.keys().collect::<Vec<_>>(), [&71]);
+    assert_eq!(saved_episodes(&store, 1), [(1, 2, 100)]);
 
     // Nothing of the old set may come back when the set is read again.
     store.save_collection(&collection(70, 101, &[5])).unwrap();
@@ -215,14 +288,53 @@ fn data_of_version_0_2_is_carried_over() {
     assert_eq!(store.catalog().unwrap().matches.len(), 0);
 }
 
+#[test]
+fn names_of_version_0_3_stay_and_are_known_to_lack_their_details() {
+    let disk = tempfile::tempdir().unwrap();
+    let old = rusqlite::Connection::open(disk.path().join("forgaya.db")).unwrap();
+    old.execute_batch(include_str!("version_0_3.sql")).unwrap();
+    drop(old);
+
+    let mut store = open(disk.path());
+
+    let catalog = store.catalog().unwrap();
+    let (movie, series) = ((TitleKind::Movie, 1), (TitleKind::Series, 5));
+    let boats = Dated {
+        value: CatalogTitle {
+            id: 1,
+            title: "Paper Boats".to_owned(),
+            year: Some(2011),
+            poster: Some("/1.jpg".to_owned()),
+            collection: Some(70),
+            ..CatalogTitle::default()
+        },
+        read_at: 1_790_000_000,
+    };
+    assert_eq!(catalog.titles[&movie], boats);
+    assert_eq!(catalog.titles[&series].value.title, "Harbor Patrol");
+    assert_eq!(catalog.matches.len(), 3);
+    assert_eq!(catalog.collections[&70].value.parts.len(), 1);
+    assert_eq!(catalog.incomplete, [movie, series].into());
+    assert!(catalog.episodes.is_empty());
+    assert_eq!(store.folders().unwrap().unwrap().series, "Shows");
+
+    // Reading it again brings all there is, even when that is nothing.
+    store.save_title(TitleKind::Movie, &boats).unwrap();
+    assert_eq!(store.catalog().unwrap().incomplete, [series].into());
+}
+
 // The screens ask for several things at once when the app starts.
 #[test]
 fn many_can_open_new_or_old_data_at_the_same_time() {
     for round in 0..20 {
         let disk = tempfile::tempdir().unwrap();
-        if round % 2 == 0 {
-            let old = rusqlite::Connection::open(disk.path().join("forgaya.db")).unwrap();
-            old.execute_batch(include_str!("version_0_2.sql")).unwrap();
+        let old = [
+            include_str!("version_0_2.sql"),
+            include_str!("version_0_3.sql"),
+        ];
+        if let Some(old) = old.get(round % 3) {
+            let connection = rusqlite::Connection::open(disk.path().join("forgaya.db")).unwrap();
+            connection.execute_batch(old).unwrap();
         }
 
         thread::scope(|scope| {
@@ -257,6 +369,9 @@ fn only_the_choices_of_the_viewer_stay_when_the_rest_is_forgotten() {
         read_at: i64::MAX,
     };
     store.save_title(TitleKind::Movie, &dated).unwrap();
+    store
+        .save_episodes(5, &episodes(i64::MAX, &[(1, 1)]))
+        .unwrap();
 
     store.forget_all_but_choices().unwrap();
 
@@ -265,4 +380,5 @@ fn only_the_choices_of_the_viewer_stay_when_the_rest_is_forgotten() {
     matches.sort_unstable();
     assert_eq!(matches, ["kept", "picked"]);
     assert!(left.titles.is_empty());
+    assert!(left.episodes.is_empty());
 }
