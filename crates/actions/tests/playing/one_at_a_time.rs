@@ -136,6 +136,17 @@ fn the_app_stays_when_it_is_opened_again_in_time() {
     wait_until(|| !now.leave_after(|| {}));
 }
 
+// The window closes then, and until it is gone nobody may count on it.
+#[test]
+fn it_is_too_late_to_stay_when_nothing_played() {
+    let now = Arc::new(NowPlaying::default());
+    assert!(now.stay());
+
+    assert!(!now.leave_after(|| panic!("nothing plays")));
+
+    assert!(!now.stay());
+}
+
 // While one video makes place for another, nothing plays for a moment.
 #[test]
 fn the_app_does_not_leave_between_two_videos() {
