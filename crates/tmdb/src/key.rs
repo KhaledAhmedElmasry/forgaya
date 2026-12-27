@@ -6,11 +6,13 @@ use std::fmt;
 pub struct TmdbKey(String);
 
 impl TmdbKey {
-    /// Takes what the viewer typed or pasted. It is `None` if that is empty.
+    /// Takes what the viewer typed or pasted. It is `None` if that is empty, or
+    /// holds something that no key of TMDB does.
     #[must_use]
     pub fn new(typed: &str) -> Option<Self> {
         let key: String = typed.split_whitespace().collect();
-        (!key.is_empty()).then_some(Self(key))
+        let is_plain = key.bytes().all(|c| c.is_ascii_graphic());
+        (!key.is_empty() && is_plain).then_some(Self(key))
     }
 
     #[must_use]
@@ -39,6 +41,14 @@ mod tests {
     fn a_pasted_key_loses_its_spaces_and_line_breaks() {
         assert_eq!(TmdbKey::new("  abc\n123 ").unwrap().as_str(), "abc123");
         assert_eq!(TmdbKey::new(" \n "), None);
+    }
+
+    // Such a letter can not even be sent, and would look like a lost connection.
+    #[test]
+    fn a_key_with_other_letters_than_tmdb_uses_is_none() {
+        for typed in ["eyJhbGci.مفتاح", "abc\u{200b}123", "abc\u{7}"] {
+            assert_eq!(TmdbKey::new(typed), None, "{typed:?}");
+        }
     }
 
     #[test]

@@ -14,12 +14,12 @@ pub(crate) struct SearchAnswer {
 #[derive(Debug, Deserialize)]
 pub(crate) struct TitleAnswer {
     id: u32,
-    #[serde(alias = "name")]
-    title: String,
-    #[serde(alias = "original_name")]
+    title: Option<String>,
+    name: Option<String>,
     original_title: Option<String>,
-    #[serde(alias = "first_air_date")]
+    original_name: Option<String>,
     release_date: Option<String>,
+    first_air_date: Option<String>,
     poster_path: Option<String>,
     vote_count: Option<u32>,
     belongs_to_collection: Option<SetAnswer>,
@@ -41,12 +41,12 @@ struct OtherTitlesAnswer {
 
 #[derive(Debug, Deserialize)]
 struct OtherTitleAnswer {
-    title: String,
+    title: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
 struct SeasonAnswer {
-    season_number: u16,
+    season_number: Option<u16>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -61,50 +61,77 @@ impl SearchAnswer {
     pub(crate) fn into_hits(self) -> Vec<SearchHit> {
         self.results
             .into_iter()
-            .map(|title| SearchHit {
-                poster: title.poster_path.clone(),
-                candidate: title.into_candidate(),
+            .filter_map(|title| {
+                Some(SearchHit {
+                    poster: title.poster_path.clone(),
+                    candidate: title.into_candidate()?,
+                })
             })
             .collect()
     }
 }
 
 impl TitleAnswer {
-    pub(crate) fn into_details(self) -> TitleDetails {
-        TitleDetails {
+    /// It is `None` without a name, because then nobody can tell what it is.
+    pub(crate) fn into_details(self) -> Option<TitleDetails> {
+        let year = self.year();
+        let poster = self.poster_path.clone();
+        let collection = self.belongs_to_collection.as_ref().map(|set| set.id);
+        let candidate = self.into_candidate()?;
+
+        Some(TitleDetails {
             about: CatalogTitle {
-                id: self.id,
-                title: self.title.clone(),
-                year: self.year(),
-                poster: self.poster_path.clone(),
-                collection: self.belongs_to_collection.as_ref().map(|set| set.id),
+                id: candidate.id,
+                title: candidate.title.clone(),
+                year,
+                poster,
+                collection,
             },
-            candidate: self.into_candidate(),
-        }
+            candidate,
+        })
     }
 
-    fn into_candidate(self) -> Candidate {
-        Candidate {
+    fn into_candidate(self) -> Option<Candidate> {
+        Some(Candidate {
             id: self.id,
             year: self.year(),
-            original_title: self.original_title.unwrap_or_default(),
-            title: self.title,
+            title: self.title.or(self.name)?,
+            original_title: self
+                .original_title
+                .or(self.original_name)
+                .unwrap_or_default(),
             other_titles: self
                 .alternative_titles
                 .into_iter()
                 .flat_map(|others| others.titles)
-                .map(|other| other.title)
+                .filter_map(|other| other.title)
                 .collect(),
             votes: self.vote_count.unwrap_or(0),
             last_season: self
                 .seasons
-                .and_then(|seasons| seasons.iter().map(|season| season.season_number).max()),
-        }
+                .into_iter()
+                .flatten()
+                .filter_map(|season| season.season_number)
+                .max(),
+        })
+    }
+
+    fn into_part(self) -> Option<CollectionPart> {
+        Some(CollectionPart {
+            id: self.id,
+            title: self.title.or(self.name)?,
+            released: self.release_date.filter(|date| !date.is_empty()),
+            poster: self.poster_path,
+        })
     }
 
     /// `1999-10-15` came out in 1999. TMDB writes an unknown date as nothing.
     fn year(&self) -> Option<u16> {
-        self.release_date.as_deref()?.get(..4)?.parse().ok()
+        let date = self
+            .release_date
+            .as_ref()
+            .or(self.first_air_date.as_ref())?;
+        date.get(..4)?.parse().ok()
     }
 }
 
@@ -117,12 +144,7 @@ impl From<CollectionAnswer> for Collection {
             parts: answer
                 .parts
                 .into_iter()
-                .map(|part| CollectionPart {
-                    id: part.id,
-                    title: part.title,
-                    released: part.release_date.filter(|date| !date.is_empty()),
-                    poster: part.poster_path,
-                })
+                .filter_map(TitleAnswer::into_part)
                 .collect(),
         }
     }
