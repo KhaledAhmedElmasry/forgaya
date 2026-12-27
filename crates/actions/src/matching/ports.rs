@@ -30,6 +30,9 @@ pub enum CatalogError {
     Unreachable,
     #[error("the catalog no longer has it")]
     Gone,
+    /// The answer is no longer wanted, so nothing was asked.
+    #[error("the search was stopped")]
+    Stopped,
     /// It answered with something that Forgaya does not understand.
     #[error("the catalog gave a strange answer: {0}")]
     Strange(String),
@@ -117,6 +120,8 @@ impl SavedCatalog {
 pub trait MatchStore: Send {
     fn catalog(&self) -> Result<SavedCatalog, StoreError>;
 
+    /// What the viewer picked or kept gives way only to another choice of theirs,
+    /// even when that was made while the rules were still looking.
     fn save_match(&mut self, key: &TitleKey, saved: SavedMatch) -> Result<(), StoreError>;
 
     fn save_title(

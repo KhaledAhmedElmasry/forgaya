@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use forgaya_core::{Candidate, Verdict, WantedTitle, decide};
 
 use super::{CatalogError, TitleCatalog, TitleDetails};
@@ -19,42 +21,101 @@ pub(super) fn find_title(
     catalog: &dyn TitleCatalog,
     wanted: &WantedTitle,
 ) -> Result<Found, CatalogError> {
-    let kind = wanted.key.kind;
-    let mut candidates = Vec::new();
+    let mut finder = Finder {
+        catalog,
+        wanted,
+        candidates: Vec::new(),
+        details: HashMap::new(),
+    };
 
     // First with the year, then without it, because a year can be wrong.
     let years = wanted.key.year.map(Some).into_iter().chain([None]);
     for year in years {
-        for hit in catalog.search(kind, &wanted.title, year)? {
-            if !candidates
+        finder.search(year)?;
+        if let Some(sure) = finder.sure()? {
+            return Ok(Found::Sure(Box::new(sure)));
+        }
+    }
+
+    finder.look_closer()?;
+    Ok(match finder.sure()? {
+        Some(sure) => Found::Sure(Box::new(sure)),
+        None if finder.candidates.is_empty() => Found::Nothing,
+        None => Found::Unsure,
+    })
+}
+
+struct Finder<'a> {
+    catalog: &'a dyn TitleCatalog,
+    wanted: &'a WantedTitle,
+    candidates: Vec<Candidate>,
+    /// What was read about the candidates so far, by their id.
+    details: HashMap<u32, TitleDetails>,
+}
+
+impl Finder<'_> {
+    fn search(&mut self, year: Option<u16>) -> Result<(), CatalogError> {
+        let kind = self.wanted.key.kind;
+        for hit in self.catalog.search(kind, &self.wanted.title, year)? {
+            let is_new = self
+                .candidates
                 .iter()
-                .any(|known: &Candidate| known.id == hit.candidate.id)
-            {
-                candidates.push(hit.candidate);
+                .all(|known| known.id != hit.candidate.id);
+            if is_new {
+                self.candidates.push(hit.candidate);
             }
         }
-        if let Verdict::Sure(id) = decide(wanted, &candidates) {
-            return Ok(Found::Sure(Box::new(catalog.title(kind, id)?)));
+        Ok(())
+    }
+
+    /// The title that fits, if there is one, and still fits with all that the
+    /// catalog says about it.
+    fn sure(&mut self) -> Result<Option<TitleDetails>, CatalogError> {
+        while let Verdict::Sure(id) = decide(self.wanted, &self.candidates) {
+            if let Some(details) = self.details.remove(&id) {
+                return Ok(Some(details));
+            }
+            self.read(id)?;
+        }
+        Ok(None)
+    }
+
+    /// The names in other countries and the seasons are only in the details.
+    fn look_closer(&mut self) -> Result<(), CatalogError> {
+        let wanted = self.wanted;
+        self.candidates
+            .sort_by_key(|candidate| !could_be(wanted, candidate));
+        let ids: Vec<_> = self
+            .candidates
+            .iter()
+            .take(LOOK_CLOSER_AT)
+            .map(|candidate| candidate.id)
+            .filter(|id| !self.details.contains_key(id))
+            .collect();
+
+        ids.into_iter().try_for_each(|id| self.read(id))
+    }
+
+    /// Reads all about one candidate. A search may still find a title that was
+    /// removed, and that one is no candidate.
+    fn read(&mut self, id: u32) -> Result<(), CatalogError> {
+        match self.catalog.title(self.wanted.key.kind, id) {
+            Ok(details) => {
+                for candidate in &mut self.candidates {
+                    if candidate.id == id {
+                        *candidate = details.candidate.clone();
+                    }
+                }
+                self.details.insert(id, details);
+                Ok(())
+            }
+            Err(CatalogError::Gone) => {
+                self.candidates.retain(|candidate| candidate.id != id);
+                Ok(())
+            }
+            Err(problem) => Err(problem),
         }
     }
-
-    // The names in other countries and the seasons are only in the details.
-    let mut details = Vec::new();
-    candidates.sort_by_key(|candidate| !could_be(wanted, candidate));
-    for candidate in candidates.iter_mut().take(LOOK_CLOSER_AT) {
-        let title = catalog.title(kind, candidate.id)?;
-        *candidate = title.candidate.clone();
-        details.push(title);
-    }
-
-    Ok(match decide(wanted, &candidates) {
-        Verdict::Sure(id) => details
-            .into_iter()
-            .find(|title| title.about.id == id)
-            .map_or(Found::Unsure, |title| Found::Sure(Box::new(title))),
-        Verdict::Unsure => Found::Unsure,
-        Verdict::NotFound => Found::Nothing,
-    })
 }
 
 /// The details are worth a look for a title of the right year, or of the right

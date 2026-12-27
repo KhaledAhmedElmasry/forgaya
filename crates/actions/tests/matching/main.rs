@@ -139,6 +139,41 @@ fn a_series_is_told_apart_by_its_seasons() {
 }
 
 #[test]
+fn a_series_with_too_few_seasons_is_not_sure_even_when_a_search_finds_no_other() {
+    let harbor = |id, year, last_season, votes| {
+        let mut entry = entry(id, "Harbor Patrol", year);
+        entry.candidate.last_season = Some(last_season);
+        entry.candidate.votes = votes;
+        entry
+    };
+    let wanted = WantedTitle {
+        key: TitleKey::new(TitleKind::Series, "Harbor Patrol", None),
+        title: "Harbor Patrol".to_owned(),
+        last_season: Some(6),
+    };
+    let state_with = |series| {
+        let catalog = FakeCatalog {
+            series,
+            ..FakeCatalog::default()
+        };
+        let mut app = App::default();
+        app.run(&catalog, std::slice::from_ref(&wanted), NOW);
+        let known = app.about(&wanted);
+        (known.state, known.about.map(|about| about.id))
+    };
+
+    assert_eq!(
+        state_with(vec![harbor(1, 1975, 2, 9_000)]),
+        (MatchState::Unsure, None)
+    );
+    // The famous one is not it either.
+    assert_eq!(
+        state_with(vec![harbor(1, 1975, 2, 9_000), harbor(2, 2017, 8, 5)]),
+        (MatchState::Sure, Some(2))
+    );
+}
+
+#[test]
 fn an_unclear_title_says_so_and_gets_no_name() {
     let catalog = FakeCatalog::with_movies(vec![
         entry(1, "Loose Ends", 2001),
@@ -231,6 +266,32 @@ fn everything_is_read_again_long_before_six_months() {
 }
 
 #[test]
+fn a_poster_that_was_not_read_again_in_time_is_asked_for_the_next_time() {
+    let (catalog, titles) = lantern();
+    let later = NOW + 151 * DAY;
+    for answers in 0..7 {
+        let mut app = App::default();
+        app.run(&catalog, &titles, NOW);
+        let broken = FakeCatalog {
+            breaks: Some((answers, CatalogError::Unreachable)),
+            ..lantern().0
+        };
+        app.matching(&broken, later)
+            .match_library(&titles, &|_| {}, &|| true)
+            .unwrap_err();
+        let read_again = broken.questions().len() - broken.failed();
+        catalog.asked.lock().unwrap().clear();
+
+        app.run(&catalog, &titles, later);
+
+        // Two titles, one set and four posters.
+        let asked = catalog.questions();
+        assert!(asked.len() + read_again >= 7, "{answers}: {asked:?}");
+        assert!(app.matches.0.titles.values().all(|t| t.read_at == later));
+    }
+}
+
+#[test]
 fn a_missing_poster_is_fetched_the_next_time() {
     let (catalog, titles) = lantern();
     let mut app = App::default();
@@ -303,6 +364,51 @@ fn a_title_the_catalog_lost_does_not_stop_the_others() {
     assert_eq!(app.matches.0.titles[&(TitleKind::Movie, 2)].read_at, later);
 }
 
+// The catalog removes a title when it was in there twice.
+#[test]
+fn a_title_that_the_catalog_removed_is_looked_up_again() {
+    let wanted = movie("Copper Tide", Some(1999));
+    let mut app = App::default();
+    let before = FakeCatalog::with_movies(vec![entry(1, "Copper Tide", 1999)]);
+    app.run(&before, std::slice::from_ref(&wanted), NOW);
+
+    let after = FakeCatalog::with_movies(vec![entry(2, "Copper Tide", 1999)]);
+    app.run(&after, std::slice::from_ref(&wanted), NOW + 151 * DAY);
+
+    assert_eq!(app.about(&wanted).about.unwrap().id, 2);
+}
+
+#[test]
+fn a_search_may_find_a_title_that_was_removed() {
+    let catalog = FakeCatalog {
+        removed: vec![1],
+        ..FakeCatalog::with_movies(vec![
+            entry(1, "Loose Ends", 2001),
+            entry(2, "Loose Ends", 2014),
+            entry(3, "Quiet Engines", 1987),
+        ])
+    };
+    let titles = [movie("Loose Ends", None), movie("Loose Ends", Some(2001))];
+    let mut app = App::default();
+
+    app.run(&catalog, &titles, NOW);
+
+    assert_eq!(app.about(&titles[0]).about.map(|about| about.id), Some(2));
+    assert_eq!(app.state(&titles[1]), (MatchState::Unsure, None));
+}
+
+#[test]
+fn a_set_that_can_not_be_read_does_not_hide_the_name_of_its_movie() {
+    let (mut catalog, titles) = lantern();
+    catalog.collections.clear();
+    let mut app = App::default();
+
+    app.run(&catalog, &titles, NOW);
+
+    assert_eq!(app.state(&titles[0]), sure("Lantern"));
+    assert_eq!(app.state(&titles[1]), sure("Lantern II"));
+}
+
 #[test]
 fn progress_counts_up_to_the_titles_that_need_work() {
     let catalog = FakeCatalog::with_movies(vec![entry(1, "Copper Tide", 1999)]);
@@ -337,6 +443,49 @@ fn it_can_be_stopped_between_titles() {
         .unwrap();
 
     assert_eq!(app.matches.0.matches.len(), 10);
+}
+
+// Who removes their key waits for this, and a large set has many posters.
+#[test]
+fn it_stops_between_the_posters_of_one_set_too() {
+    let (mut catalog, titles) = lantern();
+    let set = catalog.collections.get_mut(&70).unwrap();
+    set.parts = (100..200)
+        .map(|id| CollectionPart {
+            id,
+            poster: Some(format!("/{id}.jpg")),
+            ..CollectionPart::default()
+        })
+        .collect();
+    let mut app = App::default();
+
+    app.matching(&catalog, NOW)
+        .match_library(&titles, &|_| {}, &|| catalog.questions().len() < 10)
+        .unwrap();
+
+    let asked = catalog.questions().len();
+    assert!(asked < 20, "{asked}");
+}
+
+#[test]
+fn a_choice_is_saved_even_when_its_poster_can_not_be_had_now() {
+    let catalog = FakeCatalog {
+        breaks: Some((1, CatalogError::Unreachable)),
+        ..FakeCatalog::with_movies(vec![entry(2, "Loose Ends", 2014)])
+    };
+    let wanted = movie("Loose Ends", Some(2001));
+    let mut app = App::default();
+
+    app.matching(&catalog, NOW)
+        .pick_title(&wanted.key, 2)
+        .unwrap();
+
+    assert_eq!(app.about(&wanted).state, MatchState::Picked);
+
+    // The next run brings the poster.
+    let catalog = FakeCatalog::with_movies(vec![entry(2, "Loose Ends", 2014)]);
+    app.run(&catalog, std::slice::from_ref(&wanted), NOW);
+    assert_eq!(app.posters.names(), ["/2.jpg"]);
 }
 
 #[test]

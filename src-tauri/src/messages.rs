@@ -428,7 +428,7 @@ impl From<CatalogError> for Problem {
     fn from(error: CatalogError) -> Self {
         match error {
             CatalogError::KeyRefused => Self::KeyRefused,
-            CatalogError::Unreachable => Self::TmdbUnreachable,
+            CatalogError::Unreachable | CatalogError::Stopped => Self::TmdbUnreachable,
             CatalogError::Gone | CatalogError::Strange(_) => Self::TmdbStrange {
                 details: error.to_string(),
             },
