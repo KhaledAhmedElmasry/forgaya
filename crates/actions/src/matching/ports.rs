@@ -112,6 +112,7 @@ impl SavedCatalog {
         Knowledge {
             titles: titles.collect(),
             collections: collections.collect(),
+            episodes: HashMap::new(),
         }
     }
 }

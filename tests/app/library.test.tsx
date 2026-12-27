@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
 import type { Library } from '@/shared/bridge/library';
 import {
+  episode,
   madeUpLibrary,
   movie,
   NOTHING_NEW,
@@ -159,7 +160,7 @@ test('a series opens to show its seasons and episodes', async () => {
         series('Tide', 2013, [
           season(0, [1]),
           season(1, [1, 2, 3]),
-          { number: 2, episodes: [{ first: 1, last: 2 }], zips: 0 },
+          { number: 2, episodes: [episode(1, { last: 2 })], zips: 0 },
         ]),
       ],
     },

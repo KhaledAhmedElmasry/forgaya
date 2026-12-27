@@ -10,15 +10,15 @@ use std::time::Instant;
 use forgaya_actions::{
     FolderReader, KeyVault, LibraryStore, MatchStore, check_library, choose_folders, saved_library,
 };
-use forgaya_core::{TitleKey, arrange_movies};
+use forgaya_core::{Progress, arrange_movies};
 use forgaya_folders::DiskFolders;
 use forgaya_store::{PosterFiles, SqliteStore};
 use forgaya_tmdb::Addresses;
 use time::OffsetDateTime;
 
 use crate::messages::{
-    CheckMessage, FoldersMessage, LibraryMessage, MovieCardMessage, PickedFolderMessage, Problem,
-    SeriesMessage, UnclearMessage,
+    CheckMessage, FoldersMessage, LibraryMessage, PickedFolderMessage, Problem, Shown,
+    UnclearMessage,
 };
 
 /// What is different between the real app and one in a test.
@@ -68,13 +68,16 @@ impl AppLibrary {
         let posters = self.posters.list()?;
         let today = OffsetDateTime::now_utc().date().to_string();
 
+        let shown = Shown {
+            knowledge: &knowledge,
+            progress: &Progress::default(),
+            posters: &posters,
+        };
+
         let mut series: Vec<_> = library
             .series
-            .into_iter()
-            .map(|series| {
-                let known = knowledge.about(&TitleKey::from(&series));
-                SeriesMessage::new(series, &known, &posters)
-            })
+            .iter()
+            .map(|series| shown.series(series))
             .collect();
         series.sort_by_cached_key(|series| series.title().to_lowercase());
 
@@ -82,7 +85,7 @@ impl AppLibrary {
             folders: (&folders).into(),
             movies: arrange_movies(library.movies, &knowledge, &today)
                 .into_iter()
-                .map(|card| MovieCardMessage::new(card, &posters))
+                .map(|card| shown.card(card))
                 .collect(),
             series,
             unclear: library

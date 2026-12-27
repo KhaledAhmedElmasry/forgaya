@@ -8,14 +8,16 @@ mod matching;
 mod names;
 mod playback;
 mod shelf;
+mod watching;
 
 pub use library::{
     Episode, FileKind, FoundFile, Library, Movie, Season, Series, Unclear, UnclearReason,
     VideoFile, sort_library,
 };
 pub use matching::{
-    Candidate, CatalogTitle, Collection, CollectionPart, Knowledge, KnownTitle, MatchState,
-    TitleKey, TitleKind, Verdict, WantedTitle, decide, is_poster_name,
+    Candidate, CatalogEpisode, CatalogTitle, Collection, CollectionPart, Knowledge, KnownTitle,
+    MatchState, TitleKey, TitleKind, Verdict, WantedTitle, decide, is_poster_name,
 };
 pub use playback::PlaybackPosition;
 pub use shelf::{KnownMovie, MovieCard, MovieSet, arrange_movies};
+pub use watching::{EpisodePlace, Progress, VideoKey, Watch, next_episode};

@@ -136,6 +136,7 @@ fn the_details_of_a_movie_bring_its_set_and_its_other_names() {
             year: Some(1999),
             poster: Some("/p.jpg".to_owned()),
             collection: Some(70),
+            ..CatalogTitle::default()
         }
     );
     assert_eq!(details.candidate.other_titles, ["The Copper Sea"]);

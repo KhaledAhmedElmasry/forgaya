@@ -185,6 +185,7 @@ pub fn entry(id: u32, title: &str, year: u16) -> TitleDetails {
             year: Some(year),
             poster: Some(format!("/{id}.jpg")),
             collection: None,
+            ..CatalogTitle::default()
         },
         candidate: Candidate {
             id,

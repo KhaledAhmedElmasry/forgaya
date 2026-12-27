@@ -12,6 +12,26 @@ pub struct CatalogTitle {
     pub poster: Option<String>,
     /// The set a movie belongs to.
     pub collection: Option<u32>,
+    /// What it is about, in a few sentences.
+    pub overview: Option<String>,
+    /// The name of its wide picture in the catalog.
+    pub backdrop: Option<String>,
+    /// How long a movie is.
+    pub minutes: Option<u16>,
+    /// The year a series ended. It is `None` while it goes on, and for a movie.
+    pub last_year: Option<u16>,
+}
+
+/// What the catalog says about one episode.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct CatalogEpisode {
+    pub season: u16,
+    pub number: u16,
+    pub title: Option<String>,
+    pub overview: Option<String>,
+    /// The name of its picture in the catalog.
+    pub still: Option<String>,
+    pub minutes: Option<u16>,
 }
 
 /// A set of movies, as the catalog knows it.
@@ -60,6 +80,8 @@ pub struct KnownTitle {
 pub struct Knowledge {
     pub titles: HashMap<TitleKey, KnownTitle>,
     pub collections: HashMap<u32, Collection>,
+    /// The episodes of a series, by the number of the series in the catalog.
+    pub episodes: HashMap<u32, Vec<CatalogEpisode>>,
 }
 
 impl Knowledge {

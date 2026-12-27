@@ -27,6 +27,7 @@ fn title(id: u32, read_at: i64) -> Dated<CatalogTitle> {
             year: Some(1999),
             poster: Some(format!("/{id}.jpg")),
             collection: Some(70),
+            ..CatalogTitle::default()
         },
         read_at,
     }

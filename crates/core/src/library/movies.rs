@@ -194,6 +194,7 @@ fn join_versions(named: &[(&FoundFile, Title)], files: &[FoundFile]) -> Vec<Movi
         movie.versions.push(VideoFile {
             path: video.path.clone(),
             size: video.size,
+            modified: video.modified,
             subtitles,
         });
         if movie.collection.is_none() {

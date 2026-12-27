@@ -103,7 +103,10 @@
     "keyRefused": "TMDB does not accept this key. Check that you copied all of it.",
     "keyStoreUnusable": "Forgaya could not use the password store of Windows: {{details}}.",
     "tmdbUnreachable": "TMDB can not be reached. Check your internet, then try again. What was already found still shows.",
-    "tmdbStrange": "TMDB gave an answer that Forgaya does not understand: {{details}}."
+    "tmdbStrange": "TMDB gave an answer that Forgaya does not understand: {{details}}.",
+    "vlcMissing": "VLC is not on this computer. Install it from www.videolan.org, then press Play again.",
+    "vlcFailed": "VLC could not play this: {{details}}.",
+    "videoMissing": "{{path}} is not there. If it is on another drive, connect it and try again."
   },
   "help": {
     "title": "Needs your help",

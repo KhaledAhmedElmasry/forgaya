@@ -76,6 +76,7 @@ fn read_titles(connection: &Connection) -> Result<Titles, Failure> {
                     year: row.get(3)?,
                     poster: row.get(4)?,
                     collection: row.get(5)?,
+                    ..CatalogTitle::default()
                 },
                 read_at: row.get(6)?,
             };

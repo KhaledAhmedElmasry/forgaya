@@ -117,6 +117,23 @@ The owner tried it on their Windows PC on 27 December 2026.
 | Repository     | Public, with no secrets in it                                                                                                                                                                                                     |
 | Updates        | The app looks for updates when it opens and by a button in Settings, and asks before installing. Every push to `main` is an update                                                                                                |
 
+### Ten choices for the library and for playing
+
+Approved by the owner on 27 December 2026: “All ten are good”.
+
+1. Series shows posters in a grid, as Movies does.
+2. Home has Continue watching, then a row of movies and a row of series, the newest files first.
+3. Pressing a poster opens the page of the title, with a Play button. It does not start the video.
+4. Coming back to Movies lands where the viewer was, not at the top.
+5. Going back from a movie of a set leads to the set.
+6. Continue in a series plays the episode after the last one watched, even if earlier ones were
+   skipped.
+7. With two copies of a movie, the viewer picks one when pressing Play. Continue opens the same
+   copy again without asking.
+8. Pressing Play while VLC is open saves the minute, closes that VLC and opens the new video.
+9. Closing Forgaya while VLC plays does not stop the video, and the minutes are still saved.
+10. Damaged videos without a length play, with a note that their minutes can not be saved.
+
 ### The 16 approved points
 
 1. The screens use TypeScript and Tailwind.

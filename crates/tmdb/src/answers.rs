@@ -86,6 +86,7 @@ impl TitleAnswer {
                 year,
                 poster,
                 collection,
+                ..CatalogTitle::default()
             },
             candidate,
         })

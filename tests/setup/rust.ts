@@ -1,5 +1,6 @@
 import { mockConvertFileSrc, mockIPC } from '@tauri-apps/api/mocks';
 import type {
+  Episode,
   Library,
   LibraryCheck,
   MissingPart,
@@ -7,6 +8,7 @@ import type {
   MovieCard,
   Series,
   Title,
+  Watch,
 } from '@/shared/bridge/library';
 
 type Answer = (args: unknown) => unknown;
@@ -57,7 +59,15 @@ export function madeUpLibrary(parts: Partial<Library> = {}): Library {
   };
 }
 
-type Known = Partial<Pick<Title, 'fileTitle' | 'poster' | 'state'>>;
+type Known = Partial<Omit<Title, 'key' | 'title' | 'year'>>;
+
+/** What was never played. */
+export const UNTOUCHED: Watch = {
+  watched: false,
+  position: null,
+  version: null,
+  changedAt: 0,
+};
 
 function madeUpTitle(
   kind: 'movie' | 'series',
@@ -71,23 +81,42 @@ function madeUpTitle(
     title,
     year,
     poster: null,
+    backdrop: null,
+    overview: null,
+    addedAt: 0,
     state: 'waiting',
     fileTitle: title,
     ...known,
   };
 }
 
-export function movie(title: string, year: number | null, known: Known = {}): Movie {
-  return { ...madeUpTitle('movie', title, year, known), path: `${title}.mkv` };
+export function movie(
+  title: string,
+  year: number | null,
+  known: Known & Partial<Movie> = {},
+): Movie {
+  const path = `${title}.mkv`;
+  return {
+    path,
+    minutes: null,
+    watch: UNTOUCHED,
+    versions: [{ path, size: 1_000_000_000 }],
+    ...madeUpTitle('movie', title, year, known),
+  };
 }
 
 export function series(
   title: string,
   year: number | null,
   seasons: Series['seasons'],
-  known: Known = {},
+  known: Known & Partial<Series> = {},
 ): Series {
-  return { ...madeUpTitle('series', title, year, known), seasons };
+  return {
+    lastYear: null,
+    next: null,
+    ...madeUpTitle('series', title, year, known),
+    seasons,
+  };
 }
 
 export function set(
@@ -98,10 +127,24 @@ export function set(
   return { set: { id: `folder ${name}`, name, poster: null, movies, missing } };
 }
 
+export function episode(first: number, known: Partial<Episode> = {}): Episode {
+  return {
+    first,
+    last: first,
+    title: null,
+    overview: null,
+    still: null,
+    minutes: null,
+    watch: UNTOUCHED,
+    versions: [{ path: `Episode ${first}.mkv`, size: 1_000_000_000 }],
+    ...known,
+  };
+}
+
 export function season(number: number, episodes: number[], zips = 0) {
   return {
     number,
-    episodes: episodes.map((episode) => ({ first: episode, last: episode })),
+    episodes: episodes.map((number) => episode(number)),
     zips,
   };
 }

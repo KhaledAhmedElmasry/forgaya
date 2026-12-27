@@ -47,6 +47,8 @@ pub struct Episode {
 pub struct VideoFile {
     pub path: String,
     pub size: u64,
+    /// Milliseconds since 1970.
+    pub modified: i64,
     pub subtitles: Vec<String>,
 }
 

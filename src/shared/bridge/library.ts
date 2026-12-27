@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 
-// The same shapes are written in Rust in `src-tauri/src/messages.rs`.
+// The same shapes are written in Rust in `src-tauri/src/messages`.
 
 /** A main folder, and the names of the two folders in it. */
 export type LibraryFolders = {
@@ -51,9 +51,15 @@ export type Title = {
   year: number | null;
   /** The file of its poster on this computer. */
   poster: string | null;
+  /** The file of its wide picture on this computer. */
+  backdrop: string | null;
+  /** What it is about, in a few sentences. */
+  overview: string | null;
   state: MatchState;
   /** The name as it is in the files. */
   fileTitle: string;
+  /** The time of its newest file, in milliseconds since 1970. */
+  addedAt: number;
 };
 
 /**
@@ -65,10 +71,45 @@ export type MatchState = 'waiting' | 'sure' | 'picked' | 'unsure' | 'notFound' |
 export type Movie = Title & {
   /** Its first file, which no other movie has. */
   path: string;
+  minutes: number | null;
+  watch: Watch;
+  versions: Version[];
 };
 
 export type Series = Title & {
+  /** The year it ended, or `null` while it goes on. */
+  lastYear: number | null;
   seasons: Season[];
+  /** The episode that Continue plays, or `null` when all is watched. */
+  next: EpisodePlace | null;
+};
+
+/** One copy of a movie or an episode. */
+export type Version = {
+  path: string;
+  size: number;
+};
+
+/** How far the viewer is with a movie or an episode. */
+export type Watch = {
+  watched: boolean;
+  /** Where to go on, or `null` before the start and after the end. */
+  position: Position | null;
+  /** The path of the copy that was played last. */
+  version: string | null;
+  /** Seconds since 1970, or 0 for what was never touched. */
+  changedAt: number;
+};
+
+export type Position = {
+  seconds: number;
+  length: number;
+};
+
+/** An episode, by its season and by the first number that its file has. */
+export type EpisodePlace = {
+  season: number;
+  episode: number;
 };
 
 export type Season = {
@@ -83,6 +124,13 @@ export type Season = {
 export type Episode = {
   first: number;
   last: number;
+  title: string | null;
+  overview: string | null;
+  /** The file of its picture on this computer. */
+  still: string | null;
+  minutes: number | null;
+  watch: Watch;
+  versions: Version[];
 };
 
 export type UnclearFile = {
@@ -115,6 +163,9 @@ export type Problem =
   | { kind: 'keyStoreUnusable'; details: string }
   | { kind: 'tmdbUnreachable' }
   | { kind: 'tmdbStrange'; details: string }
+  | { kind: 'vlcMissing' }
+  | { kind: 'vlcFailed'; details: string }
+  | { kind: 'videoMissing'; path: string }
   /** Not from the library: something in the app itself is broken. */
   | { kind: 'fault'; details: string };
 
