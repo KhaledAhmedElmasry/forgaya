@@ -894,6 +894,7 @@ dependencies = [
  "forgaya-store",
  "forgaya-tmdb",
  "forgaya-vault",
+ "forgaya-vlc",
  "open",
  "serde",
  "serde_json",

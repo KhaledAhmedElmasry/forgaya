@@ -66,7 +66,7 @@ fn videos_that_are_started_at_the_same_moment_never_mix() {
 
     let log = log.lock().unwrap();
     assert_eq!(log.len(), 17);
-    for lines in log.chunks_exact(2) {
+    for lines in log.as_chunks::<2>().0 {
         let name = lines[0].strip_suffix(" opens").unwrap();
         assert_eq!(lines[1], format!("{name} is saved and closed"));
     }
@@ -155,13 +155,10 @@ fn the_app_does_not_leave_between_two_videos() {
 #[test]
 fn a_video_that_fails_badly_does_not_keep_the_app_open() {
     let now = Arc::new(NowPlaying::default());
-    now.play(|_, opened| {
+    now.play::<()>(|_, opened| {
         opened();
         thread::sleep(MOMENT * 2);
-        if true {
-            panic!("this panic is part of the test");
-        }
-        Ok::<_, ()>(())
+        panic!("this panic is part of the test")
     })
     .unwrap();
 

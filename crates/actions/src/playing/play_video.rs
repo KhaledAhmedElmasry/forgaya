@@ -77,7 +77,7 @@ pub fn play_video(
     };
     let mut last = playing.follow(&mut *session)?;
 
-    let ended_at_once = !playing.is_stopped && rhythm.elapsed() - opened_at < TOO_SOON;
+    let ended_at_once = !playing.is_stopped && rhythm.elapsed() < opened_at + TOO_SOON;
     if last.is_none() && ended_at_once && !start_at.is_zero() {
         // The minute was saved with a longer copy, so it is past the end of this one.
         request.start_at = Duration::ZERO;
@@ -131,7 +131,7 @@ impl Playing<'_> {
         match status {
             PlaybackStatus::At(position) => {
                 (self.tell)(PlayNews::At(position));
-                if self.rhythm.elapsed() - self.saved_at >= SAVE_EVERY {
+                if self.rhythm.elapsed() >= self.saved_at + SAVE_EVERY {
                     // If it fails, the next one may not, and the last one is reported.
                     let _ = self.save(position);
                 }

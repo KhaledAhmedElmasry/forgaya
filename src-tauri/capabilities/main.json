@@ -16,6 +16,8 @@
     "allow-match-titles",
     "allow-search-titles",
     "allow-pick-title",
-    "allow-keep-name"
+    "allow-keep-name",
+    "allow-play-video",
+    "allow-set-watched"
   ]
 }

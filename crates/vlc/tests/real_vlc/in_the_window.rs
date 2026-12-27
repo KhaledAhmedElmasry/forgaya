@@ -140,10 +140,10 @@ fn all_subtitles_can_be_switched_on_and_none_is_there_twice() {
     ]
     .into_iter()
     .map(|name| {
-        let file = folder.path().join(name);
-        fs::create_dir_all(file.parent().unwrap()).unwrap();
-        fs::write(&file, line).unwrap();
-        file
+        let subtitle = folder.path().join(name);
+        fs::create_dir_all(subtitle.parent().unwrap()).unwrap();
+        fs::write(&subtitle, line).unwrap();
+        subtitle
     })
     .collect();
 

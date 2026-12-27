@@ -11,11 +11,7 @@ const COPY: &str = "Paper Boats/Paper Boats 1080p.mkv";
 
 /// A place in a video of 100 minutes.
 fn minute(minute: u64) -> PlaybackPosition {
-    PlaybackPosition::new(
-        Duration::from_secs(minute * 60),
-        Duration::from_secs(100 * 60),
-    )
-    .unwrap()
+    PlaybackPosition::new(Duration::from_mins(minute), Duration::from_mins(100)).unwrap()
 }
 
 #[test]

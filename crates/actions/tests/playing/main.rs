@@ -27,13 +27,12 @@ fn boats() -> VideoToPlay {
     }
 }
 
-fn at(at: u64) -> Answer {
-    Ok(PlaybackStatus::At(second(at)))
-}
-
 /// Two looks at each second from `first` to `last`.
 fn seconds(first: u64, last: u64) -> Vec<Answer> {
-    (first..=last).flat_map(|s| [at(s), at(s)]).collect()
+    (first..=last)
+        .flat_map(|at| [at, at])
+        .map(|at| Ok(PlaybackStatus::At(second(at))))
+        .collect()
 }
 
 struct Played {

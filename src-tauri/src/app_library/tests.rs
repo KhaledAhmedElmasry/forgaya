@@ -33,6 +33,7 @@ fn start(disk: &TempDir, tmdb: &str) -> AppLibrary {
             answers: format!("{tmdb}/3"),
             pictures: format!("{tmdb}/t/p"),
         },
+        find_player: Box::new(|| None),
     })
 }
 
@@ -156,7 +157,7 @@ fn from_choosing_the_folders_to_the_library_on_the_screen() {
                 "state": "waiting",
                 "fileTitle": "Tide",
                 "lastYear": null,
-                "next": null,
+                "next": { "season": 1, "episode": 1 },
                 "seasons": [{
                     "number": 1,
                     "episodes": [{

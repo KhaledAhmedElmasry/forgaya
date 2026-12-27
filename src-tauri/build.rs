@@ -13,6 +13,8 @@ const COMMANDS: &[&str] = &[
     "search_titles",
     "pick_title",
     "keep_name",
+    "play_video",
+    "set_watched",
 ];
 
 fn main() {

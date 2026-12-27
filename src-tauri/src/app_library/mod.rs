@@ -1,16 +1,18 @@
 //! The library of this app: the viewer's real folders, and what is saved about them.
 
+mod playing;
 mod titles;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, MutexGuard, Once, PoisonError, RwLock};
+use std::sync::{Arc, Mutex, MutexGuard, Once, PoisonError, RwLock};
 use std::time::Instant;
 
 use forgaya_actions::{
-    FolderReader, KeyVault, LibraryStore, MatchStore, check_library, choose_folders, saved_library,
+    FolderReader, KeyVault, LibraryFolders, LibraryStore, MatchStore, NowPlaying, Player,
+    ProgressStore, check_library, choose_folders, saved_library,
 };
-use forgaya_core::{Progress, arrange_movies};
+use forgaya_core::{Knowledge, Library, arrange_movies, join_same_titles};
 use forgaya_folders::DiskFolders;
 use forgaya_store::{PosterFiles, SqliteStore};
 use forgaya_tmdb::Addresses;
@@ -21,12 +23,16 @@ use crate::messages::{
     UnclearMessage,
 };
 
+/// Gives the player that is installed now, or `None`.
+pub type FindPlayer = Box<dyn Fn() -> Option<Box<dyn Player + Send>> + Send + Sync>;
+
 /// What is different between the real app and one in a test.
 pub struct AppParts {
     /// The folder where everything is saved.
     pub data: PathBuf,
     pub vault: Box<dyn KeyVault>,
     pub tmdb: Addresses,
+    pub find_player: FindPlayer,
 }
 
 pub struct AppLibrary {
@@ -43,6 +49,7 @@ pub struct AppLibrary {
     /// Counts the runs of matching. A new one makes the one before it stop.
     runs: AtomicU64,
     tidied: Once,
+    now_playing: Arc<NowPlaying>,
 }
 
 impl AppLibrary {
@@ -55,22 +62,24 @@ impl AppLibrary {
             matching: Mutex::default(),
             runs: AtomicU64::default(),
             tidied: Once::new(),
+            now_playing: Arc::default(),
         }
     }
 
     /// The library as it was at the last check, or `None` before folders are chosen.
     pub fn saved(&self) -> Result<Option<LibraryMessage>, Problem> {
         let store = self.store()?;
-        let (Some(folders), Some(library)) = (store.folders()?, saved_library(&store)?) else {
+        let Some((folders, library, knowledge)) = known_library(&store)? else {
             return Ok(None);
         };
-        let knowledge = store.catalog()?.knowledge();
+        let (library, same) = join_same_titles(library, &knowledge);
+        let progress = store.progress()?.joined(&same);
         let posters = self.posters.list()?;
         let today = OffsetDateTime::now_utc().date().to_string();
 
         let shown = Shown {
             knowledge: &knowledge,
-            progress: &Progress::default(),
+            progress: &progress,
             posters: &posters,
         };
 
@@ -120,7 +129,11 @@ impl AppLibrary {
     }
 
     fn store(&self) -> Result<SqliteStore, Problem> {
-        Ok(SqliteStore::open(&self.parts.data.join("forgaya.db"))?)
+        Ok(SqliteStore::open(&self.saved_in())?)
+    }
+
+    fn saved_in(&self) -> PathBuf {
+        self.parts.data.join("forgaya.db")
     }
 
     /// Makes a run of matching that is going on stop, and waits for it.
@@ -128,6 +141,17 @@ impl AppLibrary {
         let run = self.runs.fetch_add(1, Ordering::SeqCst) + 1;
         (run, locked(&self.matching))
     }
+}
+
+/// The library as its files are named, and what the catalog knows about it. It is
+/// `None` before folders are chosen.
+fn known_library(
+    store: &SqliteStore,
+) -> Result<Option<(LibraryFolders, Library, Knowledge)>, Problem> {
+    let (Some(folders), Some(library)) = (store.folders()?, saved_library(store)?) else {
+        return Ok(None);
+    };
+    Ok(Some((folders, library, store.catalog()?.knowledge())))
 }
 
 /// Where the posters are, for the window to show them.
@@ -140,6 +164,10 @@ fn locked(mutex: &Mutex<()>) -> MutexGuard<'_, ()> {
 }
 
 #[cfg(test)]
+mod fake_player;
+#[cfg(test)]
 mod fake_tmdb;
+#[cfg(test)]
+mod playing_tests;
 #[cfg(test)]
 mod tests;

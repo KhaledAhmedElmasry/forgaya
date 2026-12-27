@@ -8,25 +8,26 @@ mod commands;
 #[cfg(debug_assertions)]
 mod memory_vault;
 mod messages;
+mod only_one;
 
-use app_library::{AppLibrary, AppParts, posters_folder};
+use std::path::PathBuf;
+
+use app_library::{AppLibrary, AppParts, FindPlayer, posters_folder};
 use forgaya_tmdb::Addresses;
 use forgaya_vault::SystemVault;
-use tauri::{App, Manager};
+use forgaya_vlc::{VlcPlayer, find_vlc};
+use only_one::Start;
+use tauri::{App, AppHandle, Manager, Window, WindowEvent};
 
 fn main() -> tauri::Result<()> {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .setup(|app| {
-            let parts = match test_parts() {
-                Some(parts) => parts,
-                None => real_parts(app)?,
-            };
-            // The window can show these pictures, and no other file.
-            app.asset_protocol_scope()
-                .allow_directory(posters_folder(&parts.data), false)?;
-            app.manage(AppLibrary::new(parts));
-            Ok(())
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event
+                && hide_until_the_video_ends(window)
+            {
+                api.prevent_close();
+            }
         })
         .invoke_handler(tauri::generate_handler![
             commands::library,
@@ -41,8 +42,52 @@ fn main() -> tauri::Result<()> {
             commands::search_titles,
             commands::pick_title,
             commands::keep_name,
+            commands::play_video,
+            commands::set_watched,
         ])
-        .run(tauri::generate_context!())
+        .build(tauri::generate_context!())?;
+
+    let parts = match test_parts() {
+        Some(parts) => parts,
+        None => real_parts(&app)?,
+    };
+    // The window opens only when the app runs, so a second Forgaya never shows one.
+    let Start::Go(only_one) = only_one::start(&parts.data) else {
+        return Ok(());
+    };
+    // The window can show these pictures, and no other file.
+    app.asset_protocol_scope()
+        .allow_directory(posters_folder(&parts.data), false)?;
+    app.manage(AppLibrary::new(parts));
+    if let Some(only_one) = only_one {
+        let app = app.handle().clone();
+        only_one.when_opened_again(move || show_window(&app));
+    }
+
+    app.run(|_, _| {});
+    Ok(())
+}
+
+/// While a video plays, closing the window only hides it, because the minutes still
+/// have to be saved. The app ends with the video.
+fn hide_until_the_video_ends(window: &Window) -> bool {
+    let app = window.app_handle().clone();
+    let library = window.state::<AppLibrary>();
+
+    library.leave_after_video(move || app.exit(0)) && window.hide().is_ok()
+}
+
+/// The answer is `false` when there is no window any more.
+fn show_window(app: &AppHandle) -> bool {
+    let Some(window) = app.get_webview_window("main") else {
+        return false;
+    };
+    // It is enough that the window shows. Not every system lets it come to the front.
+    app.state::<AppLibrary>().stay() && window.show().is_ok() && {
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+        true
+    }
 }
 
 fn real_parts(app: &App) -> tauri::Result<AppParts> {
@@ -50,15 +95,23 @@ fn real_parts(app: &App) -> tauri::Result<AppParts> {
         data: app.path().app_local_data_dir()?,
         vault: Box::new(SystemVault::new("Forgaya")),
         tmdb: Addresses::default(),
+        // It is looked for each time, so it can be installed while Forgaya is open.
+        find_player: vlc_at(find_vlc),
     })
 }
 
+fn vlc_at(find: impl Fn() -> Option<PathBuf> + Send + Sync + 'static) -> FindPlayer {
+    Box::new(move || Some(Box::new(VlcPlayer::new(find()?))))
+}
+
 /// The tests of the window keep their data in a folder of their own, their key in
-/// memory, and ask their own small server instead of TMDB. So they never touch a
-/// real library or a real key. An installed app does not have this.
+/// memory, and ask their own small server instead of TMDB. In place of VLC they can name
+/// another program, and without one there is no VLC. So they never touch a real library
+/// or a real key. An installed app does not have this.
 #[cfg(debug_assertions)]
 fn test_parts() -> Option<AppParts> {
-    let data = std::path::PathBuf::from(std::env::var_os("FORGAYA_TEST_DATA")?);
+    let data = PathBuf::from(std::env::var_os("FORGAYA_TEST_DATA")?);
+    let vlc = std::env::var_os("FORGAYA_TEST_VLC").map(PathBuf::from);
     let tmdb = std::env::var("FORGAYA_TEST_TMDB").unwrap_or("http://127.0.0.1:1".to_owned());
     Some(AppParts {
         data,
@@ -67,6 +120,7 @@ fn test_parts() -> Option<AppParts> {
             answers: format!("{tmdb}/3"),
             pictures: format!("{tmdb}/t/p"),
         },
+        find_player: vlc_at(move || vlc.clone().filter(|vlc| vlc.is_file())),
     })
 }
 

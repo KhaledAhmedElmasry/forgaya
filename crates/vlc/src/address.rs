@@ -20,16 +20,15 @@ fn address(path: &str, is_windows: bool) -> String {
         "file:///"
     };
 
-    let mut address = start.to_owned();
-    for (index, byte) in path.bytes().enumerate() {
+    let letters = path.bytes().enumerate().map(|(index, byte)| {
         let is_drive = is_windows && index == 1 && byte == b':';
         if byte.is_ascii_alphanumeric() || b"-._~/".contains(&byte) || is_drive {
-            address.push(char::from(byte));
+            char::from(byte).to_string()
         } else {
-            address.push_str(&format!("%{byte:02X}"));
+            format!("%{byte:02X}")
         }
-    }
-    address
+    });
+    std::iter::once(start.to_owned()).chain(letters).collect()
 }
 
 #[cfg(test)]
