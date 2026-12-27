@@ -53,6 +53,7 @@ test('another video can be played while one is open', async () => {
   const user = userEvent.setup();
 
   await user.click(screen.getByRole('button', { name: 'Play Paper Boats' }));
+  vlc.last().opens();
   await user.click(screen.getByRole('button', { name: 'Play Copper Tide' }));
 
   expect(vlc.plays).toHaveLength(2);

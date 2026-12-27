@@ -146,6 +146,26 @@ export function createPlayingStore(library: LibraryStore) {
     return (saved && findTitle(saved, title)?.title) ?? title.name;
   };
 
+  /** The videos that were pressed and that VLC has not opened yet. */
+  let opening: Promise<unknown> | null = null;
+  /**
+   * Asks for one video after the other. Rust works on several questions at once, so
+   * without this another one than the last could stay open.
+   */
+  const askFor = async (session: Session, request: PlayRequest) => {
+    const ask = () => playVideo(request, (event) => hear(session, event));
+    const asked = opening === null ? ask() : opening.then(ask);
+    const over = asked.catch(() => {});
+    opening = over;
+    try {
+      await asked;
+    } finally {
+      if (opening === over) {
+        opening = null;
+      }
+    }
+  };
+
   /** Marks are saved one after the other, because the last one counts. */
   let saving = Promise.resolve();
 
@@ -175,7 +195,7 @@ export function createPlayingStore(library: LibraryStore) {
       change({ next: null, problem: null });
 
       try {
-        await playVideo(request, (event) => hear(session, event));
+        await askFor(session, request);
       } catch (thrown) {
         // The video before it can still be open, and then it is the newest again.
         hear(session, { kind: 'failed', problem: problemFrom(thrown) });
