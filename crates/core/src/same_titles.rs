@@ -1,7 +1,7 @@
 //! Joins files with different names that the catalog says are the same title.
 
 use std::collections::hash_map::Entry;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use crate::{
     Episode, Knowledge, Library, MatchState, Movie, Progress, Season, Series, TitleKey, TitleKind,
@@ -152,39 +152,37 @@ fn add_gone_names(
     progress: &Progress,
     same: &mut SameTitles,
 ) {
-    let there: Vec<_> = library
+    let there: HashSet<TitleKey> = library
         .movies
         .iter()
         .map(TitleKey::from)
         .chain(library.series.iter().map(TitleKey::from))
         .chain(same.0.keys().cloned())
         .collect();
-    let mut names = Names::default();
-    for key in &there {
-        names.add(key);
-    }
-    let mut gone: Vec<_> = progress.videos.keys().map(|video| &video.title).collect();
-    gone.dedup();
-    gone.retain(|key| !names.has(key));
-    for key in &gone {
-        names.add(key);
-    }
-
+    let gone: HashSet<_> = progress
+        .videos
+        .keys()
+        .map(|video| &video.title)
+        .filter(|key| !there.contains(key))
+        .collect();
+    let names = Names::of(there.iter().chain(gone.iter().copied()));
     let by_id: HashMap<_, _> = there
         .iter()
         .filter_map(|key| Some(((key.kind, matched(knowledge, key)?), key)))
         .collect();
+
     let found: Vec<_> = gone
         .into_iter()
         .filter_map(|key| {
             let id = matched(knowledge, key);
-            let of_that_id = id.and_then(|id| by_id.get(&(key.kind, id)).copied());
-            let now = of_that_id.or_else(|| {
-                names.other_way_to_write(key, &there).filter(|now| {
-                    // The catalog may know better than the name.
-                    id.is_none() || matched(knowledge, now).is_none()
-                })
-            })?;
+            let now = id
+                .and_then(|id| by_id.get(&(key.kind, id)).copied())
+                .or_else(|| {
+                    // The catalog may know better than the name that they are two.
+                    names.with_other_year(key).filter(|now| {
+                        there.contains(now) && (id.is_none() || matched(knowledge, now).is_none())
+                    })
+                })?;
             Some((key.clone(), same.shown_as(now).clone()))
         })
         .collect();
@@ -193,41 +191,29 @@ fn add_gone_names(
 
 /// The years that go with each name.
 ///
-/// A name has its year from any of its files, so it can get one or lose it when a file
+/// A title has its year from any of its files, so it can get one or lose it when a file
 /// comes or goes. With only one year, the name with it and the name without it are the
 /// same title. With two there is a remake, and then either one would be a guess.
-#[derive(Default)]
-struct Names<'a>(HashMap<(TitleKind, &'a str), Vec<Option<u16>>>);
+pub struct Names<'a>(HashMap<(TitleKind, &'a str), HashSet<&'a TitleKey>>);
 
 impl<'a> Names<'a> {
-    fn add(&mut self, key: &'a TitleKey) {
-        let years = self.0.entry((key.kind, &key.name)).or_default();
-        years.push(key.year);
+    pub fn of(titles: impl IntoIterator<Item = &'a TitleKey>) -> Self {
+        let mut names: HashMap<_, HashSet<_>> = HashMap::new();
+        for title in titles {
+            let name = (title.kind, title.name.as_str());
+            names.entry(name).or_default().insert(title);
+        }
+        Self(names)
     }
 
-    fn has(&self, key: &TitleKey) -> bool {
-        self.years(key).contains(&key.year)
-    }
-
-    fn years<'s>(&'s self, key: &'s TitleKey) -> &'s [Option<u16>] {
-        self.0
-            .get(&(key.kind, key.name.as_str()))
-            .map_or(&[], Vec::as_slice)
-    }
-
-    fn other_way_to_write<'t>(
-        &self,
-        key: &TitleKey,
-        there: &'t [TitleKey],
-    ) -> Option<&'t TitleKey> {
-        let years = self.years(key);
-        let mut known = years.iter().flatten();
-        let year = known.next()?;
-        if known.any(|other| other != year) {
+    /// The same title as this one, without its year or with it.
+    #[must_use]
+    pub fn with_other_year(&self, title: &'a TitleKey) -> Option<&'a TitleKey> {
+        let same_name = self.0.get(&(title.kind, title.name.as_str()))?;
+        let years = same_name.iter().filter(|title| title.year.is_some());
+        if years.count() > 1 {
             return None;
         }
-        there
-            .iter()
-            .find(|there| there.kind == key.kind && there.name == key.name)
+        same_name.iter().find(|other| **other != title).copied()
     }
 }

@@ -21,7 +21,7 @@ pub use matching::{
     MatchState, TitleKey, TitleKind, Verdict, WantedTitle, decide, is_poster_name,
 };
 pub use playback::PlaybackPosition;
-pub use same_titles::{SameTitles, join_same_titles};
+pub use same_titles::{Names, SameTitles, join_same_titles};
 pub use shelf::{KnownMovie, MovieCard, MovieSet, arrange_movies};
 pub use subtitles::english_first;
 pub use watching::{EpisodePlace, Progress, VideoKey, Watch, episode_after, next_episode};

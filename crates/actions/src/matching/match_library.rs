@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use forgaya_core::{CatalogTitle, Collection, MatchState, TitleKey, TitleKind, WantedTitle};
+use forgaya_core::{CatalogTitle, Collection, MatchState, Names, TitleKey, TitleKind, WantedTitle};
 use thiserror::Error;
 
 use super::find_title::{Found, find_title};
@@ -96,6 +96,9 @@ impl Matching<'_> {
         count: &Count,
     ) -> Result<(), MatchError> {
         let mut run = Run::start(self, catalog)?;
+        if run.keep_choices(titles)? {
+            run = Run::start(self, catalog)?;
+        }
         let due: Vec<_> = titles.iter().filter(|title| run.is_due(title)).collect();
         if !due.is_empty() {
             work_through(&due, |title| run.settle(title), count)?;
@@ -157,6 +160,26 @@ impl<'r, 'a> Run<'r, 'a> {
             pictures,
             collections: Mutex::default(),
         })
+    }
+
+    /// Gives what the viewer chose to the same title, when its name got a year or lost
+    /// it because a file came or went. The answer is whether there was such a title.
+    fn keep_choices(&self, titles: &[WantedTitle]) -> Result<bool, StoreError> {
+        let matches = &self.saved.matches;
+        let names = Names::of(matches.keys().chain(titles.iter().map(|title| &title.key)));
+        let choices: Vec<_> = titles
+            .iter()
+            .filter(|title| !matches.contains_key(&title.key))
+            .filter_map(|title| {
+                let choice = matches.get(names.with_other_year(&title.key)?)?;
+                matches!(choice.state, MatchState::Picked | MatchState::Kept)
+                    .then_some((&title.key, *choice))
+            })
+            .collect();
+        for (key, choice) in &choices {
+            self.store().save_match(key, *choice)?;
+        }
+        Ok(!choices.is_empty())
     }
 
     fn is_due(&self, title: &WantedTitle) -> bool {

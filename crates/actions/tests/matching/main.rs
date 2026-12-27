@@ -544,6 +544,42 @@ fn the_choice_of_the_viewer_is_never_changed() {
     assert_eq!(app.about(&wanted).about.unwrap().id, 2);
 }
 
+// A series gets its year from its episodes, and a new one can be the first that has it.
+#[test]
+fn a_choice_stays_when_the_name_gets_a_year_or_loses_it() {
+    let catalog = FakeCatalog::with_movies(vec![
+        entry(1, "Loose Ends", 2001),
+        entry(2, "Loose Ends", 2014),
+    ]);
+    let (bare, dated) = (movie("Loose Ends", None), movie("Loose Ends", Some(2001)));
+    for (before, after) in [(&bare, &dated), (&dated, &bare)] {
+        let mut app = App::default();
+        app.matching(&catalog, NOW)
+            .pick_title(&before.key, 2)
+            .unwrap();
+        app.run(&catalog, std::slice::from_ref(after), NOW);
+        assert_eq!(app.about(after).state, MatchState::Picked);
+        assert_eq!(app.about(after).about.unwrap().id, 2);
+
+        keep_name(&mut app.matches, &before.key, NOW).unwrap();
+        app.matches.0.matches.remove(&after.key);
+        app.run(&catalog, std::slice::from_ref(after), NOW);
+        assert_eq!(app.state(after), (MatchState::Kept, None));
+    }
+
+    // With a remake beside it, it could have been about either one.
+    let mut app = App::default();
+    app.matching(&catalog, NOW)
+        .pick_title(&bare.key, 2)
+        .unwrap();
+    app.run(
+        &catalog,
+        &[dated.clone(), movie("Loose Ends", Some(2014))],
+        NOW,
+    );
+    assert_eq!(app.about(&dated).about.unwrap().id, 1);
+}
+
 #[test]
 fn a_kept_name_is_never_looked_up_again() {
     let catalog = FakeCatalog::with_movies(vec![entry(1, "Birthday", 2015)]);
