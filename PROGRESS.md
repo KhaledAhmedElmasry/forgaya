@@ -2,41 +2,78 @@
 
 Last updated: 27 December 2026
 
-**Now:** phase 2 is built and waits for the owner to try it on their PC.
-**Next:** phase 3, on the owner’s word.
+**Now:** phase 3 is built, as version 0.3.0, and waits for the owner to try it on their PC.
+**Next:** phase 4, on the owner’s word.
 
 ## Phases
 
 | #   | Phase      | What it brings                                                                                                       | State                       |
 | --- | ---------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------- |
 | 1   | Foundation | The repo, the docs, the CI/CD files, an empty app in the approved design, the VLC trial                              | Done, 27 December 2026      |
-| 2   | Scanning   | Choosing folders, then finding movies, series, seasons, episodes and subtitles                                       | Waiting for the owner’s try |
-| 3   | Matching   | TMDB names and posters, saved data, the “Needs your help” list                                                       | Not started                 |
-| 4   | Library    | The home, movies, series, search and settings screens                                                                | Not started                 |
+| 2   | Scanning   | Choosing folders, then finding movies, series, seasons, episodes and subtitles                                       | Done, 27 December 2026      |
+| 3   | Matching   | TMDB names and posters, the missing parts of movie sets, saved data, the “Needs your help” list                      | Waiting for the owner’s try |
+| 4   | Library    | The home, movies, series, search and settings screens, with the names, pictures and descriptions of episodes         | Not started                 |
 | 5   | Playing    | VLC, saved minutes, resume, Continue watching                                                                        | Not started                 |
 | 6   | TrackIt    | The TrackIt pull request, accounts and sync                                                                          | Not started                 |
 | 7   | Version 1  | A full check of every feature and button, CI/CD switched on, automatic updates, the installer, the merge into `main` | Not started                 |
 
 A phase is finished when its tests pass **and** it works when the owner tries it on their PC.
 
-## Phase 2
+## Phase 3
 
-| Piece                                                                  | State                                                                                                                                                   |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Reading names: titles, years, sets, seasons, episodes, subtitles, zips | Tested with made-up names. Also run on the names of the owner’s own library, which stay out of this repository: every movie and episode found its place |
-| Choosing the main folder, then the movies and series folders           | Tested in the real window on Linux, with the folder window of Linux. **The folder window of Windows is not proven**                                     |
-| Saving what was found, and looking only for changes                    | Tested with real files and a real SQLite file on Linux, and as a Windows program under Wine. **Not proven on Windows**                                  |
-| A drive that is not connected, or a folder that is locked              | Tested. The library stays, and the app says what is wrong                                                                                               |
-| Movies, sets, series, zipped seasons and unclear files on screen       | Tested in the real window on Linux. **Not proven on Windows**                                                                                           |
-| Speed                                                                  | Measured on Linux only. See below                                                                                                                       |
+| Piece                                                                       | State                                                                                                  |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Deciding which TMDB title a movie or series is                              | Tested with made-up titles. The rules are in [docs/tmdb.md](docs/tmdb.md)                              |
+| Asking TMDB for names, posters and sets                                     | Tested against made-up answers in the shape of TMDB’s documentation. **The real TMDB was never asked** |
+| Saving them, and showing them without the internet                          | Tested with real files and a real SQLite file on Linux. **Not proven on Windows**                      |
+| Movie sets, with “You don’t have this part”                                 | Tested with made-up sets                                                                               |
+| “Needs your help”: searching TMDB, picking a title, keeping the file’s name | Tested with made-up answers                                                                            |
+| The TMDB key: typing, checking, changing, removing                          | Tested, with the key in memory. The real store was only tried under Wine. **Not proven on Windows**    |
+| The credit in About                                                         | There, with TMDB’s logo and the exact words that its terms ask for                                     |
 
-The screens are plain on purpose: posters come in phase 3 and the finished pages in phase 4.
+There is no TMDB key in the cloud, and there must never be one in this repository. So these four
+have never been tried, and only the owner can prove them:
+
+- The real TMDB, with a real key
+- The real posters, on screen
+- The real Windows Credential Manager, where the key is kept. Wine only imitates it
+- Opening the key page in the browser, from the app on Windows
+
+Not in this phase:
+
+- Names, pictures and descriptions of episodes: phase 4.
+- Two files with different names that are the same TMDB title show as two movies: phase 5 joins
+  them, together with choosing a version.
+
+### Waiting for the owner
+
+- [ ] Install version 0.3.0 over the old one. The folders should still be there
+- [ ] In Settings, open the key page, get a free key and save it
+- [ ] Look through Movies and Series for a wrong name or poster
+- [ ] Open a set and check the parts it calls missing
+- [ ] Go through “Needs your help”
+- [ ] Close the app, open it without the internet, and see that the names and posters are there
+
+## Phase 2, finished
+
+The owner tried version 0.2.0 on their Windows PC on 27 December 2026: “All good”.
+
+| Piece                                                                  | State                                                                                               |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Reading names: titles, years, sets, seasons, episodes, subtitles, zips | Tested with made-up names. **Proven on the owner’s PC** with their own library                      |
+| Choosing the main folder, then the movies and series folders           | Tested in the real window on Linux. **Proven on the owner’s PC**                                    |
+| Saving what was found, and looking only for changes                    | Tested with real files on Linux. The owner did not say whether they tried a change on their PC      |
+| A drive that is not connected, or a folder that is locked              | Tested on Linux. The library stays, and the app says what is wrong. Not known to be tried on the PC |
+| Movies, sets, series, zipped seasons and unclear files on screen       | Tested in the real window on Linux. **Proven on the owner’s PC**                                    |
 
 ### Speed
 
+On the owner’s PC, the scan of their real library, 357 videos, took **0.01 seconds** as Settings
+showed it. They did not say whether that was the first scan or a later one, and 0.01 is also the
+shortest time the app shows.
+
 Measured on 27 December 2026 in the cloud, on Linux with a fast disk, by `tools/speed`: 2,000
-made-up titles, which are 51,772 videos and subtitles. **The owner’s PC will give other
-numbers**, and Settings shows how long each scan took there.
+made-up titles, which are 51,772 videos and subtitles.
 
 | Work, without the screens | Time         |
 | ------------------------- | ------------ |
@@ -46,14 +83,7 @@ numbers**, and Settings shows how long each scan took there.
 
 In the real window, with the same library, Home was ready 0.3 seconds after the page started,
 and the 1,499 cards of Movies 0.5 seconds after it. Scrolling was not smooth enough to judge
-there, because the cloud has no graphics card: look at it on the owner’s PC.
-
-### Waiting for the owner
-
-- [ ] Install the new version over the old one
-- [ ] Choose the real folders, and look through Movies, Series and Settings for anything wrong
-- [ ] Add, rename or remove a file, then press “Scan again”
-- [ ] Send how long the scan took
+there, because the cloud has no graphics card. All of this was measured before there were posters.
 
 ## Phase 1, finished
 
@@ -68,24 +98,24 @@ The owner tried it on their Windows PC on 27 December 2026.
 
 ## Decided by the owner
 
-| Topic          | Decision                                                                                                                                                          |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| App            | Rust for the work, React for the screens, joined by Tauri 2                                                                                                       |
-| Player         | VLC only in version 1, built so others can be added                                                                                                               |
-| Finding titles | Fixed rules in Rust, no AI, checked against TMDB                                                                                                                  |
-| TMDB key       | Each user enters their own free key                                                                                                                               |
-| Account        | Optional. The same account and database as TrackIt, created in either place, always through TrackIt’s website                                                     |
-| Watched        | At 90% of the video                                                                                                                                               |
-| Language       | English only, with text kept apart so Arabic can be added                                                                                                         |
-| Look           | Deep water palette, floating sidebar, Inter. Dark only in version 1                                                                                               |
-| Work           | Tests first. Feature branches by pull request into `develop`, then `main` for a release                                                                           |
-| CI/CD          | Written early, switched off until version 1 is finished, runs on GitHub’s own machines because the repository is public                                           |
-| Movie sets     | One poster that opens to show the movies of the set that are there. Inside it, Forgaya says which parts are missing. Parts that are not released yet do not count |
-| Zipped seasons | Shown with a note to unzip them. Forgaya never opens a zip                                                                                                        |
-| Logo           | The F of film strip, resume bar and play button. See [docs/design.md](docs/design.md)                                                                             |
-| Copyright      | All rights reserved. Nobody may use the code                                                                                                                      |
-| Repository     | Public, with no secrets in it                                                                                                                                     |
-| Updates        | The app looks for updates when it opens and by a button in Settings, and asks before installing. Every push to `main` is an update                                |
+| Topic          | Decision                                                                                                                                                                                                                          |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App            | Rust for the work, React for the screens, joined by Tauri 2                                                                                                                                                                       |
+| Player         | VLC only in version 1, built so others can be added                                                                                                                                                                               |
+| Finding titles | Fixed rules in Rust, no AI, checked against TMDB                                                                                                                                                                                  |
+| TMDB key       | Each user enters their own free key in the app. A key is never in the repository, a log or a test                                                                                                                                 |
+| Account        | Optional. The same account and database as TrackIt, created in either place, always through TrackIt’s website                                                                                                                     |
+| Watched        | At 90% of the video                                                                                                                                                                                                               |
+| Language       | English only, with text kept apart so Arabic can be added                                                                                                                                                                         |
+| Look           | Deep water palette, floating sidebar, Inter. Dark only in version 1                                                                                                                                                               |
+| Work           | Tests first. Feature branches by pull request into `develop`, then `main` for a release                                                                                                                                           |
+| CI/CD          | Written early, switched off until version 1 is finished, runs on GitHub’s own machines because the repository is public                                                                                                           |
+| Movie sets     | One poster that opens to show the movies of the set that are there. Inside it, Forgaya says which parts are missing. Parts that are not released yet do not count. A single movie of a set also shows as a set with missing parts |
+| Zipped seasons | Shown with a note to unzip them. Forgaya never opens a zip                                                                                                                                                                        |
+| Logo           | The F of film strip, resume bar and play button. See [docs/design.md](docs/design.md)                                                                                                                                             |
+| Copyright      | All rights reserved. Nobody may use the code                                                                                                                                                                                      |
+| Repository     | Public, with no secrets in it                                                                                                                                                                                                     |
+| Updates        | The app looks for updates when it opens and by a button in Settings, and asks before installing. Every push to `main` is an update                                                                                                |
 
 ### The 16 approved points
 
@@ -134,12 +164,12 @@ The TMDB key and the login are kept in Windows’ own password store, never in a
 
 ## Notes for later phases
 
-- **Phase 3:** save the TMDB collection of every movie, because phase 4 needs it to say which
-  parts of a set are missing. Today a folder with several movies in it is a set. TMDB must
-  confirm that, or a folder such as “Comedy” would look like one.
-- **Phase 3, too:** TMDB is free for non-commercial use, with credit in the About section. Warning
-  and danger colors are not approved yet, so ask before using them.
-- **Phase 4:** the missing parts inside a set, which the owner asked for in version 1.
+- **Every phase:** the warning and danger colors are not approved yet, so ask before using them.
+  Phase 3 did without them.
+- **Phase 4:** whatever is read from TMDB for episodes follows the same rules as the rest: not
+  older than 6 months, and deleted with the key. See [docs/tmdb.md](docs/tmdb.md).
+- **Phase 5:** two files with different names can be the same TMDB title. Show them as one, with
+  its versions.
 - **Phase 5:** check that VLC still plays the same file before saving its position. See
   [docs/architecture.md](docs/architecture.md).
 - **Phase 6:** TrackIt is `KhaledAhmedElmasry/TrackIt`, a Next.js site with MongoDB Atlas. Its
@@ -153,3 +183,4 @@ The TMDB key and the login are kept in Windows’ own password store, never in a
 - **Phase 7:** ask the owner what people may do with the installed app, because the code’s
   copyright allows no use at all. Ship the license texts of the libraries and the Inter font
   with the installer.
+- **Phase 7, too:** read TMDB’s terms again before version 1 is out.
