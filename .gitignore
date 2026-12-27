@@ -1,0 +1,20 @@
+# Build output
+/target/
+/dist/
+/src-tauri/gen/
+node_modules/
+
+# Test output
+/tests/e2e/pictures/
+
+# Local settings
+.env
+.env.*
+.claude/settings.local.json
+
+# Editors and systems
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
