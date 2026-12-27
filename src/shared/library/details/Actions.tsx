@@ -37,7 +37,7 @@ export function Actions({ videos, isWatched, children }: ActionsProps) {
 
   return (
     <>
-      <div className="mt-6 grid auto-cols-[minmax(190px,max-content)] grid-flow-col auto-rows-[minmax(46px,auto)] gap-3.5">
+      <div className="mt-[26px] grid auto-cols-[minmax(190px,max-content)] grid-flow-col auto-rows-[minmax(46px,auto)] gap-3.5">
         {children}
         <Button look="second" disabled={isBusy} onClick={mark}>
           {isWatched ? t('play.unmark') : t('play.mark')}

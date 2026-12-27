@@ -35,7 +35,7 @@ export function TitleDetails({ title, facts, back, children }: TitleDetailsProps
           </p>
         )}
         {children}
-        <p className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-2">
+        <p className="mt-[18px] flex flex-wrap items-center gap-x-8 gap-y-2">
           {back}
           <Link
             to={linkToMatch(title.key)}

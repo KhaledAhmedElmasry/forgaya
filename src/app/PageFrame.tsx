@@ -41,9 +41,10 @@ export function PageFrame({ address, isBack, visits, children }: PageFrameProps)
   }, [address, visit, visits]);
 
   return (
+    // The room on the left is for the line around what has the focus, which would be cut.
     <main
       ref={main}
-      className="flex min-w-0 flex-1 flex-col overflow-y-auto py-[30px] pr-10"
+      className="-ml-2 flex min-w-0 flex-1 flex-col overflow-y-auto py-[30px] pr-10 pl-2"
     >
       <VisitContext value={visit}>{children}</VisitContext>
     </main>

@@ -26,9 +26,9 @@ type CardProps = {
 /** One title or set on the shelf. Pressing it opens its page. */
 export function Card(props: CardProps) {
   const { to, title, detail, isWatched, asksForHelp, isFromSearch, children } = props;
-  const { t } = useText();
   const id = useId();
-  const notes = [isWatched && `${id}watched`, asksForHelp && `${id}help`].filter(Boolean);
+  const watchedId = isWatched ? `${id}watched` : '';
+  const helpId = asksForHelp ? `${id}help` : '';
 
   // The card has a name of its own, so a screen reader hears the notes by their `id`.
   return (
@@ -36,35 +36,42 @@ export function Card(props: CardProps) {
       to={to}
       state={isFromSearch ? FROM_SEARCH : undefined}
       aria-label={detail === null ? title : `${title} ${detail}`}
-      aria-describedby={notes.join(' ') || undefined}
+      aria-describedby={`${watchedId} ${helpId}`.trim() || undefined}
       draggable={false}
       className="group block rounded-card"
     >
       <span className="relative block">
         {children}
-        {isWatched && <Tick id={`${id}watched`} label={t('play.watched')} />}
+        {isWatched && <Tick id={watchedId} />}
       </span>
       <Caption title={title}>{detail}</Caption>
-      {asksForHelp && (
-        <span id={`${id}help`} className="block text-main text-sm">
-          {t('help.needs')}
-        </span>
-      )}
+      {asksForHelp && <HelpNote id={helpId} />}
     </Link>
   );
 }
 
-type TickProps = {
+type NoteProps = {
   id: string;
-  label: string;
 };
 
-function Tick({ id, label }: TickProps) {
+function HelpNote({ id }: NoteProps) {
+  const { t } = useText();
+
+  return (
+    <span id={id} className="block text-main text-sm">
+      {t('help.needs')}
+    </span>
+  );
+}
+
+function Tick({ id }: NoteProps) {
+  const { t } = useText();
+
   return (
     <span className="absolute top-2 right-2 flex size-[26px] items-center justify-center rounded-full bg-main text-deep">
       <Icon name="tick" size={18} />
       <span id={id} hidden>
-        {label}
+        {t('play.watched')}
       </span>
     </span>
   );

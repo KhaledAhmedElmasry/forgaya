@@ -19,7 +19,7 @@ export function Banner({ title, text, backdrop = null, children }: BannerProps) 
   return (
     <section
       aria-labelledby={id}
-      className="relative h-[270px] shrink-0 overflow-hidden rounded-card bg-second"
+      className={`relative h-[270px] shrink-0 overflow-hidden rounded-card ${hasPicture ? 'bg-background' : 'bg-second'}`}
     >
       {hasPicture ? (
         <>
@@ -31,7 +31,7 @@ export function Banner({ title, text, backdrop = null, children }: BannerProps) 
             className="absolute inset-0 size-full object-cover object-[50%_25%]"
           />
           {/* A bright picture would swallow the words on it. */}
-          <div className="absolute inset-0 bg-linear-to-r from-background/85 to-70% to-transparent" />
+          <div className="absolute inset-0 bg-linear-to-r from-background/90 via-40% via-background/65 to-80% to-transparent" />
         </>
       ) : (
         <Scenery />

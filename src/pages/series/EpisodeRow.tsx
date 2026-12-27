@@ -29,7 +29,7 @@ export function EpisodeRow({ video, episode, isNext }: EpisodeRowProps) {
     >
       {isNext && <span className="absolute left-0 h-[38px] w-1 rounded-full bg-main" />}
       <span
-        className={`w-16 shrink-0 text-center font-bold text-info ${numbers.length > 3 ? 'text-base' : 'text-xl'}`}
+        className={`w-16 shrink-0 pl-1 text-center font-bold text-info ${numbers.length > 3 ? 'text-base' : 'text-xl'}`}
       >
         {numbers}
       </span>
