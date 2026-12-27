@@ -53,25 +53,54 @@ changed. See [tmdb.md](tmdb.md#tmdbs-rules).
 
 ## The pages
 
-| Page              | What is on it                                                                                                    |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Home              | The title to go on with, large. Then Continue watching, a row of movies and a row of series                      |
-| Movies, Series    | Posters in a grid                                                                                                |
-| A movie, a series | The poster, the description, Play or Continue, “Mark as watched”. A series has its seasons and episodes under it |
-| A set             | Its movies, and the parts that are missing                                                                       |
-| Search            | Movies, sets and series, while the viewer types                                                                  |
-| “Wrong title?”    | Picks another title of TMDB                                                                                      |
+| Page              | What is on it                                                                                                                                 |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home              | The title to go on with, large. Then Continue watching, a row of movies and a row of series                                                   |
+| Movies, Series    | Posters in a grid                                                                                                                             |
+| A movie, a series | The poster, the description, Play or Continue, “Mark as watched”. A series has [its seasons and episodes](#the-episodes-of-a-series) under it |
+| A set             | Its movies, and the parts that are missing                                                                                                    |
+| Search            | Movies, sets and series, while the viewer types                                                                                               |
+| “Wrong title?”    | Picks another title of TMDB                                                                                                                   |
 
 ![The app with a video that plays](assets/app-playing.png)
 
-Three things were not on the approved pictures. They use the same colors and shapes, and wait for
+Two things were not on the approved pictures. They use the same colors and shapes, and wait for
 the owner’s word:
 
 - **The bar “Playing in VLC”**, under the page while a video plays. Problems with playing show there
   too.
 - **The two questions** in the middle of the window: the next episode, and which copy to play.
-- **The Play button in the row of an episode**, where the pictures had a small triangle. It shows
-  for the row under the mouse or the keyboard, and for the episode that comes next.
+
+### The episodes of a series
+
+![A series, with the mouse on its second episode](assets/app-series.png)
+
+The owner tried a large Play button in each row and did not like it. On 27 December 2026 they
+approved this in its place, “similar to how Netflix works”, with the colors left as they are:
+
+- **The whole row plays.** Pressing it anywhere starts the episode, or goes on where the viewer
+  stopped. Only the circle on the right does something else: it marks the episode.
+- **A small round play button** shows on the picture while the mouse is on the row, and goes when
+  the mouse leaves. With the keyboard it shows on the row that has the line around it.
+- **A thin line under the picture** shows how far the viewer got.
+- **The current episode** has a lighter row, with a green mark at its left edge.
+- **In the row** are the number, the picture, the name, how long it is, and the description under
+  the name, in two lines at most.
+- **The seasons** are one drop-down list. It says how many episodes each has, and which seasons are
+  watched. With one season there is only its name.
+
+What follows from that, and was not said by the owner:
+
+- While an episode plays, its row says “Playing in VLC” and has no play button.
+- “Play from the beginning” is small text under the time of a started episode. It shows together
+  with the play button.
+- A row is always 96 high, so none moves when its description comes. Without a description, that
+  room stays empty.
+- The list of seasons opens under its button, or over it when there is more room. It stays inside
+  the page, so the bar “Playing in VLC” never covers it.
+
+Nothing that shows for the keyboard may stay behind after a press of the mouse. That was a fault in
+version 0.5.0, and `src/app/useKeyboardMark.ts` and tests in `tests/e2e` hold it.
 
 ## Logo
 
