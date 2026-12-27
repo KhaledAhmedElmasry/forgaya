@@ -4,9 +4,9 @@ import { Actions } from '@/shared/library/details/Actions';
 import { HowFar } from '@/shared/library/details/HowFar';
 import { TitleDetails } from '@/shared/library/details/TitleDetails';
 import { useSavedLibrary } from '@/shared/library/LibraryContext';
-import { findTitle, linkToSet, setWith } from '@/shared/library/titles';
+import { linkToSet, linkToTitle, setWith } from '@/shared/library/titles';
+import { useOpenTitle } from '@/shared/library/useOpenTitle';
 import { useTimeWords } from '@/shared/library/useTimeWords';
-import { useTitleKey } from '@/shared/library/useTitleKey';
 import { WayBack } from '@/shared/library/WayBack';
 import { PlayButton } from '@/shared/playing/PlayButton';
 import { useText } from '@/shared/text';
@@ -14,14 +14,13 @@ import { useText } from '@/shared/text';
 /** What a movie is, how far the viewer is with it, and the button that plays it. */
 export function MovieTitlePage() {
   const library = useSavedLibrary();
-  const key = useTitleKey('movie');
+  const { title: movie, movedTo } = useOpenTitle('movie');
 
-  if (library === undefined) {
+  if (movie === undefined) {
     return null;
   }
-  const movie = library && findTitle(library, key);
-  if (!movie || !('path' in movie)) {
-    return <Navigate to="/movies" replace />;
+  if (!library || movie === null || !('path' in movie)) {
+    return <Navigate to={movedTo ? linkToTitle(movedTo.key) : '/movies'} replace />;
   }
   return <MovieDetails movie={movie} shelf={library.movies} />;
 }

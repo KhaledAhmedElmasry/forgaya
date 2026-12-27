@@ -10,7 +10,7 @@ type Entry = {
 };
 
 /** All the names of a library, ready to be compared with what is typed. */
-export type NameList = Entry[];
+type NameList = Entry[];
 
 export function listNames({ movies, series }: Library): NameList {
   const namesOf = ({ title, fileTitle }: Movie | Series) => [

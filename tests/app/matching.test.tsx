@@ -48,7 +48,7 @@ test('a word that comes after the end does not start the matching again', async 
   await screen.findByText('1 movie and 0 series');
   await waitFor(() => {
     report({ done: 1, total: 2 });
-    expect(screen.getByText('Getting names and posters: 1 of 2')).toBeVisible();
+    expect(screen.getByText('Getting names and pictures: 1 of 2')).toBeVisible();
   });
 
   run.answer({ done: 2, total: 2 });
@@ -161,4 +161,38 @@ test('an answer shows as soon as it is saved, also while newer names are loaded'
   await act(async () => afterKeeping.answer());
 
   expect(screen.getByRole('status')).toHaveTextContent('You kept the name of your file.');
+});
+
+test('a picked title gets its pictures and episodes without a new scan', async () => {
+  let isPicked = false;
+  let matches = 0;
+  rustAnswers({
+    library: () =>
+      madeUpLibrary({
+        movies: [
+          {
+            movie: movie('Loose Ends', null, { state: isPicked ? 'picked' : 'notFound' }),
+          },
+        ],
+      }),
+    check_library: () => NOTHING_NEW,
+    has_tmdb_key: () => true,
+    search_titles: () => [
+      { id: 7, title: 'Loose Ends', year: 1999, overview: null, poster: null },
+    ],
+    match_titles: () => {
+      matches += 1;
+      return { done: 0, total: 0 };
+    },
+    pick_title: () => {
+      isPicked = true;
+    },
+  });
+  const user = userEvent.setup();
+  openApp('#/movies/match/looseends');
+  await waitFor(() => expect(matches).toBe(1));
+
+  await user.click(await screen.findByRole('button', { name: /^Loose Ends/ }));
+
+  await waitFor(() => expect(matches).toBe(2));
 });

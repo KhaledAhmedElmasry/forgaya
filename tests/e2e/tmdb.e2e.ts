@@ -16,7 +16,7 @@ let app: AppWindow;
 beforeAll(async () => {
   makeMedia(media);
   tmdb = await startFakeTmdb();
-  app = await openAppWindow(data, tmdb.address);
+  app = await openAppWindow(data, { tmdb: tmdb.address });
   await fillInFolders(app, media);
   await app.press('//button[. = "Scan my folders"]');
   await app.see('//h1[. = "Your library is ready"]');
@@ -105,7 +105,7 @@ test('the right key is saved, and Home counts the titles that are asked about', 
   await app.open('Home');
   // 13 movies and 4 series.
   expect(await app.text('//main//p[@role = "status"]')).toMatch(
-    /^Getting names and posters: \d+ of 17$/,
+    /^Getting names and pictures: \d+ of 17$/,
   );
   await app.takePicture('tmdb-home-matching');
 
@@ -173,8 +173,6 @@ test('the series have their posters, and the one with enough seasons is taken', 
     ...withoutPoster('Old Riders'),
     ...withPoster('The Clockmakers', 'Tide Pool'),
   ]);
-  await app.press('//button[contains(., "Northern Lights")]');
-  await app.see('//section[h2[. = "Season 2"]]');
   await app.takePicture('tmdb-series');
 });
 
@@ -250,6 +248,7 @@ test('the name of the file can stay, and then only the file still needs help', a
 test('a wrong match is put right', async () => {
   await app.open('Movies');
   await app.press('//a[@aria-label = "The Last Ferry 2019"]');
+  await app.press('//main//a[. = "Wrong title?"]');
   await says('Forgaya found this title by its name.');
 
   await app.press('//button[. = "Search"]');
@@ -288,6 +287,10 @@ test('the key is sent with questions alone, and is not in the saved data', () =>
   const pictures = tmdb.asked.filter((address) => address.startsWith('/t/p/'));
   expect(pictures.length).toBeGreaterThan(10);
   expect(pictures.filter((address) => address.includes(MADE_UP_KEY))).toEqual([]);
+  // One of each kind, in the size that the app shows it in.
+  expect(pictures).toContain('/t/p/w342/bakery-1.png');
+  expect(pictures).toContain('/t/p/w1280/mountains-1.png');
+  expect(pictures).toContain('/t/p/w300/mountains-7.png');
 
   const saved = readdirSync(data, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
@@ -330,7 +333,7 @@ test('after a restart without TMDB, the names and posters still show', async () 
   const { address } = tmdb;
   await tmdb.stop();
 
-  app = await openAppWindow(data, address);
+  app = await openAppWindow(data, { tmdb: address });
 
   await app.open('Movies');
   await app.see('//a[@aria-label = "The Night Bakery 2023"]');

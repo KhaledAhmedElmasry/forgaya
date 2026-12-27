@@ -5,11 +5,11 @@ type Look = 'main' | 'second';
 
 /** A place that wants all its buttons larger sets these two sizes around them. */
 const SHAPE =
-  'inline-flex min-h-(--button-height,42px) min-w-(--button-width,0) shrink-0 items-center justify-center rounded-control px-6 font-bold disabled:cursor-default disabled:opacity-50';
+  'inline-flex min-h-(--button-height,42px) min-w-(--button-width,0) shrink-0 items-center justify-center whitespace-nowrap rounded-control px-6 font-bold disabled:cursor-default disabled:opacity-50 aria-disabled:cursor-default aria-disabled:opacity-70';
 
 const LOOKS: Record<Look, string> = {
-  main: 'bg-main text-deep enabled:hover:bg-text',
-  second: 'bg-raised text-text enabled:hover:bg-line',
+  main: 'bg-main text-deep enabled:not-aria-disabled:hover:bg-text',
+  second: 'bg-raised text-text enabled:not-aria-disabled:hover:bg-line',
 };
 
 const LINK_LOOKS: Record<Look, string> = {
@@ -21,6 +21,10 @@ type ButtonProps = Omit<ComponentProps<'button'>, 'className'> & {
   look?: Look;
 };
 
+/**
+ * With `aria-disabled` in place of `disabled` the keyboard can stay on it. It is less
+ * pale then, because it still has something to say.
+ */
 export function Button({ look = 'main', ...props }: ButtonProps) {
   return <button type="button" {...props} className={`${SHAPE} ${LOOKS[look]}`} />;
 }

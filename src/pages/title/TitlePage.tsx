@@ -4,8 +4,8 @@ import type { Movie, Series, Title, TitleKind } from '@/shared/bridge/library';
 import { HelpLink } from '@/shared/library/HelpLink';
 import { useLibrary } from '@/shared/library/LibraryContext';
 import { Poster } from '@/shared/library/Poster';
-import { findTitle, linkToTitle, needsHelp } from '@/shared/library/titles';
-import { useTitleKey } from '@/shared/library/useTitleKey';
+import { linkToMatch, linkToTitle, needsHelp } from '@/shared/library/titles';
+import { useOpenTitle } from '@/shared/library/useOpenTitle';
 import { useText } from '@/shared/text';
 import { BackLink } from '@/shared/ui/BackLink';
 import { ButtonLink } from '@/shared/ui/Button';
@@ -19,17 +19,17 @@ type TitlePageProps = {
 /** Where the viewer says which title of TMDB one of theirs is. */
 export function TitlePage({ kind }: TitlePageProps) {
   const { t } = useText();
-  const key = useTitleKey(kind);
-  const { library, hasKey } = useLibrary();
+  const { title, movedTo } = useOpenTitle(kind);
+  const { hasKey } = useLibrary();
   const state = useRef<HTMLParagraphElement>(null);
 
-  if (library === undefined || hasKey === undefined) {
+  if (title === undefined || hasKey === undefined) {
     return null;
   }
 
-  const title = library && findTitle(library, key);
-  if (!title) {
-    return <Navigate to={kind === 'movie' ? '/movies' : '/series'} replace />;
+  if (title === null) {
+    const shelf = kind === 'movie' ? '/movies' : '/series';
+    return <Navigate to={movedTo ? linkToMatch(movedTo.key) : shelf} replace />;
   }
 
   return (
@@ -100,7 +100,7 @@ function Facts({ title, hasKey, stateRef }: FactsProps) {
           {'path' in title ? (
             <Fact name={t('titlePage.file')}>{title.path}</Fact>
           ) : (
-            <Fact name={t('titlePage.seasons')}>{title.seasons.length}</Fact>
+            <Fact name={t('series.seasons')}>{title.seasons.length}</Fact>
           )}
         </dl>
       </div>
@@ -117,7 +117,9 @@ function Fact({ name, children }: FactProps) {
   return (
     <>
       <dt className="text-info">{name}</dt>
-      <dd className="wrap-anywhere">{children}</dd>
+      <dd dir="auto" className="text-left wrap-anywhere">
+        {children}
+      </dd>
     </>
   );
 }

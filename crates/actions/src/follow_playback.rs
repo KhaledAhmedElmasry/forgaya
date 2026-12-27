@@ -1,50 +1,66 @@
-use std::thread;
-use std::time::Duration;
-
 use forgaya_core::PlaybackPosition;
 
 use crate::{PlaybackStatus, PlayerError, PlayerSession};
 
-/// Follows an open player until it is closed.
+/// Follows an open player until it is closed, or until `wait` says to stop.
 ///
-/// Every new position goes to `on_progress`. The answer is the last position
-/// the player gave, or `None` if it was closed before it gave one.
+/// `wait` is called between two looks. Everything new goes to `on_change`. The answer
+/// is the last position the player gave, or `None` if it was closed before it gave one.
+///
+/// A look that fails is only passed over, because the player is still there: it can be
+/// busy, or the computer slept.
 pub fn follow_playback(
     session: &mut dyn PlayerSession,
-    check_every: Duration,
-    on_progress: &mut dyn FnMut(PlaybackPosition),
+    wait: &mut dyn FnMut() -> bool,
+    on_change: &mut dyn FnMut(PlaybackStatus),
 ) -> Result<Option<PlaybackPosition>, PlayerError> {
-    let mut last = None;
+    let mut position = None;
+    let mut last = PlaybackStatus::Loading;
 
     loop {
-        match session.status()? {
-            PlaybackStatus::Closed => return Ok(last),
-            PlaybackStatus::At(position) if last != Some(position) => {
-                last = Some(position);
-                on_progress(position);
+        match session.status() {
+            Ok(PlaybackStatus::Closed) => return Ok(position),
+            Ok(PlaybackStatus::Loading) => {}
+            Ok(status) if status == last => {}
+            Ok(status) => {
+                if let PlaybackStatus::At(new) = status {
+                    position = Some(new);
+                }
+                last = status;
+                on_change(status);
             }
-            PlaybackStatus::At(_) | PlaybackStatus::Loading => {}
+            Err(error @ PlayerError::ClosedEarly(_)) => return Err(error),
+            Err(_) => {}
         }
 
-        thread::sleep(check_every);
+        if !wait() {
+            return Ok(position);
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use std::collections::VecDeque;
+    use std::time::Duration;
 
     use super::*;
-    use crate::PlaybackStatus::{At, Closed, Loading};
+    use crate::PlaybackStatus::{At, Closed, Loading, NoLength};
+
+    type Answer = Result<PlaybackStatus, PlayerError>;
 
     /// A player that gives a fixed list of answers, then fails if asked again.
-    struct ScriptedSession(VecDeque<Result<PlaybackStatus, PlayerError>>);
+    struct ScriptedSession(VecDeque<Answer>);
 
     impl PlayerSession for ScriptedSession {
-        fn status(&mut self) -> Result<PlaybackStatus, PlayerError> {
+        fn status(&mut self) -> Answer {
             self.0
                 .pop_front()
                 .expect("the player was asked again after it closed or failed")
+        }
+
+        fn closed_at_once(&self) -> bool {
+            false
         }
 
         fn close(&mut self) -> Result<(), PlayerError> {
@@ -56,15 +72,35 @@ mod tests {
         PlaybackPosition::new(Duration::from_secs(secs), Duration::from_secs(100)).unwrap()
     }
 
-    fn follow(
-        answers: Vec<Result<PlaybackStatus, PlayerError>>,
-    ) -> (Result<Option<PlaybackPosition>, PlayerError>, Vec<u64>) {
+    /// Follows for `looks` looks at most.
+    fn follow_for(
+        looks: usize,
+        answers: Vec<Answer>,
+    ) -> (
+        Result<Option<PlaybackPosition>, PlayerError>,
+        Vec<PlaybackStatus>,
+    ) {
         let mut session = ScriptedSession(answers.into());
         let mut seen = Vec::new();
-        let last = follow_playback(&mut session, Duration::ZERO, &mut |p| {
-            seen.push(p.elapsed().as_secs());
-        });
+        let mut left = looks;
+        let last = follow_playback(
+            &mut session,
+            &mut || {
+                left -= 1;
+                left > 0
+            },
+            &mut |status| seen.push(status),
+        );
         (last, seen)
+    }
+
+    fn follow(
+        answers: Vec<Answer>,
+    ) -> (
+        Result<Option<PlaybackPosition>, PlayerError>,
+        Vec<PlaybackStatus>,
+    ) {
+        follow_for(usize::MAX, answers)
     }
 
     #[test]
@@ -73,6 +109,7 @@ mod tests {
             Ok(Loading),
             Ok(At(position(5))),
             Ok(At(position(42))),
+            Ok(Loading),
             Ok(Closed),
         ]);
 
@@ -80,8 +117,10 @@ mod tests {
     }
 
     #[test]
-    fn it_reports_a_position_only_when_it_changes() {
+    fn it_reports_only_what_is_new() {
         let (_, seen) = follow(vec![
+            Ok(NoLength),
+            Ok(NoLength),
             Ok(At(position(5))),
             Ok(At(position(5))),
             Ok(At(position(6))),
@@ -89,7 +128,10 @@ mod tests {
             Ok(Closed),
         ]);
 
-        assert_eq!(seen, [5, 6, 3]);
+        assert_eq!(
+            seen,
+            [NoLength, At(position(5)), At(position(6)), At(position(3))]
+        );
     }
 
     #[test]
@@ -101,12 +143,32 @@ mod tests {
     }
 
     #[test]
-    fn a_player_error_is_passed_on() {
+    fn a_look_that_fails_does_not_end_it() {
         let (last, _) = follow(vec![
             Ok(At(position(5))),
             Err(PlayerError::UnexpectedAnswer("nonsense".into())),
+            Err(PlayerError::LostContact(std::io::ErrorKind::Other.into())),
+            Ok(At(position(9))),
+            Ok(Closed),
         ]);
 
-        assert!(matches!(last, Err(PlayerError::UnexpectedAnswer(_))));
+        assert_eq!(last.unwrap(), Some(position(9)));
+    }
+
+    #[test]
+    fn a_player_that_could_not_open_the_video_is_an_error() {
+        let (last, _) = follow(vec![
+            Ok(Loading),
+            Err(PlayerError::ClosedEarly("code 1".into())),
+        ]);
+
+        assert!(matches!(last, Err(PlayerError::ClosedEarly(_))));
+    }
+
+    #[test]
+    fn it_stops_when_it_is_told_to_and_gives_the_last_position() {
+        let (last, _) = follow_for(2, vec![Ok(At(position(5))), Ok(At(position(6)))]);
+
+        assert_eq!(last.unwrap(), Some(position(6)));
     }
 }

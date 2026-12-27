@@ -1,5 +1,6 @@
 import type { Episode, Library, Movie, Series, Watch } from '@/shared/bridge/library';
 import type { VideoKey } from '@/shared/bridge/playing';
+import { episodesOf, isTouched, nextOf } from '@/shared/library/episodes';
 import { moviesOf } from '@/shared/library/titles';
 
 /** Something the viewer started and can go on with. */
@@ -35,19 +36,12 @@ function startedMovie(movie: Movie): Dated[] {
 
 /** A series goes on with its next episode, even when that one was not started. */
 function startedSeries(series: Series): Dated[] {
-  const episodes = series.seasons.flatMap((season) => season.episodes);
-  const playedAt = Math.max(0, ...episodes.map(({ watch }) => watch.changedAt));
+  const touched = episodesOf(series).filter(isTouched);
   const episode = nextOf(series);
-  if (playedAt === 0 || episode === undefined) {
+  if (touched.length === 0 || episode === undefined) {
     return [];
   }
+  const playedAt = Math.max(...touched.map(({ watch }) => watch.changedAt));
   const video = { title: series.key, episode: series.next };
   return [{ playedAt, entry: { title: series, video, episode, watch: episode.watch } }];
-}
-
-/** The episode that Continue plays. */
-export function nextOf({ next, seasons }: Series): Episode | undefined {
-  return seasons
-    .find(({ number }) => number === next?.season)
-    ?.episodes.find(({ first }) => first === next?.episode);
 }

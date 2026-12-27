@@ -125,7 +125,6 @@ export type Episode = {
   first: number;
   last: number;
   title: string | null;
-  overview: string | null;
   /** The file of its picture on this computer. */
   still: string | null;
   minutes: number | null;

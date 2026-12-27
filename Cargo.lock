@@ -806,9 +806,9 @@ dependencies = [
 
 [[package]]
 name = "field-offset"
-version = "0.3.7"
+version = "0.3.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3b0a5cff589680ff103df1735af675a35ebc6c8cf4e380414febcd1d08c7e26a"
+checksum = "ad8997c5852f91b33ca373ba3682ce7bb3f17e42f92b801a138cd9ecec0b596c"
 dependencies = [
  "memoffset",
 ]
@@ -886,7 +886,7 @@ checksum = "aa9a19cbb55df58761df49b23516a86d432839add4af60fc256da840f66ed35b"
 
 [[package]]
 name = "forgaya"
-version = "0.3.0"
+version = "0.5.0"
 dependencies = [
  "forgaya-actions",
  "forgaya-core",
@@ -894,6 +894,7 @@ dependencies = [
  "forgaya-store",
  "forgaya-tmdb",
  "forgaya-vault",
+ "forgaya-vlc",
  "open",
  "rusqlite",
  "serde",
@@ -907,7 +908,7 @@ dependencies = [
 
 [[package]]
 name = "forgaya-actions"
-version = "0.3.0"
+version = "0.5.0"
 dependencies = [
  "forgaya-core",
  "thiserror 2.0.24",
@@ -915,7 +916,7 @@ dependencies = [
 
 [[package]]
 name = "forgaya-core"
-version = "0.3.0"
+version = "0.5.0"
 dependencies = [
  "regex",
  "unicode-normalization",
@@ -923,7 +924,7 @@ dependencies = [
 
 [[package]]
 name = "forgaya-folders"
-version = "0.3.0"
+version = "0.5.0"
 dependencies = [
  "forgaya-actions",
  "forgaya-core",
@@ -933,17 +934,23 @@ dependencies = [
 
 [[package]]
 name = "forgaya-speed"
-version = "0.3.0"
+version = "0.5.0"
 dependencies = [
  "forgaya-actions",
  "forgaya-core",
  "forgaya-folders",
  "forgaya-store",
+ "forgaya-tmdb",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "time",
 ]
 
 [[package]]
 name = "forgaya-store"
-version = "0.3.0"
+version = "0.5.0"
 dependencies = [
  "forgaya-actions",
  "forgaya-core",
@@ -954,7 +961,7 @@ dependencies = [
 
 [[package]]
 name = "forgaya-tmdb"
-version = "0.3.0"
+version = "0.5.0"
 dependencies = [
  "forgaya-actions",
  "forgaya-core",
@@ -966,7 +973,7 @@ dependencies = [
 
 [[package]]
 name = "forgaya-vault"
-version = "0.3.0"
+version = "0.5.0"
 dependencies = [
  "forgaya-actions",
  "keyring-core",
@@ -975,7 +982,7 @@ dependencies = [
 
 [[package]]
 name = "forgaya-vlc"
-version = "0.3.0"
+version = "0.5.0"
 dependencies = [
  "base64 0.23.1",
  "forgaya-actions",
@@ -990,7 +997,7 @@ dependencies = [
 
 [[package]]
 name = "forgaya-vlc-trial"
-version = "0.3.0"
+version = "0.5.0"
 dependencies = [
  "forgaya-actions",
  "forgaya-core",

@@ -8,6 +8,7 @@ import type {
   Title,
   TitleKey,
 } from '@/shared/bridge/library';
+import { episodesOf } from './episodes';
 
 /** The movies on the shelf, with those inside a set. */
 export const moviesOf = (cards: MovieCard[]): Movie[] =>
@@ -28,6 +29,18 @@ export function findTitle(
   const titles = kind === 'movie' ? moviesOf(movies) : series;
   return titles.find(({ key }) => key.name === name && key.year === year);
 }
+
+/** The title of the same kind that has a file of this one. */
+export function findWithFileOf({ movies, series }: Library, title: Movie | Series) {
+  const paths = new Set(pathsOf(title));
+  const titles = title.key.kind === 'movie' ? moviesOf(movies) : series;
+  return titles.find((other) => pathsOf(other).some((path) => paths.has(path)));
+}
+
+const pathsOf = (title: Movie | Series) =>
+  ('seasons' in title ? episodesOf(title) : [title])
+    .flatMap(({ versions }) => versions)
+    .map(({ path }) => path);
 
 /** The set that a movie is in, if it is in one. */
 export const setWith = (cards: MovieCard[], movie: Movie) =>

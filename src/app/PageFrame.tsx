@@ -1,5 +1,10 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
-import { newVisit, type Visit, VisitContext } from '@/shared/visits/visit';
+import {
+  newVisit,
+  type PressedLink,
+  type Visit,
+  VisitContext,
+} from '@/shared/visits/visit';
 
 /** The pages that were open before, by their address. */
 export type Visits = {
@@ -36,7 +41,7 @@ export function PageFrame({ address, isBack, visits, children }: PageFrameProps)
     return () => {
       visit.scrollTop = page.scrollTop;
       visits.hadFocus = page.contains(document.activeElement);
-      visit.link = visits.hadFocus ? addressOf(document.activeElement) : null;
+      visit.link = visits.hadFocus ? pressedIn(page) : null;
     };
   }, [address, visit, visits]);
 
@@ -44,22 +49,31 @@ export function PageFrame({ address, isBack, visits, children }: PageFrameProps)
     // The room on the left is for the line around what has the focus, which would be cut.
     <main
       ref={main}
-      className="-ml-2 flex min-w-0 flex-1 flex-col overflow-y-auto py-[30px] pr-10 pl-2"
+      className="-ml-2 flex min-h-0 flex-1 flex-col overflow-y-auto py-[30px] pr-10 pl-2"
     >
       <VisitContext value={visit}>{children}</VisitContext>
     </main>
   );
 }
 
-const addressOf = (element: Element | null) => element?.getAttribute('href') ?? null;
+const linksTo = (page: HTMLElement, address: string) =>
+  [...page.querySelectorAll('a')].filter((link) => link.getAttribute('href') === address);
+
+function pressedIn(page: HTMLElement): PressedLink | null {
+  const pressed = [...page.querySelectorAll('a')].find((link) => link.matches(':focus'));
+  const address = pressed?.getAttribute('href');
+  return pressed && address
+    ? { address, index: linksTo(page, address).indexOf(pressed) }
+    : null;
+}
 
 /**
  * What was pressed left with its page. The keyboard goes on from the same link when
  * the viewer comes back, and else from the title, which a screen reader then says.
  */
-function focusOn(page: HTMLElement, link: string | null) {
-  const pressed =
-    link && [...page.querySelectorAll('a')].find((other) => addressOf(other) === link);
+function focusOn(page: HTMLElement, link: PressedLink | null) {
+  const links = link ? linksTo(page, link.address) : [];
+  const pressed = links[link?.index ?? 0] ?? links[0];
   const title = page.querySelector('h1');
   if (pressed) {
     pressed.focus({ preventScroll: true });

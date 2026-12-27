@@ -2,8 +2,8 @@
 
 Last updated: 27 December 2026
 
-**Now:** phase 3 is built, as version 0.3.0, and waits for the owner to try it on their PC.
-**Next:** phase 4, on the owner’s word.
+**Now:** phases 4 and 5 are built together, as version 0.5.0, and wait for the owner to try them on
+their PC. **Next:** phase 6, on the owner’s word.
 
 ## Phases
 
@@ -11,48 +11,88 @@ Last updated: 27 December 2026
 | --- | ---------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------- |
 | 1   | Foundation | The repo, the docs, the CI/CD files, an empty app in the approved design, the VLC trial                              | Done, 27 December 2026      |
 | 2   | Scanning   | Choosing folders, then finding movies, series, seasons, episodes and subtitles                                       | Done, 27 December 2026      |
-| 3   | Matching   | TMDB names and posters, the missing parts of movie sets, saved data, the “Needs your help” list                      | Waiting for the owner’s try |
-| 4   | Library    | The home, movies, series, search and settings screens, with the names, pictures and descriptions of episodes         | Not started                 |
-| 5   | Playing    | VLC, saved minutes, resume, Continue watching                                                                        | Not started                 |
+| 3   | Matching   | TMDB names and posters, the missing parts of movie sets, saved data, the “Needs your help” list                      | Done, 27 December 2026      |
+| 4   | Library    | The home, movies, series, search and settings screens, with the names, pictures and descriptions of episodes         | Waiting for the owner’s try |
+| 5   | Playing    | VLC, saved minutes, resume, Continue watching                                                                        | Waiting for the owner’s try |
 | 6   | TrackIt    | The TrackIt pull request, accounts and sync                                                                          | Not started                 |
 | 7   | Version 1  | A full check of every feature and button, CI/CD switched on, automatic updates, the installer, the merge into `main` | Not started                 |
 
 A phase is finished when its tests pass **and** it works when the owner tries it on their PC.
 
-## Phase 3
+## Phases 4 and 5
 
-| Piece                                                                       | State                                                                                                  |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Deciding which TMDB title a movie or series is                              | Tested with made-up titles. The rules are in [docs/tmdb.md](docs/tmdb.md)                              |
-| Asking TMDB for names, posters and sets                                     | Tested against made-up answers in the shape of TMDB’s documentation. **The real TMDB was never asked** |
-| Saving them, and showing them without the internet                          | Tested with real files and a real SQLite file on Linux. **Not proven on Windows**                      |
-| Movie sets, with “You don’t have this part”                                 | Tested with made-up sets, also in the real window on Linux                                             |
-| “Needs your help”: searching TMDB, picking a title, keeping the file’s name | Tested with made-up answers, also in the real window on Linux                                          |
-| The TMDB key: typing, checking, changing, removing                          | Tested, with the key in memory. The real store was only tried under Wine. **Not proven on Windows**    |
-| The credit in About                                                         | There, with TMDB’s logo and the exact words that its terms ask for                                     |
+Built side by side, because the pages and playing need each other. The owner asked for that on 27
+December 2026.
 
-There is no TMDB key in the cloud, and there must never be one in this repository. So these four
-have never been tried, and only the owner can prove them:
+| Piece                                                                                    | State                                                                                                           |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Home, Movies, Series, a movie, a series with its episodes, a set, Search, “Wrong title?” | Tested, also in the real window on Linux. **Not proven on Windows**                                             |
+| Names, pictures and minutes of episodes, descriptions and wide pictures of titles        | Tested against made-up answers in the shape of TMDB’s documentation. **The real TMDB was not asked**            |
+| Opening a video in VLC, saving its minute, going on there                                | Tested with the real VLC 3.0.20 in the real window on Linux. On Windows only the VLC trial of phase 1 is proven |
+| The next episode, two copies, one video taking the place of another                      | The same                                                                                                        |
+| Closing Forgaya while VLC plays, and opening it again                                    | The same. **Windows hides windows and locks files in its own way, so this is the one to try with care**         |
+| Subtitles beside the video                                                               | The same, with made-up subtitles                                                                                |
+| Two files that are the same TMDB title                                                   | Shown as one title with two copies. Tested with made-up titles                                                  |
+| Data of version 0.3.0                                                                    | Kept. Tested with a database in the shape of 0.3.0. The first start after it asks TMDB for the details once     |
 
-- The real TMDB, with a real key
-- The real posters, on screen
-- The real Windows Credential Manager, where the key is kept. Wine only imitates it
-- Opening the key page in the browser, from the app on Windows
-
-Not in this phase:
-
-- Names, pictures and descriptions of episodes: phase 4.
-- Two files with different names that are the same TMDB title show as two movies: phase 5 joins
-  them, together with choosing a version.
+62 tests open the real window, 18 of them with the real VLC. After both phases were joined, four
+reviews tried to break them, and about 30 faults were fixed, each with a test where one was
+possible.
 
 ### Waiting for the owner
 
-- [ ] Install version 0.3.0 over the old one. The folders should still be there
-- [ ] In Settings, open the key page, get a free key and save it
-- [ ] Look through Movies and Series for a wrong name or poster
-- [ ] Open a set and check the parts it calls missing
-- [ ] Go through “Needs your help”
-- [ ] Close the app, open it without the internet, and see that the names and posters are there
+- [ ] Install version 0.5.0 over the old one. Folders, key and names should still be there
+- [ ] Play a movie, close VLC, and press Continue on Home
+- [ ] Let an episode end, or jump near its end and close VLC. The next one should be offered
+- [ ] Play something else while VLC is open
+- [ ] Close Forgaya while VLC plays, close VLC later, open Forgaya and look at the minute
+- [ ] Play a movie of which there are two copies, and one that has subtitles
+- [ ] Look through the pages, and say if the bar “Playing in VLC” may stay
+
+### Questions for the owner
+
+None of these stops the work. Each has the smallest answer for now.
+
+| Question                                                                                                                  | Now                                    |
+| ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| Where should the description of an episode show? The approved picture has no place for it, and it can give the story away | It is saved and not shown              |
+| VLC asks its own question before a broken AVI. Should Forgaya have VLC repair the index by itself?                        | VLC asks                               |
+| Should a video that is marked as watched while it plays stay marked?                                                      | Its minute comes back at the next save |
+| When an earlier episode is marked by hand, should Continue go on from there?                                              | Yes, because it was marked last        |
+| Should there be a way to take a title out of Continue watching without marking it as watched?                             | No                                     |
+| Should marking a whole series ask first? Taking the mark away does not bring the old marks back                           | It does not ask                        |
+
+### Speed
+
+Measured on 27 December 2026 in the cloud, on Linux without a graphics card, with a built app. The
+first column is about the size of the owner’s library.
+
+| Work                               | 149 movies, 40 series, 1,500 episodes | 1,999 movies, 200 series, 20,000 episodes |
+| ---------------------------------- | ------------------------------------- | ----------------------------------------- |
+| The library, from Rust             | 6 ms                                  | 91 ms                                     |
+| Home, after the page starts        | 0.26 to 0.34 seconds                  | 0.44 to 0.49 seconds                      |
+| Opening Movies again               | 0.06 seconds                          | 0.20 seconds (first opening)              |
+| Pressing Play until VLC is started | 13 ms                                 | 123 ms                                    |
+
+Starting the program took about 1.4 seconds until Home was there, most of it before the page begins.
+How much of that is the Linux window and the test itself is not known, so the target of 1 second can
+only be judged on the owner’s PC. So can smooth scrolling.
+
+## Phase 3, finished
+
+The owner tried version 0.3.0 on their PC on 27 December 2026 and answered “All good, start both”.
+They gave no details, so what they did not mention stays open.
+
+| Piece                                                                       | State                                                         |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Names and posters from the real TMDB, with their own key                    | **Good, in the owner’s words**                                |
+| Movie sets, with “You don’t have this part”                                 | Tested with made-up sets, also in the real window on Linux    |
+| “Needs your help”: searching TMDB, picking a title, keeping the file’s name | Tested with made-up answers, also in the real window on Linux |
+| Showing everything without the internet                                     | Tested on Linux. Not known to be tried on the PC              |
+| The key in Windows Credential Manager, also after a restart                 | Tried under Wine. Not known to be tried on the PC             |
+
+There is no TMDB key in the cloud, and there must never be one in this repository. So the real TMDB
+is only ever asked on the owner’s PC. The rules for matching are in [docs/tmdb.md](docs/tmdb.md).
 
 ## Phase 2, finished
 
@@ -66,7 +106,7 @@ The owner tried version 0.2.0 on their Windows PC on 27 December 2026: “All go
 | A drive that is not connected, or a folder that is locked              | Tested on Linux. The library stays, and the app says what is wrong. Not known to be tried on the PC |
 | Movies, sets, series, zipped seasons and unclear files on screen       | Tested in the real window on Linux. **Proven on the owner’s PC**                                    |
 
-### Speed
+### Speed of scanning
 
 On the owner’s PC, the scan of their real library, 357 videos, took **0.01 seconds** as Settings
 showed it. They did not say whether that was the first scan or a later one, and 0.01 is also the
@@ -128,8 +168,8 @@ Approved by the owner on 27 December 2026: “All ten are good”.
 5. Going back from a movie of a set leads to the set.
 6. Continue in a series plays the episode after the last one watched, even if earlier ones were
    skipped.
-7. With two copies of a movie, the viewer picks one when pressing Play. Continue opens the same
-   copy again without asking.
+7. With two copies of a movie, the viewer picks one when pressing Play. Continue opens the same copy
+   again without asking.
 8. Pressing Play while VLC is open saves the minute, closes that VLC and opens the new video.
 9. Closing Forgaya while VLC plays does not stop the video, and the minutes are still saved.
 10. Damaged videos without a length play, with a note that their minutes can not be saved.
@@ -180,20 +220,11 @@ The TMDB key and the login are kept in Windows’ own password store, never in a
 ## Notes for later phases
 
 - **Every phase:** the warning and danger colors are not approved yet, so ask before using them.
-  Phase 3 did without them.
-- **Phase 4:** whatever is read from TMDB for episodes follows the same rules as the rest: not older
-  than 6 months, and deleted with the key. See [docs/tmdb.md](docs/tmdb.md).
-- **Phase 5:** two files with different names can be the same TMDB title. Show them as one, with its
-  versions.
-- **Phase 5:** check that VLC still plays the same file before saving its position. See
-  [docs/architecture.md](docs/architecture.md).
+  Phases 3, 4 and 5 did without them.
 - **Phase 6:** TrackIt is `KhaledAhmedElmasry/TrackIt`, a Next.js site with MongoDB Atlas. Its
   “watched” call is a switch, so sending it twice marks a title unwatched. It needs a call that can
   be repeated safely, a login for the app, a place for minutes, and a way to ask what changed. The
   owner also wants to fix other problems in TrackIt then and give it this design: ask for that list.
-- **Phase 5, too:** some damaged or unfinished videos have no length at all, and VLC then reports
-  none (seen with a cut AVI). Forgaya cannot tell how far such a video is, so decide with the owner
-  what to show.
 - **Phase 7:** ask the owner what people may do with the installed app, because the code’s copyright
   allows no use at all. Ship the license texts of the libraries and the Inter font with the
   installer.

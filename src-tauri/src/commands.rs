@@ -13,7 +13,8 @@ use tauri_plugin_dialog::DialogExt;
 use crate::app_library::AppLibrary;
 use crate::messages::{
     CheckMessage, FoldersMessage, HitMessage, KeyMessage, LibraryMessage, MatchProgressMessage,
-    PickedFolderMessage, Problem, TitleKindMessage,
+    PickedFolderMessage, PlayEventMessage, PlayRequestMessage, Problem, TitleKindMessage,
+    VideoKeyMessage,
 };
 
 /// Where TMDB gives everyone their own key.
@@ -109,4 +110,28 @@ pub fn pick_title(
 #[tauri::command(async)]
 pub fn keep_name(library: State<'_, AppLibrary>, title: KeyMessage) -> Result<(), Problem> {
     library.keep_name(&title)
+}
+
+/// Opens a video in VLC. It answers when VLC has started, and the events follow until
+/// VLC is closed.
+#[tauri::command(async)]
+pub fn play_video(
+    library: State<'_, AppLibrary>,
+    request: PlayRequestMessage,
+    events: Channel<PlayEventMessage>,
+) -> Result<(), Problem> {
+    library.play(&request, move |event| {
+        // The window may be gone, and the minutes are saved all the same.
+        let _ = events.send(event);
+    })
+}
+
+/// Marks movies and episodes as watched or not, by hand.
+#[tauri::command(async)]
+pub fn set_watched(
+    library: State<'_, AppLibrary>,
+    videos: Vec<VideoKeyMessage>,
+    watched: bool,
+) -> Result<(), Problem> {
+    library.set_watched(&videos, watched)
 }

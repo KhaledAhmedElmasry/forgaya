@@ -1,6 +1,6 @@
 use forgaya_actions::{
-    CatalogError, CheckLibraryError, ChooseFoldersError, FolderError, MatchError, PosterError,
-    StoreError, VaultError,
+    CatalogError, CheckLibraryError, ChooseFoldersError, FolderError, MatchError, PlayError,
+    PosterError, StoreError, VaultError, VideoMissing,
 };
 use serde::Serialize;
 
@@ -18,6 +18,9 @@ pub enum Problem {
     KeyStoreUnusable { details: String },
     TmdbUnreachable,
     TmdbStrange { details: String },
+    VlcMissing,
+    VlcFailed { details: String },
+    VideoMissing { path: String },
 }
 
 impl From<StoreError> for Problem {
@@ -95,6 +98,23 @@ impl From<VaultError> for Problem {
     fn from(error: VaultError) -> Self {
         Self::KeyStoreUnusable {
             details: error.to_string(),
+        }
+    }
+}
+
+impl From<VideoMissing> for Problem {
+    fn from(VideoMissing(path): VideoMissing) -> Self {
+        Self::VideoMissing { path }
+    }
+}
+
+impl From<PlayError> for Problem {
+    fn from(error: PlayError) -> Self {
+        match error {
+            PlayError::Player(error) => Self::VlcFailed {
+                details: error.to_string(),
+            },
+            PlayError::Store(error) => error.into(),
         }
     }
 }

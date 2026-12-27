@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
 import type { Library, Watch } from '@/shared/bridge/library';
@@ -14,6 +14,7 @@ import {
   set,
   UNTOUCHED,
 } from '../setup/rust';
+import { madeUpVlc } from '../setup/vlc';
 import { openApp } from './openApp';
 
 const picture = (name: string) => `C:\\data\\posters\\${name}.jpg`;
@@ -51,13 +52,14 @@ const FERRY = movie('The Long Ferry', 2019, {
 });
 
 function openHome(parts: Partial<Library>) {
+  const vlc = madeUpVlc();
   const asked = rustAnswers({
     library: () => madeUpLibrary(parts),
     check_library: () => NOTHING_NEW,
-    play_video: () => new Promise(() => {}),
+    play_video: vlc.play_video,
   });
   openApp();
-  return asked;
+  return { asked, vlc };
 }
 
 const row = (name: string) => screen.findByRole('region', { name });
@@ -67,7 +69,7 @@ const links = (part: HTMLElement) =>
     .map((card) => within(card).getByRole('link').getAttribute('aria-label'));
 
 test('the banner goes on with what was played last', async () => {
-  const asked = openHome({ movies: [{ movie: FERRY }], series: [HARBOUR] });
+  const { asked } = openHome({ movies: [{ movie: FERRY }], series: [HARBOUR] });
   const user = userEvent.setup();
 
   expect(
@@ -95,6 +97,60 @@ test('the banner of a movie says where it stopped, and leads to its details', as
   await user.click(screen.getByRole('link', { name: 'Details' }));
 
   expect(await screen.findByText('1 h 2 left')).toBeVisible();
+});
+
+test('while VLC has it open, the banner does not say that it stopped', async () => {
+  const { vlc } = openHome({ movies: [{ movie: FERRY }], series: [HARBOUR] });
+  const user = userEvent.setup();
+  const banner = await screen.findByRole('region', { name: 'Salt Harbour' });
+
+  await user.click(within(banner).getByRole('button', { name: 'Continue' }));
+  expect(banner).toHaveTextContent('Season 2, episode 4. Playing now.');
+  await act(async () =>
+    vlc.last().says({ kind: 'at', position: { seconds: 1800, length: 2700 } }),
+  );
+  expect(banner).toHaveTextContent('Season 2, episode 4. Playing now.');
+
+  await act(async () =>
+    vlc.last().says({ kind: 'closed', isFinished: false, next: null }),
+  );
+  await waitFor(() => expect(banner).toHaveTextContent('You stopped at'));
+});
+
+test('a movie that VLC has open is playing now', async () => {
+  openHome({ movies: [{ movie: FERRY }] });
+  const user = userEvent.setup();
+
+  await user.click(await screen.findByRole('button', { name: 'Continue' }));
+
+  expect(screen.getByRole('region', { name: 'The Long Ferry' })).toHaveTextContent(
+    'Playing now.',
+  );
+});
+
+test('all the started titles are still open after a look at one', async () => {
+  const movies = Array.from({ length: 7 }, (_, index) => ({
+    movie: movie(`Reel ${index}`, null, { watch: stoppedAt(60, 6000, 100 - index) }),
+  }));
+  openHome({ movies });
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole('button', { name: 'Show all 7' }));
+
+  await user.click(
+    within(await row('Continue watching')).getByRole('link', { name: /^Reel 6/ }),
+  );
+  await screen.findByRole('link', { name: 'All movies' });
+  window.history.back();
+
+  expect(await screen.findByRole('button', { name: 'Show fewer' })).toBeVisible();
+});
+
+test('nothing is said about started titles before the library is there', async () => {
+  rustAnswers({ library: () => new Promise(() => {}) });
+  openApp();
+
+  expect(await screen.findByRole('main')).toBeVisible();
+  expect(screen.queryByText(/^Titles you start/)).not.toBeInTheDocument();
 });
 
 test('an episode that comes next, and was not started, is named as the next', async () => {

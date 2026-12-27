@@ -3,6 +3,7 @@
 mod catalog;
 mod episodes;
 mod posters;
+mod progress;
 mod schema;
 
 pub use posters::{PosterFiles, SavedPosters};

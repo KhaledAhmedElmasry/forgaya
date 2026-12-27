@@ -38,7 +38,10 @@ export function ContinueCard({ started }: ContinueCardProps) {
           </span>
         )}
       </span>
-      <span className="mt-1.5 block truncate font-bold group-hover:text-main">
+      <span
+        dir="auto"
+        className="mt-1.5 block truncate text-left font-bold group-hover:text-main"
+      >
         {title.title}
       </span>
       <span className="block text-info text-sm">{where}</span>

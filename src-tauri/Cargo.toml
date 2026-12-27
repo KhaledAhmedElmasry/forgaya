@@ -21,6 +21,7 @@ forgaya-folders.workspace = true
 forgaya-store.workspace = true
 forgaya-tmdb.workspace = true
 forgaya-vault.workspace = true
+forgaya-vlc.workspace = true
 open.workspace = true
 serde.workspace = true
 tauri.workspace = true

@@ -19,7 +19,7 @@ export function BackLink({ to, children }: BackLinkProps) {
       className="inline-flex items-center gap-1.5 font-bold text-main hover:text-text"
     >
       <Icon name="back" size={16} />
-      {children}
+      <span dir="auto">{children}</span>
     </Link>
   );
 }

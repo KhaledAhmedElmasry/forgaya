@@ -7,6 +7,7 @@ mod follow_playback;
 mod library;
 mod matching;
 mod player;
+mod playing;
 
 pub use follow_playback::follow_playback;
 pub use library::{
@@ -20,3 +21,7 @@ pub use matching::{
     TitleCatalog, TitleDetails, VaultError, keep_name, search_titles,
 };
 pub use player::{PlayRequest, PlaybackStatus, Player, PlayerError, PlayerSession};
+pub use playing::{
+    NowPlaying, PlayError, PlayNews, ProgressStore, Rhythm, SAVE_EVERY, Stopping, VideoMissing,
+    VideoToPlay, WantedVideo, find_video, play_video, set_watched,
+};

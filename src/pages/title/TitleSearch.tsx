@@ -153,7 +153,10 @@ function FoundCard({ found, isMovie, isDisabled, onPick }: FoundCardProps) {
       <span className="block aspect-2/3 overflow-hidden rounded-card border border-line bg-surface group-hover:border-main">
         <Poster file={poster} icon={isMovie ? 'movies' : 'series'} />
       </span>
-      <span className="mt-2 line-clamp-2 font-bold text-sm leading-snug wrap-anywhere">
+      <span
+        dir="auto"
+        className="mt-2 line-clamp-2 text-left font-bold text-sm leading-snug wrap-anywhere"
+      >
         {title}
       </span>
       {year !== null && <span className="block text-info text-sm">{year}</span>}

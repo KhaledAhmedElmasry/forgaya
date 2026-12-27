@@ -18,13 +18,13 @@ pnpm app
 - `develop` holds finished work that is waiting for a release.
 - `feature/<name>` is where work happens. It goes into `develop` by pull request.
 
-A commit says what it does in one line, such as `feat(vlc): open videos in VLC`. The words in
-front are `feat`, `fix`, `test`, `docs`, `refactor`, `build` or `chore`.
+A commit says what it does in one line, such as `feat(vlc): open videos in VLC`. The words in front
+are `feat`, `fix`, `test`, `docs`, `refactor`, `build` or `chore`.
 
 ## Tests come first
 
-Write a test, watch it fail for the right reason, then write the code. A test must fail when
-the behavior breaks, not when the wording of the code changes.
+Write a test, watch it fail for the right reason, then write the code. A test must fail when the
+behavior breaks, not when the wording of the code changes.
 
 | Command                                                 | What it checks                                  |
 | ------------------------------------------------------- | ----------------------------------------------- |
@@ -44,8 +44,8 @@ pnpm audit
 
 ### With the real VLC
 
-This opens VLC windows. It needs VLC and [ffmpeg](https://ffmpeg.org), and on Linux a user
-other than root, because VLC refuses root.
+This opens VLC windows. It needs VLC and [ffmpeg](https://ffmpeg.org), and on Linux a user other
+than root, because VLC refuses root.
 
 ```sh
 cargo test -p forgaya-vlc --test real_vlc -- --ignored
@@ -71,33 +71,41 @@ pnpm tauri build --debug --no-bundle
 pnpm test:e2e
 ```
 
-Linux also needs `webkit2gtk-driver`, and without a screen `xvfb-run -a pnpm test:e2e`.
-Windows also needs the
-[Edge driver](https://developer.microsoft.com/microsoft-edge/tools/webdriver/) that matches
-the installed Edge. Pictures of each page are saved in `tests/e2e/pictures`.
+The tests of playing also need VLC and ffmpeg, and python3 on Linux. Without them they are skipped,
+and say so. They play short videos to the end, so they take about 3 minutes.
 
-The tests make their own folders and keep their data apart. Two names in the environment do
-this, and only a debug build looks for them:
+Linux also needs `webkit2gtk-driver`, and without a screen `xvfb-run -a pnpm test:e2e`. Windows also
+needs the [Edge driver](https://developer.microsoft.com/microsoft-edge/tools/webdriver/) that
+matches the installed Edge. Pictures of each page are saved in `tests/e2e/pictures`.
+
+The tests make their own folders and keep their data apart. Three names in the environment do this,
+and only a debug build looks for them:
 
 | Name                | What it does                                                                                                                                             |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `FORGAYA_TEST_DATA` | The folder for the saved data. With it, the TMDB key is kept in memory only, so no test touches the real password store                                  |
 | `FORGAYA_TEST_TMDB` | The address of the server to ask in place of TMDB, such as `http://127.0.0.1:5000`. It counts only beside the first. Without it, TMDB can not be reached |
+| `FORGAYA_TEST_VLC`  | The full path of a program to open in place of VLC. It counts only beside the first. Without it, VLC is not there                                        |
 
 `tests/e2e/fakeTmdb.ts` is such a server, with made-up titles in the shape of TMDB’s answers. No
-test asks the real TMDB, and none needs a key. **Never put a real key in a test.** `pnpm app` is
-not a test: it uses your real password store and the real TMDB.
+test asks the real TMDB, and none needs a key. **Never put a real key in a test.** `pnpm app` is not
+a test: it uses your real password store and the real TMDB.
 
-The folder window belongs to the system and no test can press it, so its answer is given to
-the page instead: try the real one by hand.
+The folder window belongs to the system and no test can press it, so its answer is given to the page
+instead: try the real one by hand.
 
 ### How fast it is
 
-This makes 2,000 made-up titles in a new folder, reads them and prints the times:
+This makes a made-up library in a new folder, with saved details, pictures without content and a
+third of it watched. Then it asks for what the screens ask for, and prints the times:
 
 ```sh
-cargo run --release -p forgaya-speed -- ../forgaya-speed
+cargo run --release -p forgaya-speed -- ../forgaya-speed                # 2,000 movies, 200 series, 20,000 episodes
+cargo run --release -p forgaya-speed -- ../forgaya-speed-2 150 40 1500  # movies, series, episodes
 ```
+
+It measures only Rust. To see the same library in the window, open a debug build with
+`FORGAYA_TEST_DATA` set to the full path of the `data` folder in there.
 
 ## The installer
 
@@ -115,8 +123,8 @@ rustup target add x86_64-pc-windows-gnu
 pnpm tauri build --target x86_64-pc-windows-gnu --bundles nsis
 ```
 
-Linux needs these to build the app at all: `libwebkit2gtk-4.1-dev`, `libxdo-dev`,
-`libssl-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`.
+Linux needs these to build the app at all: `libwebkit2gtk-4.1-dev`, `libxdo-dev`, `libssl-dev`,
+`libayatana-appindicator3-dev`, `librsvg2-dev`.
 
 ## The VLC trial
 
@@ -124,5 +132,5 @@ Linux needs these to build the app at all: `libwebkit2gtk-4.1-dev`, `libxdo-dev`
 cargo build --release -p forgaya-vlc-trial --target x86_64-pc-windows-gnu
 ```
 
-The program asks for a video, opens it in VLC three times, and writes
-`forgaya-vlc-trial-result.txt` beside itself. The name of the video is left out of the result.
+The program asks for a video, opens it in VLC three times, and writes `forgaya-vlc-trial-result.txt`
+beside itself. The name of the video is left out of the result.

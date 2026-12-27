@@ -35,11 +35,13 @@
     "readyText": "$t(count.movies, {\"count\": {{movies}} }) and $t(count.series, {\"count\": {{series}} })",
     "continueTitle": "Continue watching",
     "continueEmpty": "Titles you start will wait here at the minute you stopped.",
-    "matching": "Getting names and posters: {{done}} of {{total}}",
+    "matching": "Getting names and pictures: {{done}} of {{total}}",
     "keyText": "Add a key from TMDB, and your titles get their real names and posters.",
     "openSettings": "Open Settings",
     "stoppedAt": "You stopped at {{time}}.",
     "episodeStopped": "{{episode}}. You stopped at {{time}}.",
+    "playing": "Playing now.",
+    "episodePlaying": "{{episode}}. Playing now.",
     "episodeNext": "{{episode}}. Not started yet.",
     "episodes": "Episodes",
     "details": "Details",
@@ -89,16 +91,15 @@
     "longSpecial_one": "Special {{numbers}}",
     "longSpecial_other": "Specials {{numbers}}",
     "untitled_one": "Episode {{numbers}}",
-    "untitled_other": "Episodes {{numbers}}"
+    "untitled_other": "Episodes {{numbers}}",
+    "withTitle": "{{episode}}, {{title}}"
   },
   "play": {
     "play": "Play",
     "continue": "Continue",
     "playEpisode": "Play {{episode}}",
     "continueEpisode": "Continue {{episode}}",
-    "watched": "Watched",
-    "mark": "Mark as watched",
-    "unmark": "Mark as not watched"
+    "watched": "Watched"
   },
   "time": {
     "minutes": "{{minutes}} min",
@@ -181,7 +182,6 @@
     "back": "Back to {{title}}",
     "nameInFiles": "Name in your files",
     "file": "File",
-    "seasons": "Seasons",
     "states": {
       "waiting": "TMDB was not asked about this title yet.",
       "sure": "Forgaya found this title by its name.",
@@ -221,5 +221,19 @@
     "removeYes": "Remove it",
     "removeNo": "Keep it",
     "credit": "This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB."
+  },
+  "playing": {
+    "open": "Playing in VLC",
+    "fromStart": "Play from the beginning",
+    "timeOf": "{{time}} of {{length}}",
+    "noLength": "This file does not say how long it is, so its minutes can not be saved. It may be damaged.",
+    "nextEpisode": "Next episode",
+    "close": "Close",
+    "markWatched": "Mark as watched",
+    "markNotWatched": "Mark as not watched",
+    "whichCopy": "Which copy do you want to play?",
+    "cancel": "Cancel",
+    "gigabytes": "{{size, number(maximumFractionDigits: 1)}} GB",
+    "megabytes": "{{size, number(maximumFractionDigits: 0)}} MB"
   }
 }

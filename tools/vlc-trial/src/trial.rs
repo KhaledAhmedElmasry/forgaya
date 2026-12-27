@@ -70,7 +70,14 @@ impl Trial<'_> {
     fn read_position(&self, say: &mut dyn FnMut(&str)) -> Result<PlaybackPosition, String> {
         let mut vlc = self.open(Duration::ZERO)?;
         let mut has_warned = false;
-        let last = follow_playback(&mut *vlc, self.timing.check_every, &mut |position| {
+        let mut wait = || {
+            thread::sleep(self.timing.check_every);
+            true
+        };
+        let last = follow_playback(&mut *vlc, &mut wait, &mut |status| {
+            let PlaybackStatus::At(position) = status else {
+                return;
+            };
             if position.length() < SHORTEST_VIDEO && !has_warned {
                 has_warned = true;
                 say(&format!(
@@ -105,7 +112,7 @@ impl Trial<'_> {
         let found = self.wait_until(&mut *vlc, |status| match status {
             PlaybackStatus::At(position) => Some(Ok(position)),
             PlaybackStatus::Closed => Some(Err("VLC closed too early".to_owned())),
-            PlaybackStatus::Loading => None,
+            PlaybackStatus::Loading | PlaybackStatus::NoLength => None,
         });
         vlc.close().map_err(in_words)?;
 
@@ -143,6 +150,7 @@ impl Trial<'_> {
             .open(&PlayRequest {
                 video: self.video.to_path_buf(),
                 start_at,
+                subtitles: Vec::new(),
             })
             .map_err(in_words)
     }

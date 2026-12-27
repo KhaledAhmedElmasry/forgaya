@@ -11,9 +11,8 @@ use forgaya_actions::{
 };
 use forgaya_core::WantedTitle;
 use forgaya_tmdb::{Tmdb, TmdbKey};
-use time::OffsetDateTime;
 
-use super::AppLibrary;
+use super::{AppLibrary, now};
 use crate::messages::{HitMessage, KeyMessage, MatchProgressMessage, Problem, TitleKindMessage};
 
 /// More would not be read, and each one brings a poster.
@@ -129,7 +128,10 @@ impl AppLibrary {
             .flatten()
             .cloned()
             .collect();
-        Ok(self.posters.keep_only(&shown, too_old)?)
+        // A picture can be in use for a moment. The next start removes it, and that is no
+        // reason not to look in the folders now.
+        let _ = self.posters.keep_only(&shown, too_old);
+        Ok(())
     }
 
     fn matching<'a>(&'a self, tmdb: &'a Tmdb, store: &'a mut dyn MatchStore) -> Matching<'a> {
@@ -173,9 +175,4 @@ impl AppLibrary {
         });
         HitMessage::new(hit, poster)
     }
-}
-
-/// Seconds since 1970.
-fn now() -> i64 {
-    OffsetDateTime::now_utc().unix_timestamp()
 }

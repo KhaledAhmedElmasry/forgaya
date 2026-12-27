@@ -1,10 +1,6 @@
-import { type ReactNode, useState } from 'react';
-import { type Problem, problemFrom } from '@/shared/bridge/library';
-import { setWatched, type VideoKey } from '@/shared/bridge/playing';
-import { useText } from '@/shared/text';
-import { Button } from '@/shared/ui/Button';
-import { useLibrary } from '../LibraryContext';
-import { useProblemWords } from '../useProblemWords';
+import type { ReactNode } from 'react';
+import type { VideoKey } from '@/shared/bridge/playing';
+import { MarkButton } from '@/shared/playing/MarkButton';
 
 type ActionsProps = {
   /** All that the title has to watch. */
@@ -16,38 +12,10 @@ type ActionsProps = {
 
 /** What the viewer can do with a title: play it, or mark all of it. */
 export function Actions({ videos, isWatched, children }: ActionsProps) {
-  const { t } = useText();
-  const { reload } = useLibrary();
-  const words = useProblemWords();
-  const [isBusy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<Problem | null>(null);
-
-  const mark = async () => {
-    setBusy(true);
-    setProblem(null);
-    try {
-      await setWatched(videos, !isWatched);
-      await reload();
-    } catch (thrown) {
-      setProblem(problemFrom(thrown));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
-    <>
-      <div className="mt-[26px] flex flex-wrap items-center gap-3.5 [--button-height:46px] [--button-width:190px]">
-        {children}
-        <Button look="second" disabled={isBusy} onClick={mark}>
-          {isWatched ? t('play.unmark') : t('play.mark')}
-        </Button>
-      </div>
-      {problem && (
-        <p role="alert" className="mt-3 wrap-anywhere">
-          {words(problem)}
-        </p>
-      )}
-    </>
+    <div className="mt-[26px] flex flex-wrap items-center gap-3.5 [--button-height:46px] [--button-width:190px]">
+      {children}
+      <MarkButton videos={videos} watched={isWatched} />
+    </div>
   );
 }

@@ -1,5 +1,8 @@
-use forgaya_core::{EpisodePlace, Watch};
+use forgaya_actions::WantedVideo;
+use forgaya_core::{EpisodePlace, PlaybackPosition, VideoKey, Watch};
 use serde::{Deserialize, Serialize};
+
+use super::{KeyMessage, Problem};
 
 /// The place of an episode.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -19,20 +22,83 @@ pub struct WatchMessage {
     changed_at: i64,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, PartialEq, Eq, Serialize)]
 pub struct PositionMessage {
     seconds: u64,
     length: u64,
+}
+
+/// How the screens say which movie or episode they mean.
+#[derive(Debug, Deserialize)]
+pub struct VideoKeyMessage {
+    title: KeyMessage,
+    episode: Option<PlaceMessage>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlayRequestMessage {
+    video: VideoKeyMessage,
+    version: Option<String>,
+    pub from_start: bool,
+}
+
+/// What VLC does with a video. The last one is `Closed` or `Failed`.
+#[derive(Debug, PartialEq, Eq, Serialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum PlayEventMessage {
+    At {
+        position: PositionMessage,
+    },
+    NoLength,
+    Closed {
+        is_finished: bool,
+        next: Option<PlaceMessage>,
+    },
+    Failed {
+        problem: Problem,
+    },
+}
+
+impl From<&VideoKeyMessage> for VideoKey {
+    fn from(video: &VideoKeyMessage) -> Self {
+        Self {
+            title: (&video.title).into(),
+            episode: video.episode.map(|place| EpisodePlace {
+                season: place.season,
+                episode: place.episode,
+            }),
+        }
+    }
+}
+
+impl From<&PlayRequestMessage> for WantedVideo {
+    fn from(request: &PlayRequestMessage) -> Self {
+        Self {
+            video: (&request.video).into(),
+            version: request.version.clone(),
+        }
+    }
+}
+
+impl From<PlaybackPosition> for PositionMessage {
+    fn from(position: PlaybackPosition) -> Self {
+        Self {
+            seconds: position.elapsed().as_secs(),
+            length: position.length().as_secs(),
+        }
+    }
 }
 
 impl From<Watch> for WatchMessage {
     fn from(watch: Watch) -> Self {
         Self {
             watched: watch.watched,
-            position: watch.position.map(|position| PositionMessage {
-                seconds: position.elapsed().as_secs(),
-                length: position.length().as_secs(),
-            }),
+            position: watch.position.map(PositionMessage::from),
             version: watch.version,
             changed_at: watch.changed_at,
         }

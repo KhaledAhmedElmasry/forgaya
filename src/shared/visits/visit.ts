@@ -3,10 +3,16 @@ import { createContext, use, useState } from 'react';
 /** What a page was like when the viewer left it, for when they come back. */
 export type Visit = {
   scrollTop: number;
-  /** The address of the link that was pressed, for the keyboard to go on from. */
-  link: string | null;
+  /** The link that was pressed, for the keyboard to go on from. */
+  link: PressedLink | null;
   /** What the page itself keeps with `useKept`. */
   kept: Map<string, unknown>;
+};
+
+export type PressedLink = {
+  address: string;
+  /** Its place among the links of the page that lead there too. */
+  index: number;
 };
 
 export const newVisit = (): Visit => ({ scrollTop: 0, link: null, kept: new Map() });

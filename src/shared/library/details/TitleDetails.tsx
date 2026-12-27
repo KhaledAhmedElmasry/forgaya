@@ -27,10 +27,18 @@ export function TitleDetails({ title, facts, back, children }: TitleDetailsProps
         />
       </div>
       <div className="min-w-0 flex-1">
-        <h1 className="font-bold text-[40px] leading-14 wrap-anywhere">{title.title}</h1>
+        <h1
+          dir="auto"
+          className="text-left font-bold text-[40px] leading-14 wrap-anywhere"
+        >
+          {title.title}
+        </h1>
         {facts !== '' && <p className="text-info">{facts}</p>}
         {title.overview !== null && (
-          <p className="mt-4 max-w-[640px] text-pretty text-[17px] leading-[25px]">
+          <p
+            dir="auto"
+            className="mt-4 max-w-[640px] text-pretty text-[17px] leading-[25px]"
+          >
             {title.overview}
           </p>
         )}

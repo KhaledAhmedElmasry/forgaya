@@ -86,7 +86,10 @@ type CaptionProps = {
 export function Caption({ title, children }: CaptionProps) {
   return (
     <>
-      <span className="mt-2.5 line-clamp-2 font-bold leading-snug wrap-anywhere">
+      <span
+        dir="auto"
+        className="mt-2.5 line-clamp-2 text-left font-bold leading-snug wrap-anywhere"
+      >
         {title}
       </span>
       {children !== null && (

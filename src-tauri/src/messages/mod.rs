@@ -9,5 +9,6 @@ mod titles;
 
 pub use folders::{CheckMessage, FoldersMessage, PickedFolderMessage, UnclearMessage};
 pub use library::{LibraryMessage, Shown};
+pub use playing::{PlayEventMessage, PlayRequestMessage, VideoKeyMessage};
 pub use problem::Problem;
 pub use titles::{HitMessage, KeyMessage, MatchProgressMessage, TitleKindMessage};

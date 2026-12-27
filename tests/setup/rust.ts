@@ -132,7 +132,6 @@ export function episode(first: number, known: Partial<Episode> = {}): Episode {
     first,
     last: first,
     title: null,
-    overview: null,
     still: null,
     minutes: null,
     watch: UNTOUCHED,
