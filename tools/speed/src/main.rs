@@ -35,7 +35,9 @@ use forgaya_actions::{
     LibraryFolders, LibraryStore, MediaKind, PlayRequest, PlaybackStatus, Player, PlayerError,
     PlayerSession, ProgressStore, check_library, choose_folders, saved_library,
 };
-use forgaya_core::{EpisodePlace, Library, PlaybackPosition, Series, TitleKey, VideoKey};
+use forgaya_core::{
+    EpisodePlace, Library, PlaybackPosition, Series, TitleKey, VideoKey, sort_library,
+};
 use forgaya_folders::DiskFolders;
 use forgaya_store::SqliteStore;
 use forgaya_tmdb::Addresses;
@@ -103,6 +105,11 @@ fn measure_scans(media: &Path, store: &mut SqliteStore) -> Answer<()> {
     let (removed, check) = timed(|| check_library(&DiskFolders, store))?;
     assert_eq!(check.removed, 1);
     show("a scan with one file less", removed);
+
+    let movies = store.files(MediaKind::Movies)?;
+    let series = store.files(MediaKind::Series)?;
+    let sorted = middle(|| Ok(sort_library(&movies, &series)))?;
+    show("sorting it, at the start and after a change", sorted);
     Ok(())
 }
 
@@ -120,7 +127,7 @@ fn measure_answers(data: &Path, library: &Library) -> Answer<()> {
     });
 
     show(
-        "the library, for the screens",
+        "the library for the screens, when it is sorted",
         middle(|| app.saved().map_err(problem))?,
     );
     let message = app.saved().map_err(problem)?;
@@ -145,7 +152,8 @@ fn measure_answers(data: &Path, library: &Library) -> Answer<()> {
     })?;
     show(&format!("marking {} episodes", marks.len()), marked);
     // Whoever opens this library in the window finds a series that is not finished.
-    app.set_watched(&marks[marks.len() / 3..], false).map_err(problem)?;
+    app.set_watched(&marks[marks.len() / 3..], false)
+        .map_err(problem)?;
 
     let last = videos.last().ok_or("the series is empty")?;
     let request = json!({ "video": last, "version": null, "fromStart": true });
