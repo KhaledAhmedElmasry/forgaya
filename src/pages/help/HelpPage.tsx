@@ -78,11 +78,13 @@ function TitleRow({ title }: { title: Title }) {
       <Link
         to={linkToMatch(title.key)}
         draggable={false}
-        className="block px-6 py-4 hover:bg-raised"
+        className="group block px-6 py-4 hover:bg-raised"
       >
         <span className="font-bold wrap-anywhere">{title.fileTitle}</span>
-        <span className="ml-3 text-info text-sm">{t(`help.${title.key.kind}`)}</span>
-        <span className="mt-0.5 block text-info text-sm">
+        <span className="ml-3 text-info text-sm group-hover:text-text">
+          {t(`help.${title.key.kind}`)}
+        </span>
+        <span className="mt-0.5 block text-info text-sm group-hover:text-text">
           {title.state === 'unsure' ? t('help.unsure') : t('help.notFound')}
         </span>
       </Link>

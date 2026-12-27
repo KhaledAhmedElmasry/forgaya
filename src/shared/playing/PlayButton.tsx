@@ -39,7 +39,7 @@ export function PlayButton({ video, watch, versions, children }: PlayButtonProps
   };
 
   return (
-    <span className="inline-flex items-center gap-4">
+    <span className="inline-flex flex-wrap items-center gap-x-4 gap-y-1">
       {/* Not `disabled`, because then the keyboard would lose its place. */}
       <Button
         ref={button}
@@ -55,7 +55,7 @@ export function PlayButton({ video, watch, versions, children }: PlayButtonProps
       {isStarted && !isOpen && (
         <button
           type="button"
-          className="rounded-control text-info text-sm hover:text-text"
+          className="whitespace-nowrap rounded-control text-sm hover:text-main"
           onClick={() => {
             // This one goes away when the video opens.
             button.current?.focus();
