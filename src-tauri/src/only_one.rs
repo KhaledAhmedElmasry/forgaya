@@ -64,7 +64,12 @@ impl OnlyOne {
     /// The answer is `None` when another one is open.
     fn become_it(data: &Path) -> io::Result<Option<Self>> {
         fs::create_dir_all(data)?;
-        let lock = File::create(data.join("open.lock"))?;
+        // Windows may not let anyone empty a file that is locked, so it is only opened.
+        let lock = File::options()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(data.join("open.lock"))?;
         match lock.try_lock() {
             Ok(()) => {}
             Err(fs::TryLockError::WouldBlock) => return Ok(None),

@@ -59,7 +59,8 @@ impl Viewer {
     }
 
     fn file(&self, path: &str) -> PathBuf {
-        self.disk.path().join("Media").join(path)
+        let media = self.disk.path().join("Media");
+        path.split('/').fold(media, |file, part| file.join(part))
     }
 
     fn add(&self, path: &str) {

@@ -174,12 +174,8 @@ fn if_the_copy_that_was_played_last_is_gone_another_one_goes_on() {
 fn a_file_that_is_not_there_is_named_with_its_whole_path() {
     let missing = find(movie(boats()), Some(SMALL), &Watch::default(), &[SMALL]);
     assert_eq!(
-        missing,
-        Err(VideoMissing(
-            Path::new("/media/Films/Paper Boats/Paper Boats 720p.mkv")
-                .display()
-                .to_string()
-        ))
+        Path::new(&missing.unwrap_err().0),
+        Path::new("/media/Films/Paper Boats/Paper Boats 720p.mkv")
     );
 
     let missing = find(
@@ -189,8 +185,8 @@ fn a_file_that_is_not_there_is_named_with_its_whole_path() {
         &["Tide S01E02-E03.mkv"],
     );
     assert_eq!(
-        missing.unwrap_err().0,
-        "/media/Shows/Tide/Season 1/Tide S01E02-E03.mkv"
+        Path::new(&missing.unwrap_err().0),
+        Path::new("/media/Shows/Tide/Season 1/Tide S01E02-E03.mkv")
     );
 }
 
