@@ -54,10 +54,7 @@ Everything that Forgaya has to know about the account, in one answer:
         "watchedEpisodes": [
           {
             "season": 1,
-            "ranges": [
-              [1, 5],
-              [7, 7]
-            ]
+            "ranges": [[1, 5], [7, 7]]
           }
         ],
         "positions": [
