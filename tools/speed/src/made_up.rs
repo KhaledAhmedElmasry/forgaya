@@ -90,18 +90,40 @@ const SECOND: [&str; 40] = [
     "Needle",
 ];
 
-/// Makes `titles` movies and series in `folder`, one series for every four titles.
-pub fn make(folder: &Path, titles: usize) -> io::Result<()> {
-    let series = titles / 4;
-    let movies = titles - series;
+/// How much to make. The first series has this many episodes in one season.
+pub struct Size {
+    pub movies: usize,
+    pub series: usize,
+    pub episodes: usize,
+}
+
+const LONGEST_SERIES: usize = 200;
+const LONGEST_SEASON: usize = 12;
+
+/// Makes the videos in `folder`, with their subtitles.
+pub fn make(folder: &Path, size: &Size) -> io::Result<()> {
     fs::create_dir_all(folder.join("Movies"))?;
     fs::create_dir_all(folder.join("Series"))?;
 
-    for number in 0..movies {
-        make_movie(&folder.join("Movies"), number)?;
+    let mut made = 0;
+    let mut number = 0;
+    while made < size.movies {
+        made += make_movie(&folder.join("Movies"), number, size.movies - made)?;
+        number += 1;
     }
-    for number in 0..series {
-        make_series(&folder.join("Series"), number)?;
+
+    let longest = LONGEST_SERIES.min(size.episodes);
+    let mut left = size.episodes - longest;
+    for number in 0..size.series {
+        let episodes = if number == 0 {
+            longest
+        } else {
+            left.div_ceil(size.series - number)
+        };
+        if number > 0 {
+            left -= episodes;
+        }
+        make_series(&folder.join("Series"), number, episodes)?;
     }
     Ok(())
 }
@@ -117,7 +139,8 @@ fn name(number: usize) -> String {
     }
 }
 
-fn make_movie(movies: &Path, number: usize) -> io::Result<()> {
+/// Makes one movie or a set of three, at most `most` movies, and says how many.
+fn make_movie(movies: &Path, number: usize, most: usize) -> io::Result<usize> {
     let name = name(number);
     let dots = name.replace(' ', ".");
     let year = 1960 + number % 65;
@@ -140,34 +163,38 @@ fn make_movie(movies: &Path, number: usize) -> io::Result<()> {
         }
         _ => {
             let folder = movies.join(format!("{name} Collection"));
-            for part in 1..=3 {
+            let parts = most.min(3);
+            for part in 1..=parts {
                 let year = year + part;
                 touch(&folder.join(format!("{name} {part} ({year}).mkv")))?;
                 touch(&folder.join(format!("{name} {part} ({year}).srt")))?;
             }
-            Ok(())
+            return Ok(parts);
         }
-    }
+    }?;
+    Ok(1)
 }
 
-fn make_series(series: &Path, number: usize) -> io::Result<()> {
+fn make_series(series: &Path, number: usize, episodes: usize) -> io::Result<()> {
     let name = name(number * 3 + 1);
     let dots = name.replace(' ', ".");
+    let in_a_season = if number == 0 {
+        episodes
+    } else {
+        LONGEST_SEASON
+    };
 
-    for season in 1..=1 + number % 5 {
-        for episode in 1..=10 + number % 13 {
-            let code = format!("S{season:02}E{episode:02}");
-            let path = match number % 3 {
-                0 => format!("{name}/Season {season}/{name} - {code}.mkv"),
-                1 => format!(
-                    "{dots}/{dots}.S{season:02}.1080p.WEB-DL/{dots}.{code}.1080p.WEB-DL.mkv"
-                ),
-                _ => format!("{name}/S{season}/{code}/{season}x{episode:02} {name}.mp4"),
-            };
-            let path = series.join(path);
-            touch(&path)?;
-            touch(&path.with_extension("srt"))?;
-        }
+    for index in 0..episodes {
+        let (season, episode) = (1 + index / in_a_season, 1 + index % in_a_season);
+        let code = format!("S{season:02}E{episode:02}");
+        let path = match number % 3 {
+            0 => format!("{name}/Season {season}/{name} - {code}.mkv"),
+            1 => format!("{dots}/{dots}.S{season:02}.1080p.WEB-DL/{dots}.{code}.1080p.WEB-DL.mkv"),
+            _ => format!("{name}/S{season}/{code}/{season}x{episode:02} {name}.mp4"),
+        };
+        let path = series.join(path);
+        touch(&path)?;
+        touch(&path.with_extension("srt"))?;
     }
     Ok(())
 }
