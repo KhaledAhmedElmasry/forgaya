@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
+import calls from '../../crates/trackit/tests/agreed/calls.json' with { type: 'json' };
 import { type FakeTrackIt, startFakeTrackIt } from './fakeTrackIt';
 
 const EMAIL = 'viewer@example.com';
@@ -61,6 +62,44 @@ const lights = (...videos: object[]) => ({
   videos,
 });
 
+type Sent = { mediaType?: unknown; without?: string[] };
+
+/** The table holds what is different from one of its two examples. */
+function whole({ without = [], ...change }: Sent) {
+  const example = change.mediaType === 'tv' ? calls.titles.tv : calls.titles.movie;
+  return Object.fromEntries(
+    Object.entries({ ...example, ...change }).filter(([name]) => !without.includes(name)),
+  );
+}
+
+test.each(Object.entries(calls.refused))(
+  'like the real TrackIt, it refuses this: %s',
+  async (_, changes) => {
+    const { send, everything } = await signIn();
+
+    const { status, body } = await send(...changes.map(whole));
+
+    expect([status, body.error?.code]).toEqual([400, 'VALIDATION_ERROR']);
+    expect((await everything()).body.data?.items).toEqual([]);
+  },
+);
+
+test.each(Object.entries(calls.kept))(
+  'like the real TrackIt, it keeps this right: %s',
+  async (_, { send: sent, items }) => {
+    const { send, everything } = await signIn();
+
+    for (const changes of sent) {
+      expect((await send(...changes.map(whole))).status).toBe(200);
+    }
+
+    const time = expect.any(Number);
+    expect((await everything()).body.data?.items).toEqual(
+      items.map((item) => ({ ...item, addedAt: time, changedAt: time })),
+    );
+  },
+);
+
 test('signing up gives ten codes and a sign-in, and an address only once', async () => {
   const first = await ask('POST', '/api/auth/signup', {
     email: EMAIL,
@@ -92,6 +131,17 @@ test.each(['short1', 'onlyletters', '1234567890'])(
     expect(cookie).toBeNull();
   },
 );
+
+test('an address in capital letters is the same one', async () => {
+  trackit.addAccount(EMAIL, PASSWORD);
+
+  const { status } = await ask('POST', '/api/auth/login', {
+    email: ' Viewer@Example.com ',
+    password: PASSWORD,
+  });
+
+  expect(status).toBe(200);
+});
 
 test('a wrong password signs nobody in', async () => {
   trackit.addAccount(EMAIL, PASSWORD);
@@ -128,6 +178,7 @@ test('a movie is added when it is started, and its place comes back', async () =
   const item = {
     tmdbId: 101,
     mediaType: 'movie',
+    addedAt: expect.any(Number),
     changedAt: expect.any(Number),
     watched: false,
     watchedEpisodes: [],
@@ -184,7 +235,7 @@ test('what is left out stays, and an older place is ignored', async () => {
   };
   await send(kites({ at: 1000, position: { seconds: 40, length: 100 } }));
 
-  await send(kites({ at: 1100, watched: true }));
+  await send(kites({ at: 1100, watched: false }));
   expect(await place()).toEqual([{ seconds: 40, length: 100, at: 1000 }]);
   await send(kites({ at: 900, position: { seconds: 10, length: 100 } }));
   await send(kites({ at: 900, position: null }));
@@ -228,6 +279,29 @@ test('watched episodes come as ranges, with the specials as season 0', async () 
       positions: [{ season: 1, episode: 6, seconds: 90, length: 2700, at: 1000 }],
     },
   ]);
+});
+
+test('a title that is removed and added again has a new time', async () => {
+  const { send, account } = await signIn();
+  await send(kites({ at: 1000, watched: true }));
+  const first = account.find('movie', 101);
+  if (first) {
+    first.addedAt = 5;
+  }
+
+  account.remove('movie', 101);
+  await send(kites({ at: 1100, watched: true }));
+
+  expect(account.find('movie', 101)?.addedAt).toBeCloseTo(now(), -1);
+});
+
+test('a tick on the website takes the place away', async () => {
+  const { send, account } = await signIn();
+  await send(kites({ at: 1000, position: { seconds: 40, length: 100 } }));
+
+  account.setWatched({ mediaType: 'movie', tmdbId: 101 }, true);
+
+  expect(account.place('movie', 101)).toBeUndefined();
 });
 
 test('what the viewer does on the website is in the next answer', async () => {

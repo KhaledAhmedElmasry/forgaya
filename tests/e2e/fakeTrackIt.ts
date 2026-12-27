@@ -2,8 +2,9 @@ import { randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-// What docs/trackit.md says about the calls, without the real TrackIt. The numbers of
-// the answers 400, 409 and 429 are not written there, so they are only likely.
+// What docs/trackit.md says about the calls, without the real TrackIt. A table of calls,
+// which the real code of TrackIt was asked too, holds this one to it. See
+// docs/development.md.
 
 type MediaType = 'movie' | 'tv';
 type Episode = { season: number; episode: number };
@@ -20,12 +21,13 @@ export type Change = {
   mediaType: MediaType;
   title: string;
   posterPath: string | null;
-  yearRange: string | null;
+  yearRange: string;
   videos: Video[];
 };
 
 /** A title in an account. A test may change it. */
 type Item = Omit<Change, 'videos'> & {
+  addedAt: number;
   changedAt: number;
   /** The videos that are watched, by `season:episode`. A movie has one, by `''`. */
   watched: Set<string>;
@@ -222,27 +224,50 @@ function newSignIn(user: User) {
 
 type Form = { email?: unknown; password?: unknown };
 
-function signUp(users: Map<string, User>, { email, password }: Form) {
-  if (typeof email !== 'string' || !/^\S+@\S+\.\S+$/.test(email)) {
-    return invalid('Enter a valid email address.');
+const addressIn = ({ email }: Form) => String(email).trim().toLowerCase();
+const isAddress = (email: string) => /^\S+@\S+\.\S+$/.test(email);
+const NO_ADDRESS = 'Please provide a valid email address';
+
+function problemWithPassword(password: unknown) {
+  if (typeof password !== 'string' || password.length < 8) {
+    return 'Password must be at least 8 characters long';
   }
-  if (typeof password !== 'string' || !/^(?=.*[a-z])(?=.*\d).{8,}$/i.test(password)) {
-    return invalid('The password needs 8 or more characters, a letter and a number.');
+  if (password.length > 128) {
+    return 'Password must not exceed 128 characters';
   }
-  if (users.has(email)) {
-    return refusal(409, 'CONFLICT', 'This address has an account already.');
+  if (!/[a-z]/i.test(password)) {
+    return 'Password must contain at least one letter';
   }
-  const user = newUser(email, password, false);
-  users.set(email, user);
-  const recoveryCodes = Array.from({ length: 10 }, () => randomBytes(5).toString('hex'));
-  return success({ recoveryCodes }, newSignIn(user));
+  return /\d/.test(password) ? null : 'Password must contain at least one number';
 }
 
-function logIn(users: Map<string, User>, { email, password }: Form) {
-  const user = users.get(String(email));
-  return user && user.password === password
+function signUp(users: Map<string, User>, form: Form) {
+  const email = addressIn(form);
+  if (!isAddress(email)) {
+    return invalid(NO_ADDRESS);
+  }
+  const problem = problemWithPassword(form.password);
+  if (problem !== null) {
+    return invalid(problem);
+  }
+  if (users.has(email)) {
+    return refusal(409, 'CONFLICT', 'An account with this email address already exists.');
+  }
+  const user = newUser(email, String(form.password), false);
+  users.set(email, user);
+  const recoveryCodes = Array.from({ length: 10 }, () => randomBytes(5).toString('hex'));
+  return { ...success({ recoveryCodes }, newSignIn(user)), status: 201 };
+}
+
+function logIn(users: Map<string, User>, form: Form) {
+  const email = addressIn(form);
+  if (!isAddress(email)) {
+    return invalid(NO_ADDRESS);
+  }
+  const user = users.get(email);
+  return user && user.password === form.password
     ? success({}, newSignIn(user))
-    : refusal(401, 'UNAUTHORIZED', 'The email or the password is wrong.');
+    : refusal(401, 'UNAUTHORIZED', 'Invalid email or password');
 }
 
 function logOut(users: Map<string, User>, value: string | undefined) {
@@ -283,7 +308,8 @@ function episodeOf(id: string): Partial<Episode> {
   return id === '' ? {} : { season, episode };
 }
 
-function itemForApp({ tmdbId, mediaType, changedAt, watched, places }: Item) {
+function itemForApp(item: Item) {
+  const { tmdbId, mediaType, addedAt, changedAt, watched, places } = item;
   const seasons = new Map<number, number[]>();
   for (const id of watched) {
     const { season, episode } = episodeOf(id);
@@ -294,6 +320,7 @@ function itemForApp({ tmdbId, mediaType, changedAt, watched, places }: Item) {
   return {
     tmdbId,
     mediaType,
+    addedAt,
     changedAt,
     watched: watched.has(''),
     watchedEpisodes: [...seasons]
@@ -330,13 +357,16 @@ function save(user: User, changes: unknown): Answer {
     return invalid(`Send at most ${MOST_VIDEOS} videos.`);
   }
 
-  const saved = known.map((change) => saveTitle(user, change));
-  return success({ items: saved.filter((item) => item !== null).map(itemForApp) });
+  // A title can be in it twice, and is given back once.
+  const saved = new Set(known.map((change) => saveTitle(user, change)));
+  const items = [...saved].filter((item) => item !== null);
+  return success({ items: items.map(itemForApp) });
 }
 
 const isWhole = (value: unknown, least: number) =>
-  Number.isInteger(value) && (value as number) >= least;
-const isTextOrNothing = (value: unknown) => value == null || typeof value === 'string';
+  Number.isSafeInteger(value) && (value as number) >= least;
+const isText = (value: unknown, least: number, most: number) =>
+  typeof value === 'string' && value.length <= most && value.trim().length >= least;
 
 function isChange(value: unknown): value is Change {
   const { tmdbId, mediaType, title, posterPath, yearRange, videos } = (value ??
@@ -344,10 +374,12 @@ function isChange(value: unknown): value is Change {
   return (
     isWhole(tmdbId, 1) &&
     (mediaType === 'movie' || mediaType === 'tv') &&
-    typeof title === 'string' &&
-    isTextOrNothing(posterPath) &&
-    isTextOrNothing(yearRange) &&
+    isText(title, 1, 500) &&
+    (posterPath == null || isText(posterPath, 0, 200)) &&
+    (yearRange === undefined || isText(yearRange, 0, 50)) &&
     Array.isArray(videos) &&
+    videos.length >= 1 &&
+    (mediaType === 'tv' || videos.length === 1) &&
     videos.every((video) => isVideo(video, mediaType))
   );
 }
@@ -368,21 +400,13 @@ function isVideo(value: unknown, mediaType: MediaType) {
 
 function saveTitle(user: User, { videos, ...title }: Change): Item | null {
   const id = idOf(title.mediaType, title.tmdbId);
-  const saved = user.items.get(id);
-  const isStarted = videos.some(({ watched, position }) => watched || position);
-  if (saved === undefined && !isStarted) {
-    return null;
-  }
-
-  const item: Item = saved ?? {
-    ...title,
-    changedAt: now(),
-    watched: new Set(),
-    places: new Map(),
-  };
+  const item = user.items.get(id) ?? newItem(title);
   const before = JSON.stringify(itemForApp(item));
   for (const video of videos) {
     saveVideo(item, video);
+  }
+  if (!user.items.has(id) && item.watched.size + item.places.size === 0) {
+    return null;
   }
   if (JSON.stringify(itemForApp(item)) !== before) {
     item.changedAt = now();
@@ -391,8 +415,17 @@ function saveTitle(user: User, { videos, ...title }: Change): Item | null {
   return item;
 }
 
+const newItem = (title: Omit<Change, 'videos'>): Item => ({
+  ...title,
+  addedAt: now(),
+  changedAt: now(),
+  watched: new Set(),
+  places: new Map(),
+});
+
 function saveVideo({ watched, places }: Item, video: Video) {
   const id = videoId(video);
+  const isNewMark = video.watched === true && !watched.has(id);
   if (video.watched === true) {
     watched.add(id);
   } else if (video.watched === false) {
@@ -400,7 +433,7 @@ function saveVideo({ watched, places }: Item, video: Video) {
   }
 
   const isOlder = (places.get(id)?.at ?? 0) > video.at;
-  if (video.position === null && !isOlder) {
+  if (video.position === undefined ? isNewMark : video.position === null && !isOlder) {
     places.delete(id);
   } else if (video.position && !isOlder) {
     const { seconds, length } = video.position;
@@ -413,7 +446,9 @@ function stateOf({ mediaType, watched, places }: Item): ItemState {
   if (mediaType === 'movie' && watched.has('')) {
     return 'watched';
   }
-  return places.size + watched.size > 0 ? 'currentlyWatching' : 'wantToWatch';
+  const hasEpisode = [...watched].some((id) => id !== '' && !id.startsWith('0:'));
+  const isStarted = [...places.keys()].some((id) => !watched.has(id));
+  return hasEpisode || isStarted ? 'currentlyWatching' : 'wantToWatch';
 }
 
 function webAccount(user: User) {
@@ -441,15 +476,9 @@ function webAccount(user: User) {
       episode: Partial<Episode> = {},
     ) => {
       const id = idOf(title.mediaType, title.tmdbId);
-      const item: Item = user.items.get(id) ?? {
-        title: id,
-        posterPath: null,
-        yearRange: null,
-        ...title,
-        changedAt: 0,
-        watched: new Set(),
-        places: new Map(),
-      };
+      const item =
+        user.items.get(id) ??
+        newItem({ title: id, posterPath: null, yearRange: '', ...title });
       saveVideo(item, { ...episode, at: now(), watched });
       item.changedAt = now();
       user.items.set(id, item);
