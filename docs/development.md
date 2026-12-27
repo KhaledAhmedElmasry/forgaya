@@ -1,0 +1,75 @@
+# Development
+
+## Branches
+
+- `main` holds finished releases only.
+- `develop` holds finished work that is waiting for a release.
+- `feature/<name>` is where work happens. It goes into `develop` by pull request.
+
+A commit says what it does in one line, such as `feat(vlc): open videos in VLC`. The words in
+front are `feat`, `fix`, `test`, `docs`, `refactor`, `build` or `chore`.
+
+## Tests come first
+
+Write a test, watch it fail for the right reason, then write the code. A test must fail when
+the behavior breaks, not when the wording of the code changes.
+
+| Command                                                 | What it checks                                  |
+| ------------------------------------------------------- | ----------------------------------------------- |
+| `pnpm check`                                            | Style, common mistakes and types of the screens |
+| `pnpm test`                                             | The screens and the palette                     |
+| `cargo fmt --all --check`                               | Style of the Rust code                          |
+| `cargo clippy --workspace --all-targets -- -D warnings` | Common mistakes in Rust                         |
+| `cargo test --workspace`                                | The Rust parts                                  |
+
+### With the real VLC
+
+This opens VLC windows. It needs VLC and [ffmpeg](https://ffmpeg.org), and on Linux a user
+other than root, because VLC refuses root.
+
+```sh
+cargo test -p forgaya-vlc --test real_vlc -- --ignored
+```
+
+### With the real app window
+
+This builds the app, opens it and presses its buttons.
+
+```sh
+cargo install tauri-driver --locked
+pnpm tauri build --debug --no-bundle
+pnpm test:e2e
+```
+
+Linux also needs `webkit2gtk-driver`, and without a screen `xvfb-run -a pnpm test:e2e`.
+Windows also needs the
+[Edge driver](https://developer.microsoft.com/microsoft-edge/tools/webdriver/) that matches
+the installed Edge. Pictures of each page are saved in `tests/e2e/pictures`.
+
+## The installer
+
+On Windows:
+
+```powershell
+pnpm install
+pnpm tauri build
+```
+
+On Linux, with `nsis` and `g++-mingw-w64-x86-64-posix` installed:
+
+```sh
+rustup target add x86_64-pc-windows-gnu
+pnpm tauri build --target x86_64-pc-windows-gnu --bundles nsis
+```
+
+Linux needs these to build the app at all: `libwebkit2gtk-4.1-dev`, `libxdo-dev`,
+`libssl-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`.
+
+## The VLC trial
+
+```sh
+cargo build --release -p forgaya-vlc-trial --target x86_64-pc-windows-gnu
+```
+
+The program asks for a video, opens it in VLC three times, and writes
+`forgaya-vlc-trial-result.txt` beside itself. The name of the video is left out of the result.
