@@ -3,8 +3,9 @@ import { Link, type LinkProps } from 'react-router';
 
 type Look = 'main' | 'second';
 
+/** A place that wants all its buttons larger sets these two sizes around them. */
 const SHAPE =
-  'inline-flex min-h-[42px] shrink-0 items-center justify-center rounded-control px-6 font-bold disabled:cursor-default disabled:opacity-50';
+  'inline-flex min-h-(--button-height,42px) min-w-(--button-width,0) shrink-0 items-center justify-center rounded-control px-6 font-bold disabled:cursor-default disabled:opacity-50';
 
 const LOOKS: Record<Look, string> = {
   main: 'bg-main text-deep enabled:hover:bg-text',
