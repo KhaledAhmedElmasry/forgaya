@@ -16,9 +16,6 @@ pub const SAVE_EVERY: Duration = Duration::from_secs(5);
 /// that it is still open.
 const TELL_EVERY: Duration = Duration::from_secs(30);
 
-/// A player that ends this soon never showed anything of the video.
-const TOO_SOON: Duration = Duration::from_secs(3);
-
 /// What the viewer gets to know while a video plays.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PlayNews {
@@ -84,8 +81,8 @@ pub fn play_video(
     };
     let mut last = playing.follow(&mut *session)?;
 
-    let ended_at_once = !playing.is_stopped && rhythm.elapsed() < opened_at + TOO_SOON;
-    if last.is_none() && ended_at_once && !start_at.is_zero() {
+    let never_played = last.is_none() && !playing.is_stopped && session.closed_at_once();
+    if never_played && !start_at.is_zero() {
         // The minute was saved with a longer copy, so it is past the end of this one.
         request.start_at = Duration::ZERO;
         session = player.open(&request)?;

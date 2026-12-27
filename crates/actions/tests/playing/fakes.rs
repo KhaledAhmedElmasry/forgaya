@@ -33,6 +33,8 @@ impl ScriptedPlayer {
 
 struct ScriptedSession {
     log: Log,
+    /// So does a player with a script of two lines.
+    closes_at_once: bool,
     script: VecDeque<Answer>,
 }
 
@@ -43,6 +45,7 @@ impl Player for ScriptedPlayer {
         let script = script.ok_or(PlayerError::CouldNotStart(std::io::ErrorKind::Other.into()))?;
         Ok(Box::new(ScriptedSession {
             log: Rc::clone(&self.log),
+            closes_at_once: script.len() == 2,
             script: script.into(),
         }))
     }
@@ -53,6 +56,10 @@ impl PlayerSession for ScriptedSession {
         self.script
             .pop_front()
             .expect("the player was asked again after it closed")
+    }
+
+    fn closed_at_once(&self) -> bool {
+        self.closes_at_once
     }
 
     fn close(&mut self) -> Result<(), PlayerError> {

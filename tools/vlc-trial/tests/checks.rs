@@ -90,6 +90,10 @@ impl PlayerSession for PretendWindow {
         })
     }
 
+    fn closed_at_once(&self) -> bool {
+        false
+    }
+
     fn close(&mut self) -> Result<(), PlayerError> {
         if self.open {
             self.open = false;

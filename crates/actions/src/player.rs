@@ -48,5 +48,10 @@ pub trait PlayerSession {
     /// An error is about this one look, and the next one may be fine again. Only
     /// [`PlayerError::ClosedEarly`] is the end.
     fn status(&mut self) -> Result<PlaybackStatus, PlayerError>;
+
+    /// Whether it closed almost as soon as it was open, as when the place to start at is
+    /// past the end of the video. A viewer is not so quick.
+    fn closed_at_once(&self) -> bool;
+
     fn close(&mut self) -> Result<(), PlayerError>;
 }
