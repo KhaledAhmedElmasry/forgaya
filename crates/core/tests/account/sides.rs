@@ -12,6 +12,7 @@ pub const COPY: &str = "Tide/Tide S01E01.mkv";
 
 pub type Video = Option<EpisodePlace>;
 
+#[allow(clippy::unnecessary_wraps, reason = "a movie is `None`")]
 pub fn episode(episode: u16) -> Video {
     Some(EpisodePlace { season: 1, episode })
 }

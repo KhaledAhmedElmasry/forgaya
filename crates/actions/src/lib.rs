@@ -3,12 +3,18 @@
 //! A port is a trait. The real parts behind the ports (VLC, SQLite, TMDB,
 //! TrackIt) live in their own crates, so each can be replaced alone.
 
+mod account;
 mod follow_playback;
 mod library;
 mod matching;
 mod player;
 mod playing;
 
+pub use account::{
+    Account, AccountError, AccountStore, Answer, Everything, JoinedChanges, NewAccount,
+    SavedAccount, Saving, SignIn, SyncEnd, SyncError, SyncStore, TitleNumber, TitleToSend,
+    WatchChange, answer_joining, end_sign_in, start_sign_in, sync,
+};
 pub use follow_playback::follow_playback;
 pub use library::{
     CheckLibraryError, ChooseFoldersError, FileChanges, FolderContents, FolderError, FolderReader,

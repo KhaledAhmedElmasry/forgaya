@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashMap};
 
 use forgaya_core::{Library, SameTitles, VideoKey};
 
@@ -18,27 +18,19 @@ pub fn set_watched(
     watched: bool,
     now: i64,
 ) -> Result<(), StoreError> {
-    let titles = Titles::of(library, same);
-    let mut names = Vec::new();
-    for video in videos {
-        let copies = titles.copies(video);
-        if copies.is_empty() {
-            // Its file is gone by now, but its name still counts.
-            names.push(video.clone());
-        }
-        names.extend(copies.into_iter().map(|(name, _)| name));
+    let mut known: HashMap<VideoKey, Vec<VideoKey>> = HashMap::new();
+    for name in store.progress()?.videos.into_keys() {
+        known.entry(same.shown_video(&name)).or_default().push(name);
     }
-
-    let shown: HashSet<_> = videos.iter().map(|video| same.shown_video(video)).collect();
-    let progress = store.progress()?;
-    names.extend(
-        progress
-            .videos
-            .into_keys()
-            .filter(|known| shown.contains(&same.shown_video(known))),
-    );
-    names.sort();
-    names.dedup();
+    let titles = Titles::of(library, same);
+    let names: BTreeSet<_> = videos
+        .iter()
+        .flat_map(|video| {
+            let known = known.remove(&same.shown_video(video));
+            titles.names(video, known.unwrap_or_default())
+        })
+        .collect();
+    let names: Vec<_> = names.into_iter().collect();
 
     store.change_watches(&names, now, &|watch, now| watch.marked(watched, now))
 }

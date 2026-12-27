@@ -3,8 +3,6 @@
 
 use std::collections::BTreeSet;
 
-use forgaya_core::AccountTitle;
-
 use crate::sides::{Account, Computer, Video, episode};
 
 const EPISODES: u16 = 6;
@@ -126,7 +124,7 @@ impl Story {
             None
         } else {
             let known = self.account.0.take();
-            Some(known.unwrap_or(AccountTitle::default()))
+            Some(known.unwrap_or_default())
         };
         self.told
             .push(format!("website has it: {}", self.account.has()));

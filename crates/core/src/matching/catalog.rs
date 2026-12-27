@@ -90,6 +90,15 @@ impl Knowledge {
     pub fn about(&self, key: &TitleKey) -> KnownTitle {
         self.titles.get(key).cloned().unwrap_or_default()
     }
+
+    /// The title of the catalog, if the rules are sure of it or the viewer picked it.
+    #[must_use]
+    pub fn matched(&self, key: &TitleKey) -> Option<&CatalogTitle> {
+        let known = self.titles.get(key)?;
+        let is_matched = matches!(known.state, MatchState::Sure | MatchState::Picked);
+
+        known.about.as_ref().filter(|_| is_matched)
+    }
 }
 
 impl KnownTitle {

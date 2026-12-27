@@ -99,14 +99,7 @@ fn state(knowledge: &Knowledge, key: &TitleKey) -> Option<MatchState> {
 }
 
 fn matched(knowledge: &Knowledge, key: &TitleKey) -> Option<u32> {
-    let known = knowledge.titles.get(key)?;
-    let is_matched = matches!(known.state, MatchState::Sure | MatchState::Picked);
-
-    known
-        .about
-        .as_ref()
-        .filter(|_| is_matched)
-        .map(|about| about.id)
+    knowledge.matched(key).map(|about| about.id)
 }
 
 fn add_movie(movie: &mut Movie, other: Movie) {
