@@ -32,6 +32,13 @@ impl AccountStore for SqliteStore {
         Ok(read_remembered(&self.connection)?)
     }
 
+    fn forget_titles(&mut self) -> Result<(), StoreError> {
+        let transaction = self.connection.transaction().map_err(Failure::from)?;
+        forget_titles(&transaction)?;
+        transaction.commit().map_err(Failure::from)?;
+        Ok(())
+    }
+
     fn save_joined(&mut self, changes: &JoinedChanges) -> Result<Saving, StoreError> {
         Ok(save_joined(&mut self.connection, changes)?)
     }
@@ -72,7 +79,7 @@ fn change_account(
         .as_ref()
         .is_some_and(|before| before.email != after.email)
     {
-        transaction.execute_batch("DELETE FROM account_titles; DELETE FROM account_videos;")?;
+        forget_titles(&transaction)?;
     }
     if before.as_ref() != Some(&after) {
         transaction.execute(
@@ -93,6 +100,11 @@ fn change_account(
     }
     transaction.commit()?;
     Ok(after)
+}
+
+fn forget_titles(transaction: &Transaction) -> Result<(), Failure> {
+    transaction.execute_batch("DELETE FROM account_titles; DELETE FROM account_videos;")?;
+    Ok(())
 }
 
 fn read_remembered(

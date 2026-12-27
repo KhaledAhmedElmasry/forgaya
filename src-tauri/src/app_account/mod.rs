@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use forgaya_actions::{
     Account, AccountError, AccountStore, KeyVault, SavedAccount, SignIn, SyncEnd, SyncError,
-    answer_joining, end_sign_in, start_sign_in, sync,
+    answer_joining, end_sign_in, forget_deleted_account, start_sign_in, sync,
 };
 use forgaya_store::SqliteStore;
 use forgaya_trackit::TrackIt;
@@ -108,15 +108,16 @@ impl AppAccount {
     }
 
     /// Makes an account and signs in. The answer is its recovery codes, which nobody can
-    /// ask for again.
+    /// ask for again. So they come also if it could not be signed in here.
     pub fn sign_up(&self, email: &str, password: &str) -> Result<Vec<String>, Problem> {
         let _signing = locked(&self.0.signing);
         // If one of these can not be used, it is better to know before there is an account.
-        self.0.store()?;
+        let mut store = self.0.store()?;
         self.0.parts.vault.key()?;
 
         let new = self.0.trackit.sign_up(email.trim(), password)?;
-        self.0.keep(email, &new.sign_in, false)?;
+        let _ = forget_deleted_account(&mut store, email);
+        let _ = self.0.keep(email, &new.sign_in, false);
         Ok(new.recovery_codes)
     }
 
@@ -135,13 +136,13 @@ impl AppAccount {
         let visit = store.account()?.map_or(0, |account| account.visit);
         end_sign_in(&mut store, visit, false)?;
         self.0.account_changed();
-        self.0.parts.vault.forget_key()?;
 
-        if let Some(sign_in) = sign_in? {
+        // This comes first, because it counts most if the vault can not forget it.
+        if let Ok(Some(sign_in)) = sign_in {
             let account = self.clone();
             thread::spawn(move || account.0.trackit.sign_out(&SignIn::new(sign_in)));
         }
-        Ok(())
+        Ok(self.0.parts.vault.forget_key()?)
     }
 
     pub fn sync_now(&self) {
@@ -215,7 +216,8 @@ impl Shared {
     /// Syncs if there is an account to sync with, and rests if not.
     fn follow_saved(&self) {
         let saved = self.store().and_then(|store| Ok(store.account()?));
-        let is_on = saved.is_ok_and(|saved| saved.is_some_and(|saved| is_syncing(&saved)));
+        // If nobody knows, each sync looks again, and says what is wrong.
+        let is_on = saved.map_or(true, |saved| saved.is_some_and(|saved| is_syncing(&saved)));
         self.runner.turn(is_on);
     }
 
@@ -245,6 +247,10 @@ impl Shared {
     }
 
     fn sync_once(&self) {
+        // It stays only if the sync panics.
+        *locked(&self.problem) = Some(Problem::TrackitStrange {
+            details: "syncing broke off".to_owned(),
+        });
         let problem = self.try_sync().err();
         *locked(&self.problem) = problem;
     }

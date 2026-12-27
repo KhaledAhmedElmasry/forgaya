@@ -169,6 +169,9 @@ pub trait AccountStore {
     /// What the account said last, title by title.
     fn remembered(&self) -> Result<HashMap<TitleNumber, RememberedTitle>, StoreError>;
 
+    /// Forgets what the account said about all titles.
+    fn forget_titles(&mut self) -> Result<(), StoreError>;
+
     /// Saves all of it or nothing.
     fn save_joined(&mut self, changes: &JoinedChanges) -> Result<Saving, StoreError>;
 }
