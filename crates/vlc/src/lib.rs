@@ -4,9 +4,11 @@
 //! switches it on for this computer only, with a new random password for every
 //! video, and asks it for the position.
 
+mod address;
 mod arguments;
 mod endpoint;
 mod locate;
+mod our_video;
 mod player;
 mod resume;
 mod status;

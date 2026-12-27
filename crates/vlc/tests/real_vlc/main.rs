@@ -4,6 +4,9 @@
 //! cargo test -p forgaya-vlc --test real_vlc -- --ignored
 //! ```
 
+#[cfg(target_os = "linux")]
+mod in_the_window;
+
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::thread;
@@ -17,11 +20,15 @@ const FILM_LENGTH: Duration = Duration::from_secs(120);
 
 /// A two minute film whose name has a space, Arabic letters and an ampersand.
 fn make_film(folder: &Path) -> PathBuf {
-    let film = folder.join("فيلم تجربة & test (2020).mp4");
+    make_film_named(folder, "فيلم تجربة & test (2020).mp4", FILM_LENGTH)
+}
+
+fn make_film_named(folder: &Path, name: &str, length: Duration) -> PathBuf {
+    let film = folder.join(name);
     let made = Command::new("ffmpeg")
         .args(["-loglevel", "error", "-f", "lavfi"])
         .args(["-i", "testsrc=size=320x180:rate=10"])
-        .args(["-t", "120", "-pix_fmt", "yuv420p"])
+        .args(["-t", &length.as_secs().to_string(), "-pix_fmt", "yuv420p"])
         .arg(&film)
         .status()
         .expect("ffmpeg is needed for this test");
@@ -29,11 +36,20 @@ fn make_film(folder: &Path) -> PathBuf {
     film
 }
 
-fn open(film: &Path, start_at: Duration) -> Box<dyn PlayerSession> {
+fn vlc() -> VlcPlayer {
     VlcPlayer::new(find_vlc().expect("VLC is needed for this test"))
+}
+
+fn open(film: &Path, start_at: Duration) -> Box<dyn PlayerSession> {
+    open_with(film, start_at, Vec::new())
+}
+
+fn open_with(film: &Path, start_at: Duration, subtitles: Vec<PathBuf>) -> Box<dyn PlayerSession> {
+    vlc()
         .open(&PlayRequest {
             video: film.to_path_buf(),
             start_at,
+            subtitles,
         })
         .unwrap()
 }
@@ -52,7 +68,7 @@ fn wait_for<T>(mut look: impl FnMut() -> Option<T>) -> T {
 fn first_position(session: &mut dyn PlayerSession) -> PlaybackPosition {
     wait_for(|| match session.status().unwrap() {
         PlaybackStatus::At(position) => Some(position),
-        PlaybackStatus::Loading => None,
+        PlaybackStatus::Loading | PlaybackStatus::NoLength => None,
         PlaybackStatus::Closed => panic!("VLC closed before it gave a position"),
     })
 }
@@ -82,7 +98,52 @@ fn vlc_closes_by_itself_when_the_film_ends() {
 
     let mut session = open(&film, Duration::from_secs(116));
 
-    wait_for(|| (session.status().unwrap() == PlaybackStatus::Closed).then_some(()));
+    let mut last = None;
+    wait_for(|| match session.status().unwrap() {
+        PlaybackStatus::At(position) => {
+            last = Some(position);
+            None
+        }
+        status => (status == PlaybackStatus::Closed).then_some(()),
+    });
+    assert!(last.unwrap().elapsed().as_secs() >= 118, "{last:?}");
+}
+
+// Its index is at the end, so nothing says how long it is.
+#[test]
+#[ignore = "opens the real VLC"]
+fn a_film_that_is_cut_off_plays_without_a_length() {
+    let folder = tempfile::tempdir().unwrap();
+    let film = make_film_named(folder.path(), "cut.avi", Duration::from_secs(60));
+    let whole = std::fs::read(&film).unwrap();
+    std::fs::write(&film, &whole[..whole.len() / 10]).unwrap();
+
+    let mut session = open(&film, Duration::ZERO);
+
+    wait_for(|| match session.status().unwrap() {
+        PlaybackStatus::NoLength => Some(()),
+        PlaybackStatus::Loading => None,
+        status => panic!("{status:?}"),
+    });
+    session.close().unwrap();
+}
+
+// A copy can be shorter than the one that the minute was saved with.
+#[test]
+#[ignore = "opens the real VLC"]
+fn a_film_that_starts_after_its_end_closes_at_once() {
+    let folder = tempfile::tempdir().unwrap();
+    let film = make_film(folder.path());
+    let started = Instant::now();
+
+    let mut session = open(&film, FILM_LENGTH * 2);
+
+    wait_for(|| match session.status().unwrap() {
+        PlaybackStatus::Closed => Some(()),
+        PlaybackStatus::Loading => None,
+        status => panic!("{status:?}"),
+    });
+    assert!(started.elapsed() < Duration::from_secs(3));
 }
 
 #[test]
@@ -91,8 +152,24 @@ fn a_missing_program_is_an_error_and_not_a_crash() {
 
     let opened = player.open(&PlayRequest {
         video: PathBuf::from("film.mp4"),
-        start_at: Duration::ZERO,
+        ..PlayRequest::default()
     });
 
     assert!(matches!(opened, Err(PlayerError::CouldNotStart(_))));
+}
+
+/// `false` is a small program that ends at once and says that it failed.
+#[cfg(unix)]
+#[test]
+fn a_program_that_ends_before_it_answers_is_an_error() {
+    let player = VlcPlayer::new(PathBuf::from("/bin/false"));
+
+    let mut session = player.open(&PlayRequest::default()).unwrap();
+
+    wait_for(|| match session.status() {
+        Err(PlayerError::ClosedEarly(_)) => Some(()),
+        Ok(PlaybackStatus::Loading) => None,
+        status => panic!("{status:?}"),
+    });
+    session.close().unwrap();
 }

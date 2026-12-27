@@ -8,6 +8,7 @@ use ureq::Agent;
 
 use crate::arguments::arguments;
 use crate::endpoint::Endpoint;
+use crate::our_video::OurVideo;
 use crate::resume::Resume;
 use crate::status;
 
@@ -38,13 +39,12 @@ impl Player for VlcPlayer {
             .spawn()
             .map_err(PlayerError::CouldNotStart)?;
 
-        Ok(Box::new(VlcSession::new(
-            window,
-            &endpoint,
-            Resume::at(request.start_at),
-        )))
+        Ok(Box::new(VlcSession::new(window, &endpoint, request)))
     }
 }
+
+/// VLC can need a moment to find the length, so it is asked this often first.
+const LOOKS_FOR_A_LENGTH: u8 = 4;
 
 /// One VLC window.
 struct VlcSession {
@@ -52,11 +52,14 @@ struct VlcSession {
     agent: Agent,
     status_url: String,
     authorization: String,
+    video: OurVideo,
     resume: Resume,
+    has_answered: bool,
+    looks_without_length: u8,
 }
 
 impl VlcSession {
-    fn new(window: Child, endpoint: &Endpoint, resume: Resume) -> Self {
+    fn new(window: Child, endpoint: &Endpoint, request: &PlayRequest) -> Self {
         // VLC is on this computer, so a proxy set for the internet must not be used.
         let agent = Agent::config_builder()
             .proxy(None)
@@ -66,21 +69,55 @@ impl VlcSession {
 
         // VLC wants an empty user name.
         let login = BASE64_STANDARD.encode(format!(":{}", endpoint.password));
+        let file_name = request.video.file_name().unwrap_or_default();
 
         Self {
             window,
             agent,
             status_url: format!("http://127.0.0.1:{}/requests/status.json", endpoint.port),
             authorization: format!("Basic {login}"),
-            resume,
+            video: OurVideo::new(file_name.to_string_lossy().into_owned()),
+            resume: Resume::at(request.start_at),
+            has_answered: false,
+            looks_without_length: 0,
         }
     }
 
     fn is_closed(&mut self) -> Result<bool, PlayerError> {
-        self.window
-            .try_wait()
-            .map(|exit| exit.is_some())
-            .map_err(PlayerError::LostContact)
+        match self.window.try_wait().map_err(PlayerError::LostContact)? {
+            Some(exit) if !exit.success() && !self.has_answered => {
+                Err(PlayerError::ClosedEarly(exit.to_string()))
+            }
+            exit => Ok(exit.is_some()),
+        }
+    }
+
+    fn ask(&self) -> Result<String, ureq::Error> {
+        let mut answer = self
+            .agent
+            .get(&self.status_url)
+            .header("Authorization", &self.authorization)
+            .call()?;
+        let answer = answer.body_mut().read_to_vec()?;
+        // What a video says about itself is not always proper text.
+        Ok(String::from_utf8_lossy(&answer).into_owned())
+    }
+
+    fn understand(&mut self, answer: &str) -> Result<PlaybackStatus, PlayerError> {
+        let Some(heard) = status::parse(answer)? else {
+            return Ok(PlaybackStatus::Loading);
+        };
+        if !self.video.is(heard.number, heard.file_name.as_deref()) {
+            return Ok(PlaybackStatus::Loading);
+        }
+
+        if heard.status == PlaybackStatus::NoLength {
+            self.looks_without_length = self.looks_without_length.saturating_add(1);
+            if self.looks_without_length < LOOKS_FOR_A_LENGTH {
+                return Ok(PlaybackStatus::Loading);
+            }
+        }
+        Ok(self.resume.settle(heard.status))
     }
 }
 
@@ -90,15 +127,11 @@ impl PlayerSession for VlcSession {
             return Ok(PlaybackStatus::Closed);
         }
 
-        let answer = self
-            .agent
-            .get(&self.status_url)
-            .header("Authorization", &self.authorization)
-            .call()
-            .and_then(|mut answer| answer.body_mut().read_to_string());
-
-        match answer {
-            Ok(answer) => status::parse(&answer).map(|status| self.resume.settle(status)),
+        match self.ask() {
+            Ok(answer) => {
+                self.has_answered = true;
+                self.understand(&answer)
+            }
             Err(ureq::Error::StatusCode(code)) => {
                 Err(PlayerError::UnexpectedAnswer(format!("HTTP {code}")))
             }
@@ -108,6 +141,8 @@ impl PlayerSession for VlcSession {
     }
 
     fn close(&mut self) -> Result<(), PlayerError> {
+        // From here on it is no surprise that VLC ends.
+        self.has_answered = true;
         if self.is_closed()? {
             return Ok(());
         }

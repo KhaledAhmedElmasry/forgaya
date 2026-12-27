@@ -161,7 +161,7 @@ pub fn episode_after(series: &Series, place: EpisodePlace) -> Option<EpisodePlac
 
     files(series)
         .filter(|file| file.is_special() == current.is_special())
-        .find(|file| file.is_after(&current))
+        .find(|file| file.is_after(current))
         .map(|file| file.place)
 }
 
@@ -173,11 +173,11 @@ struct EpisodeFile {
 }
 
 impl EpisodeFile {
-    fn is_special(&self) -> bool {
+    fn is_special(self) -> bool {
         self.place.season == 0
     }
 
-    fn is_after(&self, other: &Self) -> bool {
+    fn is_after(self, other: Self) -> bool {
         (self.place.season, self.place.episode) > (other.place.season, other.last)
     }
 }
@@ -222,7 +222,7 @@ fn go_on_from((played, watch): &Known, files: &[Known]) -> Option<EpisodePlace> 
         return Some(played.place);
     }
 
-    first_unwatched(files.iter().filter(|(file, _)| file.is_after(played)))
+    first_unwatched(files.iter().filter(|(file, _)| file.is_after(*played)))
 }
 
 fn first_unwatched<'k, 'a: 'k>(
