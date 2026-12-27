@@ -82,7 +82,7 @@ pub fn play_video(
     let mut last = playing.follow(&mut *session)?;
 
     let never_played = last.is_none() && !playing.is_stopped && session.closed_at_once();
-    if never_played && !start_at.is_zero() {
+    if never_played && !start_at.is_zero() && !is_saved_with(playing.store, video)? {
         // The minute was saved with a longer copy, so it is past the end of this one.
         request.start_at = Duration::ZERO;
         session = player.open(&request)?;
@@ -90,6 +90,13 @@ pub fn play_video(
     }
 
     Ok(last.is_some_and(|position| position.counts_as_watched()))
+}
+
+/// Whether the minute comes from this very copy. Then it is not past its end, and a player
+/// that closes at once was closed by the viewer.
+fn is_saved_with(store: &dyn ProgressStore, video: &VideoToPlay) -> Result<bool, StoreError> {
+    let watch = store.progress()?.about(&video.name);
+    Ok(watch.version.as_ref() == Some(&video.version))
 }
 
 struct Playing<'a> {
