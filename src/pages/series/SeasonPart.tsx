@@ -4,6 +4,7 @@ import { nextOf, videoOf } from '@/shared/library/episodes';
 import { useText } from '@/shared/text';
 import { useFirstOnes } from '@/shared/visits/useFirstOnes';
 import { EpisodeRow } from './EpisodeRow';
+import type { OverviewOf } from './useOverviews';
 import { useSeasonName } from './useSeasonName';
 
 /** More than a large screen shows at once. */
@@ -12,12 +13,21 @@ const FIRST = 30;
 type SeasonPartProps = {
   series: Series;
   season: Season;
+  /** Whether its name has to show, because nothing above it says it. */
+  hasTitle: boolean;
+  overviewOf: OverviewOf;
   /** The viewer marked one of its episodes by hand. */
   onMark: () => void;
 };
 
 /** The episodes of the season that is open. */
-export function SeasonPart({ series, season, onMark }: SeasonPartProps) {
+export function SeasonPart({
+  series,
+  season,
+  hasTitle,
+  overviewOf,
+  onMark,
+}: SeasonPartProps) {
   const { t } = useText();
   const id = useId();
   const nameOf = useSeasonName();
@@ -26,8 +36,7 @@ export function SeasonPart({ series, season, onMark }: SeasonPartProps) {
 
   return (
     <section aria-labelledby={id}>
-      {/* The pressed button above it says the same to who sees it. */}
-      <h2 id={id} className="sr-only">
+      <h2 id={id} className={hasTitle ? 'mb-5 font-bold text-xl' : 'sr-only'}>
         {nameOf(season)}
       </h2>
       {season.zips > 0 ? (
@@ -39,8 +48,10 @@ export function SeasonPart({ series, season, onMark }: SeasonPartProps) {
           {episodes.map((episode) => (
             <EpisodeRow
               key={episode.first}
-              video={videoOf(series, season.number, episode)}
+              season={season.number}
               episode={episode}
+              video={videoOf(series, season.number, episode)}
+              overview={overviewOf(season.number, episode.first)}
               isNext={episode === next}
               onMark={onMark}
             />

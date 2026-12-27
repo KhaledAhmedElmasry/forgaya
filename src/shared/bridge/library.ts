@@ -112,6 +112,11 @@ export type EpisodePlace = {
   episode: number;
 };
 
+/** What happens in an episode, in a few sentences. */
+export type EpisodeOverview = EpisodePlace & {
+  overview: string;
+};
+
 export type Season = {
   /** 0 is for the specials. */
   number: number;
@@ -170,6 +175,13 @@ export type Problem =
 
 /** The library as it was at the last check, or `null` before folders are chosen. */
 export const loadLibrary = () => invoke<Library | null>('library');
+
+/**
+ * What happens in the episodes of a series, where that is known. The library leaves it
+ * out, because it would be most of it.
+ */
+export const loadOverviews = (series: TitleKey) =>
+  invoke<EpisodeOverview[]>('episode_overviews', { series });
 
 /** Opens the folder window of Windows. The answer is `null` if it was closed. */
 export const pickMainFolder = (title: string) =>
