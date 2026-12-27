@@ -11,12 +11,15 @@ A fast Windows app for the videos already on your computer.
 ![Status: in development](https://img.shields.io/badge/status-in%20development-2F39A9)
 ![Platform: Windows 10 and 11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-2E6FA0)
 ![Built with Rust, Tauri 2 and React](https://img.shields.io/badge/built%20with-Rust%20%C2%B7%20Tauri%202%20%C2%B7%20React-24364F)
+![All rights reserved](https://img.shields.io/badge/code-all%20rights%20reserved-24364F)
 
-<img src="docs/assets/design-home.png" alt="The design of the Forgaya home page: a sidebar, a large banner, and rows of titles" />
-
-<sub>This is the approved design with made-up titles. The app does not look like this yet.</sub>
+<img src="docs/assets/app-home.png" alt="The Forgaya window, with a sidebar and an empty library" />
 
 </div>
+
+> [!NOTE]
+> Forgaya is **in development** and cannot show a library yet. There is nothing to download
+> until version 1.
 
 ## What it is
 
@@ -39,15 +42,23 @@ Version 1 is built in seven phases. Only the ticked lines exist today.
 - [ ] Home, movies, series, search and settings with your library in them
 - [ ] Plays in VLC, resumes where you stopped, and marks a title watched at 90%
 - [ ] Optional account, in sync with TrackIt
-
-<details>
-<summary>What the app looks like today</summary>
-
-<img src="docs/assets/app-home.png" alt="The Forgaya window today, with an empty library" />
-
-</details>
+- [ ] Updates itself, after asking
 
 [PROGRESS.md](PROGRESS.md) says what is done, what is proven and what comes next.
+
+## Pictures
+
+The app today:
+
+| Movies                                                                      | Settings                                                                             |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| <img src="docs/assets/app-movies.png" alt="The Movies page, still empty" /> | <img src="docs/assets/app-settings.png" alt="The Settings page, with the version" /> |
+
+Where it is going. This is the approved design, with made-up titles:
+
+| Home                                                                                             | A series                                                                                         |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| <img src="docs/assets/design-home.png" alt="The design of the home page, with rows of titles" /> | <img src="docs/assets/design-series.png" alt="The design of a series page, with its episodes" /> |
 
 ## Built with
 
@@ -58,26 +69,6 @@ Version 1 is built in seven phases. Only the ticked lines exist today.
 | The screens | [React](https://react.dev), [TypeScript](https://www.typescriptlang.org), [Tailwind CSS](https://tailwindcss.com) |
 | Saved data  | [SQLite](https://www.sqlite.org), from phase 3                                                                    |
 | The player  | [VLC](https://www.videolan.org)                                                                                   |
-
-## Run it
-
-You need [Rust](https://rustup.rs), [Node.js 22](https://nodejs.org) or newer,
-[pnpm](https://pnpm.io/installation), and Microsoft’s C++ Build Tools, as
-[Tauri explains](https://v2.tauri.app/start/prerequisites/).
-
-```powershell
-pnpm install
-pnpm app
-```
-
-To make the installer:
-
-```powershell
-pnpm tauri build
-```
-
-It appears in `target\release\bundle\nsis`. Everything else, including the tests, is in
-[docs/development.md](docs/development.md).
 
 ## How it is put together
 
@@ -95,10 +86,15 @@ docs              architecture, design, development, CI/CD
 ```
 
 [docs/architecture.md](docs/architecture.md) explains the parts and the reasons.
+[docs/development.md](docs/development.md) has the commands to build and test it.
 
 ## Copyright
 
-Copyright © 2026 Khaled Elmasry. All rights reserved.
+**Copyright © 2026 Khaled Elmasry. All rights reserved.**
 
-No license is given. You may not use, copy, change or share this code without written
-permission.
+This code is public so that it can be seen, not so that it can be used. It is not open source.
+Without written permission, you may not use, run, copy, change, share or build on any part of
+it. The full words are in [LICENSE](LICENSE).
+
+Libraries, the Inter font and the names VLC, TMDB and Windows belong to their owners. Forgaya is
+not connected to any of them.

@@ -10,6 +10,7 @@ node_modules/
 # Local settings
 .env
 .env.*
+!.env.example
 .claude/settings.local.json
 
 # Editors and systems
@@ -18,3 +19,11 @@ node_modules/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Secrets. Never commit a key, not even for a moment: the history keeps it.
+*.key
+*.pem
+*.pfx
+*.p12
+*.jks
+secrets/
