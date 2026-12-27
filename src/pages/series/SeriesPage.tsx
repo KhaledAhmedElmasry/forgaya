@@ -1,5 +1,5 @@
-import { CardGrid } from '@/shared/library/cards/CardGrid';
 import { SeriesCard } from '@/shared/library/cards/cards';
+import { LongGrid } from '@/shared/library/cards/LongGrid';
 import { EmptyShelf } from '@/shared/library/EmptyShelf';
 import { useSavedLibrary } from '@/shared/library/LibraryContext';
 import { linkToTitle } from '@/shared/library/titles';
@@ -13,13 +13,13 @@ export function SeriesPage() {
   return (
     <Page title={t('series.title')}>
       {library?.series.length ? (
-        <CardGrid>
-          {library.series.map((series) => (
+        <LongGrid items={library.series}>
+          {(series) => (
             <li key={linkToTitle(series.key)}>
               <SeriesCard series={series} />
             </li>
-          ))}
-        </CardGrid>
+          )}
+        </LongGrid>
       ) : (
         library !== undefined && (
           <EmptyShelf

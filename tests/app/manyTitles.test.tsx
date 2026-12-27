@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
 import type { Library } from '@/shared/bridge/library';
@@ -46,6 +46,51 @@ function openCounting(address: string, library: Library) {
   return { user: userEvent.setup(), playSeconds };
 }
 
+const cards = () => screen.getByRole('main').querySelectorAll('li');
+const allCards = () =>
+  waitFor(() => expect(cards().length).toBe(MANY), { timeout: 20_000 });
+
+test('a long shelf shows its first posters at once, and the rest a moment later', async () => {
+  const movies = Array.from({ length: MANY }, (_, index) => ({
+    movie: movie(`Reel ${index}`, null),
+  }));
+  openCounting('#/movies', madeUpLibrary({ movies }));
+  // Cards that come with their shelf are not added one by one, and the later ones are.
+  let later = 0;
+  const watcher = new MutationObserver((changes) => {
+    for (const { addedNodes } of changes) {
+      later += [...addedNodes].filter(({ nodeName }) => nodeName === 'LI').length;
+    }
+  });
+  watcher.observe(document.body, { childList: true, subtree: true });
+
+  await allCards();
+  await new Promise((done) => setTimeout(done));
+  watcher.disconnect();
+
+  expect(MANY - later).toBeGreaterThanOrEqual(100);
+  expect(MANY - later).toBeLessThan(300);
+}, 30_000);
+
+test('who comes back to a long shelf finds all of it at once', async () => {
+  const movies = Array.from({ length: MANY }, (_, index) => ({
+    movie: movie(`Reel ${index}`, null),
+  }));
+  const { user } = openCounting('#/movies', madeUpLibrary({ movies }));
+  const main = () => screen.getByRole('main');
+  await allCards();
+  const last = main().querySelectorAll('a')[MANY - 1] as HTMLElement;
+  main().scrollTop = 90_000;
+
+  await user.click(last);
+  await user.click(await screen.findByRole('link', { name: 'All movies' }));
+
+  // The page goes to where it was before anything else happens.
+  expect(cards().length).toBe(MANY);
+  expect(main().scrollTop).toBe(90_000);
+  expect(main().querySelectorAll('a')[MANY - 1]).toHaveFocus();
+}, 30_000);
+
 test('a video that plays does not draw the thousands of posters again', async () => {
   const movies = Array.from({ length: MANY }, (_, index) => ({
     movie: movie(`Reel ${index}`, null, { poster: `${index}.jpg` }),
@@ -56,7 +101,7 @@ test('a video that plays does not draw the thousands of posters again', async ()
   );
   await user.click(await screen.findByRole('button', { name: 'Play' }));
   await user.click(screen.getByRole('link', { name: 'All movies' }));
-  expect(await screen.findAllByRole('listitem')).toHaveLength(MANY);
+  await allCards();
   await playSeconds(1, 1);
 
   expect(await playSeconds(2, 60)).toBe(0);
