@@ -1,8 +1,9 @@
 use std::io::{BufRead, BufReader, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
+use std::time::Duration;
 
 use serde_json::Value;
 
@@ -17,6 +18,9 @@ struct Shared {
     answers: Vec<(&'static str, Value)>,
     asked: Mutex<Vec<String>>,
     refuses: AtomicBool,
+    /// Questions that start like this get no answer yet.
+    held: Mutex<Option<&'static str>>,
+    released: Condvar,
 }
 
 impl FakeTmdb {
@@ -27,12 +31,15 @@ impl FakeTmdb {
             answers,
             asked: Mutex::default(),
             refuses: AtomicBool::new(false),
+            held: Mutex::default(),
+            released: Condvar::new(),
         });
 
         let server = Arc::clone(&shared);
         thread::spawn(move || {
             for stream in listener.incoming() {
-                server.serve(&stream.unwrap());
+                let server = Arc::clone(&server);
+                thread::spawn(move || server.serve(&stream.unwrap()));
             }
         });
 
@@ -43,6 +50,23 @@ impl FakeTmdb {
     pub fn refusing(self) -> Self {
         self.shared.refuses.store(true, Ordering::SeqCst);
         self
+    }
+
+    /// Leaves these questions without an answer until `release`.
+    pub fn hold(&self, start: &'static str) {
+        *self.shared.held.lock().unwrap() = Some(start);
+    }
+
+    pub fn release(&self) {
+        *self.shared.held.lock().unwrap() = None;
+        self.shared.released.notify_all();
+    }
+
+    /// Waits until such a question has come in.
+    pub fn wait_for(&self, start: &str) {
+        while !self.asked().iter().any(|asked| asked.starts_with(start)) {
+            thread::sleep(Duration::from_millis(1));
+        }
     }
 
     pub fn asked(&self) -> Vec<String> {
@@ -67,13 +91,18 @@ impl Shared {
             Some(body) => (200, body),
             None => (404, String::new()),
         };
-        self.asked.lock().unwrap().push(address);
+        self.asked.lock().unwrap().push(address.clone());
+        let held = self.held.lock().unwrap();
+        let is_held =
+            |held: &mut Option<&str>| held.is_some_and(|start| address.starts_with(start));
+        drop(self.released.wait_while(held, is_held).unwrap());
 
         write!(
             stream,
             "HTTP/1.1 {status} X\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
             body.len()
         )
-        .unwrap();
+        // It fails when the app no longer waits for this answer.
+        .unwrap_or_default();
     }
 }

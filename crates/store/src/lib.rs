@@ -4,7 +4,7 @@ mod catalog;
 mod posters;
 mod schema;
 
-pub use posters::PosterFiles;
+pub use posters::{PosterFiles, SavedPosters};
 
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};

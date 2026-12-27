@@ -1,9 +1,8 @@
 //! The real names, posters and sets of the titles, and the key they need.
 
 use std::collections::HashSet;
-use std::path::PathBuf;
-use std::sync::Mutex;
 use std::sync::atomic::Ordering;
+use std::sync::{Mutex, PoisonError, RwLockReadGuard, RwLockWriteGuard};
 use std::thread;
 
 use forgaya_actions::{
@@ -14,10 +13,8 @@ use forgaya_core::WantedTitle;
 use forgaya_tmdb::{Tmdb, TmdbKey};
 use time::OffsetDateTime;
 
-use super::{AppLibrary, posters_folder};
-use crate::messages::{
-    HitMessage, KeyMessage, MatchProgressMessage, Problem, TitleKindMessage, poster_in,
-};
+use super::AppLibrary;
+use crate::messages::{HitMessage, KeyMessage, MatchProgressMessage, Problem, TitleKindMessage};
 
 /// More would not be read, and each one brings a poster.
 const HITS_TO_SHOW: usize = 12;
@@ -39,6 +36,7 @@ impl AppLibrary {
     /// viewer picked stays, for when they add a key again.
     pub fn forget_key(&self) -> Result<(), Problem> {
         let (_, _matching) = self.next_run();
+        let _alone = self.without_tmdb();
         self.parts.vault.forget_key()?;
         self.store()?.forget_catalog_before(i64::MAX)?;
         Ok(self.posters.keep_only(&HashSet::new())?)
@@ -50,10 +48,7 @@ impl AppLibrary {
         on_progress: &(dyn Fn(MatchProgressMessage) + Sync),
     ) -> Result<MatchProgressMessage, Problem> {
         let (run, _matching) = self.next_run();
-        let mut tidied = Ok(());
-        self.tidied.call_once(|| tidied = self.tidy());
-        tidied?;
-
+        self.tidy_once()?;
         let tmdb = self.saved_tmdb()?;
         let mut store = self.store()?;
         let library = saved_library(&store)?.ok_or(Problem::NoFolders)?;
@@ -74,6 +69,7 @@ impl AppLibrary {
 
     /// Finds titles for the words of the viewer, with their posters.
     pub fn search(&self, kind: TitleKindMessage, text: &str) -> Result<Vec<HitMessage>, Problem> {
+        let _using = self.with_tmdb();
         let tmdb = self.saved_tmdb()?;
         let mut hits = search_titles(&tmdb, kind.into(), text)?;
         hits.truncate(HITS_TO_SHOW);
@@ -89,6 +85,7 @@ impl AppLibrary {
 
     /// Saves which title of TMDB a title of the viewer is.
     pub fn pick(&self, key: &KeyMessage, id: u32) -> Result<(), Problem> {
+        let _using = self.with_tmdb();
         let tmdb = self.saved_tmdb()?;
         let mut store = self.store()?;
         Ok(self
@@ -100,8 +97,17 @@ impl AppLibrary {
         Ok(keep_name(&mut self.store()?, &key.into(), now())?)
     }
 
+    /// Tidies once after each start, before anything new comes from TMDB. It needs
+    /// no key, because what is too old has to go without one too.
+    pub(super) fn tidy_once(&self) -> Result<(), Problem> {
+        let mut tidied = Ok(());
+        self.tidied.call_once(|| tidied = self.tidy());
+        tidied
+    }
+
     /// Removes what is too old to keep, and the posters that nothing shows.
-    pub(super) fn tidy(&self) -> Result<(), Problem> {
+    fn tidy(&self) -> Result<(), Problem> {
+        let _alone = self.without_tmdb();
         let mut store = self.store()?;
         store.forget_catalog_before(now() - KEEP_FOR)?;
         let catalog = store.catalog()?;
@@ -124,6 +130,18 @@ impl AppLibrary {
         }
     }
 
+    fn with_tmdb(&self) -> RwLockReadGuard<'_, ()> {
+        self.using_tmdb
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn without_tmdb(&self) -> RwLockWriteGuard<'_, ()> {
+        self.using_tmdb
+            .write()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
     fn saved_tmdb(&self) -> Result<Tmdb, Problem> {
         let key = self.parts.vault.key()?.ok_or(Problem::NoKey)?;
         Ok(self.tmdb(TmdbKey::new(&key).ok_or(Problem::NoKey)?))
@@ -135,16 +153,13 @@ impl AppLibrary {
 
     /// A poster that can not be had is no reason to hide the title.
     fn with_poster(&self, tmdb: &Tmdb, hit: SearchHit) -> HitMessage {
-        let poster: Option<PathBuf> = hit
-            .poster
-            .as_ref()
-            .filter(|name| {
-                self.posters.has(name)
-                    || tmdb
-                        .poster(name)
-                        .is_ok_and(|picture| self.posters.save(name, &picture).is_ok())
-            })
-            .and_then(|name| poster_in(&posters_folder(&self.parts.data), Some(name)));
+        let poster = hit.poster.as_ref().and_then(|name| {
+            if !self.posters.has(name) {
+                let picture = tmdb.poster(name).ok()?;
+                self.posters.save(name, &picture).ok()?;
+            }
+            self.posters.file(name)
+        });
         HitMessage::new(hit, poster)
     }
 }

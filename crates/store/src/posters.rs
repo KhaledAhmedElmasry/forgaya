@@ -1,4 +1,5 @@
 use std::collections::HashSet;
+use std::ffi::{OsStr, OsString};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::{fs, io, process};
@@ -15,10 +16,40 @@ pub struct PosterFiles {
     folder: PathBuf,
 }
 
+/// The posters that were on the disk at one moment. Asking about thousands is fast.
+#[derive(Debug, Clone)]
+pub struct SavedPosters {
+    folder: PathBuf,
+    names: HashSet<OsString>,
+}
+
+impl SavedPosters {
+    /// The file of a poster, if it was there.
+    #[must_use]
+    pub fn file(&self, name: Option<&String>) -> Option<PathBuf> {
+        let name = name?.strip_prefix('/')?;
+        self.names
+            .contains(OsStr::new(name))
+            .then(|| self.folder.join(name))
+    }
+}
+
 impl PosterFiles {
     #[must_use]
     pub fn new(folder: PathBuf) -> Self {
         Self { folder }
+    }
+
+    /// Lists the posters that are there now.
+    pub fn list(&self) -> Result<SavedPosters, PosterError> {
+        let names = self
+            .entries()
+            .and_then(|entries| entries.map(|entry| Ok(entry?.file_name())).collect())
+            .map_err(PosterError)?;
+        Ok(SavedPosters {
+            folder: self.folder.clone(),
+            names,
+        })
     }
 
     /// Removes every poster that is not in the list.
@@ -27,13 +58,7 @@ impl PosterFiles {
     }
 
     fn remove_others(&self, names: &HashSet<String>) -> io::Result<()> {
-        let entries = match fs::read_dir(&self.folder) {
-            Ok(entries) => entries,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
-            Err(error) => return Err(error),
-        };
-
-        for entry in entries {
+        for entry in self.entries()? {
             let entry = entry?;
             let is_kept = entry
                 .file_name()
@@ -46,14 +71,24 @@ impl PosterFiles {
         Ok(())
     }
 
-    /// Where the poster is, or `None` for a name that is not one.
-    fn path(&self, name: &str) -> Option<PathBuf> {
+    /// All that is in the folder, which is nothing before the first poster.
+    fn entries(&self) -> io::Result<impl Iterator<Item = io::Result<fs::DirEntry>>> {
+        match fs::read_dir(&self.folder) {
+            Ok(entries) => Ok(Some(entries).into_iter().flatten()),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None.into_iter().flatten()),
+            Err(error) => Err(error),
+        }
+    }
+
+    /// The file for a poster, or `None` for a name that is not one.
+    #[must_use]
+    pub fn file(&self, name: &str) -> Option<PathBuf> {
         is_poster_name(name).then(|| self.folder.join(name.trim_start_matches('/')))
     }
 
     fn write(&self, name: &str, picture: &[u8]) -> io::Result<()> {
         let path = self
-            .path(name)
+            .file(name)
             .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "not a poster"))?;
         fs::create_dir_all(&self.folder)?;
 
@@ -69,7 +104,7 @@ impl PosterFiles {
 impl PosterFolder for PosterFiles {
     /// An empty file is what a power cut can leave behind.
     fn has(&self, name: &str) -> bool {
-        self.path(name)
+        self.file(name)
             .and_then(|path| fs::metadata(path).ok())
             .is_some_and(|file| file.is_file() && file.len() > 0)
     }

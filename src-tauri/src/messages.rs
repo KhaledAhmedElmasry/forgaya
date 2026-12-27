@@ -1,7 +1,7 @@
 //! What Rust and the screens say to each other. The same shapes are written in
 //! TypeScript in `src/shared/bridge/library.ts`.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::Duration;
 
 use forgaya_actions::{
@@ -12,6 +12,7 @@ use forgaya_core::{
     CollectionPart, Episode, KnownMovie, KnownTitle, MatchState, MovieCard, MovieSet, Season,
     Series, TitleKey, TitleKind, Unclear, UnclearReason,
 };
+use forgaya_store::SavedPosters;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -184,13 +185,8 @@ impl From<&LibraryFolders> for FoldersMessage {
     }
 }
 
-/// Where the poster with this name of TMDB is on this computer.
-pub fn poster_in(posters: &Path, name: Option<&String>) -> Option<PathBuf> {
-    name.map(|name| posters.join(name.trim_start_matches('/')))
-}
-
 impl MovieCardMessage {
-    pub fn new(card: MovieCard, posters: &Path) -> Self {
+    pub fn new(card: MovieCard, posters: &SavedPosters) -> Self {
         match card {
             MovieCard::Movie(movie) => Self::Movie(MovieMessage::new(movie, posters)),
             MovieCard::Set(set) => Self::Set(SetMessage::new(set, posters)),
@@ -199,7 +195,7 @@ impl MovieCardMessage {
 }
 
 impl MovieMessage {
-    fn new(KnownMovie { movie, known }: KnownMovie, posters: &Path) -> Self {
+    fn new(KnownMovie { movie, known }: KnownMovie, posters: &SavedPosters) -> Self {
         Self {
             title: TitleMessage::new((&movie).into(), movie.title, movie.year, known, posters),
             path: movie
@@ -212,13 +208,13 @@ impl MovieMessage {
 }
 
 impl SetMessage {
-    fn new(set: MovieSet, posters: &Path) -> Self {
+    fn new(set: MovieSet, posters: &SavedPosters) -> Self {
         Self {
             id: match set.collection {
                 Some(id) => format!("tmdb {id}"),
                 None => format!("folder {}", set.name),
             },
-            poster: poster_in(posters, set.poster.as_ref()),
+            poster: posters.file(set.poster.as_ref()),
             name: set.name,
             movies: set
                 .movies
@@ -235,17 +231,17 @@ impl SetMessage {
 }
 
 impl PartMessage {
-    fn new(part: CollectionPart, posters: &Path) -> Self {
+    fn new(part: CollectionPart, posters: &SavedPosters) -> Self {
         Self {
             year: part.year(),
-            poster: poster_in(posters, part.poster.as_ref()),
+            poster: posters.file(part.poster.as_ref()),
             title: part.title,
         }
     }
 }
 
 impl SeriesMessage {
-    pub fn new(series: Series, known: KnownTitle, posters: &Path) -> Self {
+    pub fn new(series: Series, known: KnownTitle, posters: &SavedPosters) -> Self {
         Self {
             seasons: series.seasons.iter().map(SeasonMessage::from).collect(),
             title: TitleMessage::new((&series).into(), series.title, series.year, known, posters),
@@ -263,14 +259,14 @@ impl TitleMessage {
         file_title: String,
         file_year: Option<u16>,
         known: KnownTitle,
-        posters: &Path,
+        posters: &SavedPosters,
     ) -> Self {
         let about = known.about.as_ref();
         Self {
             key: key.into(),
             title: about.map_or_else(|| file_title.clone(), |about| about.title.clone()),
             year: about.and_then(|about| about.year).or(file_year),
-            poster: poster_in(posters, about.and_then(|about| about.poster.as_ref())),
+            poster: posters.file(about.and_then(|about| about.poster.as_ref())),
             state: match known.state {
                 MatchState::Waiting => "waiting",
                 MatchState::Sure => "sure",
