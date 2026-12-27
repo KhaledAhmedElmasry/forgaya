@@ -422,6 +422,26 @@ fn posters_that_are_no_longer_shown_go_at_the_next_start() {
     assert!(!there("8.jpg") && there("1.jpg"));
 }
 
+// The window that shows it or a virus scanner can hold a picture for a moment.
+#[cfg(windows)]
+#[test]
+fn a_picture_that_is_in_use_does_not_stop_a_check_of_the_folders() {
+    use std::os::windows::fs::OpenOptionsExt;
+
+    let tmdb = tmdb();
+    let (disk, app) = scanned(&tmdb);
+    app.posters.save("/1.jpg", b"a picture").unwrap();
+    let unused = disk.path().join("app data/posters/unused.jpg");
+    fs::write(&unused, "a picture").unwrap();
+    let in_use = File::options().read(true).share_mode(0).open(&unused);
+
+    start(&disk, &tmdb.address).check().unwrap();
+
+    drop(in_use);
+    start(&disk, &tmdb.address).check().unwrap();
+    assert!(!unused.exists());
+}
+
 fn key_of(movie: &Value) -> KeyMessage {
     serde_json::from_value(movie["key"].clone()).unwrap()
 }

@@ -129,7 +129,10 @@ impl AppLibrary {
             .flatten()
             .cloned()
             .collect();
-        Ok(self.posters.keep_only(&shown, too_old)?)
+        // A picture can be in use for a moment. The next start removes it, and that is no
+        // reason not to look in the folders now.
+        let _ = self.posters.keep_only(&shown, too_old);
+        Ok(())
     }
 
     fn matching<'a>(&'a self, tmdb: &'a Tmdb, store: &'a mut dyn MatchStore) -> Matching<'a> {
