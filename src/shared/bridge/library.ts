@@ -165,6 +165,14 @@ export type Problem =
   | { kind: 'vlcMissing' }
   | { kind: 'vlcFailed'; details: string }
   | { kind: 'videoMissing'; path: string }
+  | { kind: 'wrongPassword' }
+  | { kind: 'emailTaken' }
+  /** In the words of TrackIt, such as about a password that is too short. */
+  | { kind: 'accountRefused'; details: string }
+  | { kind: 'tooManyTries' }
+  | { kind: 'trackitUnreachable' }
+  | { kind: 'trackitNotReady' }
+  | { kind: 'trackitStrange'; details: string }
   /** Not from the library: something in the app itself is broken. */
   | { kind: 'fault'; details: string };
 
