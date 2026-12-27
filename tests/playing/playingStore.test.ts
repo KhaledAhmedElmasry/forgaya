@@ -231,6 +231,7 @@ test('late events of the first video do not touch the second', async () => {
     open: { video: boats, position: { seconds: 30 } },
     problem: null,
   });
+  expect(watchOf(FERRY)?.position?.seconds).toBe(605);
 });
 
 test('a second video ends the first, even when the first never says so', async () => {
@@ -321,6 +322,21 @@ test('a video that nothing is heard of stops counting as open, until it speaks',
   vlc.last().says(at(655));
   expect(openVideo()).toEqual(ferry);
   expect(watchOf(FERRY)?.position?.seconds).toBe(655);
+});
+
+test('a video that speaks again while the library loads keeps its new place', async () => {
+  const { rust, vlc, playing, watchOf } = await open();
+  vi.useFakeTimers();
+  playing.play(play(ferry));
+  vlc.last().opens();
+  vlc.last().says(at(600));
+  rust.saved = withFerry(stoppedAt({ seconds: 600, length: 6000 }));
+
+  vi.advanceTimersByTime(60_000);
+  vlc.last().says(at(700));
+  await vi.advanceTimersByTimeAsync(10);
+
+  expect(watchOf(FERRY)?.position?.seconds).toBe(700);
 });
 
 test('a video without a length may be silent', async () => {

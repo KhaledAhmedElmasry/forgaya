@@ -25,7 +25,7 @@ export function WatchedMark({ video, watch: { watched }, name }: WatchedMarkProp
       onClick={() => mark([video], !watched)}
       className="flex size-[26px] shrink-0 items-center justify-center rounded-full border-2 border-line text-deep hover:border-main aria-pressed:border-main aria-pressed:bg-main"
     >
-      {watched && <Icon name="tick" size={18} />}
+      {watched && <Icon name="tick" />}
     </button>
   );
 }
