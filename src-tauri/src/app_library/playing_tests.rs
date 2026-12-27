@@ -409,6 +409,10 @@ impl forgaya_actions::PlayerSession for Broken {
         Err(forgaya_actions::PlayerError::ClosedEarly("code 1".into()))
     }
 
+    fn closed_at_once(&self) -> bool {
+        false
+    }
+
     fn close(&mut self) -> Result<(), forgaya_actions::PlayerError> {
         Ok(())
     }

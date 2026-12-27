@@ -87,6 +87,10 @@ impl PlayerSession for FakeWindow {
         Ok(windows.status.unwrap())
     }
 
+    fn closed_at_once(&self) -> bool {
+        false
+    }
+
     fn close(&mut self) -> Result<(), PlayerError> {
         Ok(())
     }

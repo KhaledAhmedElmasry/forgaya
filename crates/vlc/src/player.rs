@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use base64::prelude::{BASE64_STANDARD, Engine as _};
 use forgaya_actions::{PlayRequest, PlaybackStatus, Player, PlayerError, PlayerSession};
@@ -46,15 +46,23 @@ impl Player for VlcPlayer {
 /// VLC can need a moment to find the length, so it is asked this often first.
 const LOOKS_FOR_A_LENGTH: u8 = 4;
 
+/// VLC closes this soon after its first answer when it starts past the end of a video.
+const AT_ONCE: Duration = Duration::from_secs(2);
+/// It can also be gone before it was asked. But until then a virus scanner may have
+/// looked at it for a while.
+const SLOW_START: Duration = Duration::from_secs(20);
+
 /// One VLC window.
 struct VlcSession {
     window: Child,
+    opened_at: Instant,
+    answered_at: Option<Instant>,
+    closed_at: Option<Instant>,
     agent: Agent,
     status_url: String,
     authorization: String,
     video: OurVideo,
     resume: Resume,
-    has_answered: bool,
     looks_without_length: u8,
 }
 
@@ -73,22 +81,28 @@ impl VlcSession {
 
         Self {
             window,
+            opened_at: Instant::now(),
+            answered_at: None,
+            closed_at: None,
             agent,
             status_url: format!("http://127.0.0.1:{}/requests/status.json", endpoint.port),
             authorization: format!("Basic {login}"),
             video: OurVideo::new(file_name.to_string_lossy().into_owned()),
             resume: Resume::at(request.start_at),
-            has_answered: false,
             looks_without_length: 0,
         }
     }
 
     fn is_closed(&mut self) -> Result<bool, PlayerError> {
         match self.window.try_wait().map_err(PlayerError::LostContact)? {
-            Some(exit) if !exit.success() && !self.has_answered => {
+            Some(exit) if !exit.success() && self.answered_at.is_none() => {
                 Err(PlayerError::ClosedEarly(exit.to_string()))
             }
-            exit => Ok(exit.is_some()),
+            Some(_) => {
+                self.closed_at.get_or_insert_with(Instant::now);
+                Ok(true)
+            }
+            None => Ok(false),
         }
     }
 
@@ -129,7 +143,7 @@ impl PlayerSession for VlcSession {
 
         match self.ask() {
             Ok(answer) => {
-                self.has_answered = true;
+                self.answered_at.get_or_insert_with(Instant::now);
                 self.understand(&answer)
             }
             Err(ureq::Error::StatusCode(code)) => {
@@ -140,9 +154,19 @@ impl PlayerSession for VlcSession {
         }
     }
 
+    fn closed_at_once(&self) -> bool {
+        let Some(closed_at) = self.closed_at else {
+            return false;
+        };
+        match self.answered_at {
+            Some(answered_at) => closed_at - answered_at < AT_ONCE,
+            None => closed_at - self.opened_at < SLOW_START,
+        }
+    }
+
     fn close(&mut self) -> Result<(), PlayerError> {
         // From here on it is no surprise that VLC ends.
-        self.has_answered = true;
+        self.answered_at.get_or_insert_with(Instant::now);
         if self.is_closed()? {
             return Ok(());
         }

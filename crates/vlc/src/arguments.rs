@@ -18,9 +18,13 @@ pub(crate) fn arguments(request: &PlayRequest, endpoint: &Endpoint) -> Vec<OsStr
         "--no-one-instance".into(),
         // Forgaya decides where to resume, so VLC must not ask or decide.
         "--qt-continue=0".into(),
-        // VLC remembers that it has to repeat, and then it would not close at the end.
+        // The viewer may have set VLC to repeat, to stay on the last picture, or to open
+        // without playing. Then it would not close at the end.
         "--no-loop".into(),
         "--no-repeat".into(),
+        "--input-repeat=0".into(),
+        "--no-play-and-pause".into(),
+        "--playlist-autostart".into(),
         "--play-and-exit".into(),
         "--extraintf=http".into(),
         "--http-host=127.0.0.1".into(),

@@ -59,6 +59,10 @@ mod tests {
                 .expect("the player was asked again after it closed or failed")
         }
 
+        fn closed_at_once(&self) -> bool {
+            false
+        }
+
         fn close(&mut self) -> Result<(), PlayerError> {
             unreachable!("following a player must never close it")
         }

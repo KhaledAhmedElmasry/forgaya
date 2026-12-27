@@ -214,10 +214,19 @@ fn video(film: &Path) -> VideoToPlay {
 
 /// Plays a film from here until it ends, or until `until` says so.
 fn play(film: &Path, start_at: u64, until: &dyn Fn(u64) -> bool) -> (bool, Watch) {
+    play_in(&vlc(), film, start_at, until)
+}
+
+fn play_in(
+    vlc: &VlcPlayer,
+    film: &Path,
+    start_at: u64,
+    until: &dyn Fn(u64) -> bool,
+) -> (bool, Watch) {
     let (video, mut memory) = (video(film), Memory::default());
     let seconds = Cell::new(0);
     let finished = play_video(
-        &vlc(),
+        vlc,
         &mut memory,
         &video,
         Duration::from_secs(start_at),
@@ -287,27 +296,55 @@ fn the_first_vlc_is_closed_when_a_second_video_opens() {
     assert_eq!(words_of_vlc_with(&second), None);
 }
 
-// VLC keeps that setting for all its windows until the viewer changes it back.
+// VLC keeps these settings for all its windows until the viewer changes them back.
 #[test]
 #[ignore = "opens the real VLC"]
-fn vlc_closes_at_the_end_even_if_the_viewer_set_it_to_repeat() {
+fn vlc_closes_at_the_end_whatever_the_viewer_set_it_to() {
     let folder = tempfile::tempdir().unwrap();
     let film = make_film(folder.path());
-    let repeating = folder.path().join("vlc");
-    fs::write(
-        &repeating,
-        "#!/bin/sh\nexec /usr/bin/vlc --loop --repeat \"$@\"\n",
-    )
-    .unwrap();
-    fs::set_permissions(&repeating, fs::Permissions::from_mode(0o755)).unwrap();
 
-    let mut session = VlcPlayer::new(repeating)
-        .open(&PlayRequest {
-            video: film,
-            start_at: Duration::from_secs(117),
-            ..PlayRequest::default()
-        })
-        .unwrap();
+    for setting in [
+        "loop=1",
+        "repeat=1",
+        "input-repeat=3",
+        "play-and-pause=1",
+        "playlist-autostart=0",
+    ] {
+        let settings = folder.path().join("vlcrc");
+        fs::write(&settings, format!("[core]\n{setting}\n")).unwrap();
+        let vlc = folder.path().join("vlc");
+        let script = format!("exec /usr/bin/vlc --config={} \"$@\"", settings.display());
+        fs::write(&vlc, format!("#!/bin/sh\n{script}\n")).unwrap();
+        fs::set_permissions(&vlc, fs::Permissions::from_mode(0o755)).unwrap();
 
-    wait_for(|| (session.status().unwrap() == PlaybackStatus::Closed).then_some(()));
+        let mut session = VlcPlayer::new(vlc)
+            .open(&PlayRequest {
+                video: film.clone(),
+                start_at: Duration::from_secs(117),
+                ..PlayRequest::default()
+            })
+            .unwrap();
+
+        let opened = Instant::now();
+        while session.status().unwrap() != PlaybackStatus::Closed {
+            assert!(opened.elapsed() < Duration::from_secs(8), "{setting}");
+            std::thread::sleep(Duration::from_millis(200));
+        }
+        assert!(!session.closed_at_once(), "{setting}");
+    }
+}
+
+// A slow computer needs longer to open VLC than VLC needs to close again.
+#[test]
+#[ignore = "opens the real VLC"]
+fn a_minute_past_the_end_starts_again_also_when_vlc_opens_slowly() {
+    let folder = tempfile::tempdir().unwrap();
+    let film = make_film(folder.path());
+    let vlc = folder.path().join("vlc");
+    fs::write(&vlc, "#!/bin/sh\nsleep 4\nexec /usr/bin/vlc \"$@\"\n").unwrap();
+    fs::set_permissions(&vlc, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let (_, watch) = play_in(&VlcPlayer::new(vlc), &film, 500, &|second| second >= 2);
+
+    assert!(watch.position.unwrap().elapsed().as_secs() < 5);
 }

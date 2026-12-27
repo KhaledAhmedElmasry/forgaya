@@ -144,6 +144,7 @@ fn a_film_that_starts_after_its_end_closes_at_once() {
         status => panic!("{status:?}"),
     });
     assert!(started.elapsed() < Duration::from_secs(3));
+    assert!(session.closed_at_once());
 }
 
 #[test]
