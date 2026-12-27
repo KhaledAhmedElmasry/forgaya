@@ -3,9 +3,13 @@
 use std::collections::hash_map::Entry;
 use std::collections::{BTreeMap, HashMap};
 
-use crate::{Episode, Knowledge, Library, MatchState, Movie, Season, Series, TitleKey};
+use crate::{
+    Episode, Knowledge, Library, MatchState, Movie, Progress, Season, Series, TitleKey, TitleKind,
+    VideoKey,
+};
 
-/// Which titles are shown as another one, because they are the same.
+/// Which titles are shown as another one, because they are the same. It also knows names
+/// that no file has any more, but that something was watched under.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct SameTitles(HashMap<TitleKey, TitleKey>);
 
@@ -15,18 +19,35 @@ impl SameTitles {
     pub fn shown_as<'a>(&'a self, key: &'a TitleKey) -> &'a TitleKey {
         self.0.get(key).unwrap_or(key)
     }
+
+    /// The video as it is shown, for one that is saved under the name of its file.
+    #[must_use]
+    pub fn shown_video(&self, video: &VideoKey) -> VideoKey {
+        VideoKey {
+            title: self.shown_as(&video.title).clone(),
+            episode: video.episode,
+        }
+    }
 }
 
 /// Makes one movie of all files of a movie, and one series of all folders of a series,
 /// whatever their names are. It needs a match that is sure, or that the viewer picked.
+///
+/// `progress` is as it was saved. What was watched under a name that is gone belongs to
+/// the title that is there now, if that is surely the same.
 #[must_use]
-pub fn join_same_titles(library: Library, knowledge: &Knowledge) -> (Library, SameTitles) {
+pub fn join_same_titles(
+    library: Library,
+    knowledge: &Knowledge,
+    progress: &Progress,
+) -> (Library, SameTitles) {
     let mut same = SameTitles::default();
     let library = Library {
         movies: join(library.movies, knowledge, &mut same, add_movie),
         series: join(library.series, knowledge, &mut same, add_series),
         unclear: library.unclear,
     };
+    add_gone_names(&library, knowledge, progress, &mut same);
     (library, same)
 }
 
@@ -122,5 +143,91 @@ fn add_season(season: &mut Season, other: Season) {
     if !season.episodes.is_empty() {
         // The zip of a season that is there as videos is only a copy.
         season.zips.clear();
+    }
+}
+
+fn add_gone_names(
+    library: &Library,
+    knowledge: &Knowledge,
+    progress: &Progress,
+    same: &mut SameTitles,
+) {
+    let there: Vec<_> = library
+        .movies
+        .iter()
+        .map(TitleKey::from)
+        .chain(library.series.iter().map(TitleKey::from))
+        .chain(same.0.keys().cloned())
+        .collect();
+    let mut names = Names::default();
+    for key in &there {
+        names.add(key);
+    }
+    let mut gone: Vec<_> = progress.videos.keys().map(|video| &video.title).collect();
+    gone.dedup();
+    gone.retain(|key| !names.has(key));
+    for key in &gone {
+        names.add(key);
+    }
+
+    let by_id: HashMap<_, _> = there
+        .iter()
+        .filter_map(|key| Some(((key.kind, matched(knowledge, key)?), key)))
+        .collect();
+    let found: Vec<_> = gone
+        .into_iter()
+        .filter_map(|key| {
+            let id = matched(knowledge, key);
+            let of_that_id = id.and_then(|id| by_id.get(&(key.kind, id)).copied());
+            let now = of_that_id.or_else(|| {
+                names.other_way_to_write(key, &there).filter(|now| {
+                    // The catalog may know better than the name.
+                    id.is_none() || matched(knowledge, now).is_none()
+                })
+            })?;
+            Some((key.clone(), same.shown_as(now).clone()))
+        })
+        .collect();
+    same.0.extend(found);
+}
+
+/// The years that go with each name.
+///
+/// A name has its year from any of its files, so it can get one or lose it when a file
+/// comes or goes. With only one year, the name with it and the name without it are the
+/// same title. With two there is a remake, and then either one would be a guess.
+#[derive(Default)]
+struct Names<'a>(HashMap<(TitleKind, &'a str), Vec<Option<u16>>>);
+
+impl<'a> Names<'a> {
+    fn add(&mut self, key: &'a TitleKey) {
+        let years = self.0.entry((key.kind, &key.name)).or_default();
+        years.push(key.year);
+    }
+
+    fn has(&self, key: &TitleKey) -> bool {
+        self.years(key).contains(&key.year)
+    }
+
+    fn years<'s>(&'s self, key: &'s TitleKey) -> &'s [Option<u16>] {
+        self.0
+            .get(&(key.kind, key.name.as_str()))
+            .map_or(&[], Vec::as_slice)
+    }
+
+    fn other_way_to_write<'t>(
+        &self,
+        key: &TitleKey,
+        there: &'t [TitleKey],
+    ) -> Option<&'t TitleKey> {
+        let years = self.years(key);
+        let mut known = years.iter().flatten();
+        let year = known.next()?;
+        if known.any(|other| other != year) {
+            return None;
+        }
+        there
+            .iter()
+            .find(|there| there.kind == key.kind && there.name == key.name)
     }
 }

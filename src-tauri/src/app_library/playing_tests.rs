@@ -375,6 +375,88 @@ fn two_names_of_one_movie_share_a_card_and_part_again_with_their_own_minutes() {
     );
 }
 
+// Episodes often come one at a time, from people who name them in other ways.
+#[test]
+fn a_year_in_the_name_of_a_new_file_does_not_lose_what_was_watched() {
+    let viewer = Viewer::with(&["Films/Boats.mkv", "Shows/Tide/Tide S01E01.mkv"]);
+    viewer.mark(&[movie("boats"), tide(1, 1)], true);
+
+    viewer.add("Films/Boats (2001) 1080p.mkv");
+    viewer.add("Shows/Tide/Tide.2019.S01E02.mkv");
+    viewer.app.check().unwrap();
+
+    let library = viewer.library();
+    let boats = &library["movies"][0]["movie"];
+    assert_eq!(boats["key"]["year"], 2001);
+    assert_eq!(boats["watch"]["watched"], true);
+    let series = &library["series"][0];
+    assert_eq!(series["key"]["year"], 2019);
+    assert_eq!(series["next"], json!({ "season": 1, "episode": 2 }));
+    let episodes = &series["seasons"][0]["episodes"];
+    assert_eq!(episodes[0]["watch"]["watched"], true);
+
+    // Taking the mark away counts too, although it was made under the old name.
+    let video = |title: &Value, episode| json!({ "title": title["key"], "episode": episode });
+    let first = json!({ "season": 1, "episode": 1 });
+    viewer.mark(&[video(boats, Value::Null), video(series, first)], false);
+    let library = viewer.library();
+    assert_eq!(library["movies"][0]["movie"]["watch"]["watched"], false);
+    let episodes = &library["series"][0]["seasons"][0]["episodes"];
+    assert_eq!(episodes[0]["watch"]["watched"], false);
+}
+
+#[test]
+fn a_copy_with_another_name_takes_over_from_the_one_that_was_removed() {
+    let viewer = Viewer::with(&["Films/Boats.mkv", "Films/The Boats.mkv"]);
+    viewer.match_to("Boats", 5, MatchState::Sure);
+    viewer.match_to("The Boats", 5, MatchState::Sure);
+    let events = viewer.play(&movie("boats"));
+    viewer.vlc.go_to(40);
+    viewer.vlc.close();
+    events.last();
+
+    fs::remove_file(viewer.file("Films/Boats.mkv")).unwrap();
+    viewer.app.check().unwrap();
+
+    let left = viewer.movie(0);
+    assert_eq!(left["watch"]["position"]["seconds"], 40);
+    let events = viewer.play(&json!({ "title": left["key"], "episode": null }));
+    assert_eq!(viewer.vlc.last_opened().start_at, Duration::from_secs(40));
+    viewer.vlc.close();
+    events.last();
+}
+
+#[test]
+fn deleting_the_episode_that_was_just_watched_does_not_lead_back_to_a_skipped_one() {
+    let viewer = Viewer::with(&[
+        "Shows/Tide/S01E01.mkv",
+        "Shows/Tide/S01E02.mkv",
+        "Shows/Tide/S01E05.mkv",
+        "Shows/Tide/S01E06.mkv",
+    ]);
+    viewer.mark(&[tide(1, 1)], true);
+    viewer.mark(&[tide(1, 5)], true);
+
+    fs::remove_file(viewer.file("Shows/Tide/S01E05.mkv")).unwrap();
+    viewer.app.check().unwrap();
+
+    let next = &viewer.library()["series"][0]["next"];
+    assert_eq!(next, &json!({ "season": 1, "episode": 6 }));
+}
+
+#[test]
+fn the_next_episode_is_known_even_if_the_series_got_another_name_meanwhile() {
+    let viewer = Viewer::with(&["Shows/Tide/Tide S01E01.mkv", "Shows/Tide/Tide S01E02.mkv"]);
+    let events = viewer.play(&tide(1, 1));
+    viewer.vlc.go_to(95);
+
+    viewer.add("Shows/Tide/Tide.2019.S01E03.mkv");
+    viewer.app.check().unwrap();
+    viewer.vlc.close();
+
+    assert_eq!(events.last()["next"], json!({ "season": 1, "episode": 2 }));
+}
+
 #[test]
 fn a_player_that_breaks_after_it_opened_is_the_last_word() {
     let mut viewer = Viewer::with(&["Films/Boats.mkv"]);

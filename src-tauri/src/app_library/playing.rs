@@ -28,13 +28,11 @@ impl AppLibrary {
     ) -> Result<(), Problem> {
         let store = self.store()?;
         let (folders, library, knowledge) = known_library(&store)?.ok_or(Problem::NoFolders)?;
-        let (_, same) = join_same_titles(library.clone(), &knowledge);
+        let progress = store.progress()?;
+        let (_, same) = join_same_titles(library.clone(), &knowledge, &progress);
         let wanted = WantedVideo::from(request);
-        let shown = VideoKey {
-            title: same.shown_as(&wanted.video.title).clone(),
-            episode: wanted.video.episode,
-        };
-        let watch = store.progress()?.joined(&same).about(&shown);
+        let shown = same.shown_video(&wanted.video);
+        let watch = progress.joined(&same).about(&shown);
         let video = find_video(&library, &same, &folders, &wanted, &watch, &Path::is_file)?;
         let player = (self.parts.find_player)().ok_or(Problem::VlcMissing)?;
 
@@ -74,7 +72,7 @@ impl AppLibrary {
             match end {
                 Ok(is_finished) => tell(PlayEventMessage::Closed {
                     is_finished,
-                    next: next_after(&store, &shown)
+                    next: next_after(&store, &video.name)
                         .filter(|_| is_finished)
                         .map(Into::into),
                 }),
@@ -90,7 +88,7 @@ impl AppLibrary {
     pub fn set_watched(&self, videos: &[VideoKeyMessage], watched: bool) -> Result<(), Problem> {
         let mut store = self.store()?;
         let (_, library, knowledge) = known_library(&store)?.ok_or(Problem::NoFolders)?;
-        let (_, same) = join_same_titles(library.clone(), &knowledge);
+        let (_, same) = join_same_titles(library.clone(), &knowledge, &store.progress()?);
         let videos: Vec<_> = videos.iter().map(VideoKey::from).collect();
 
         Ok(set_watched(
@@ -115,17 +113,19 @@ impl AppLibrary {
     }
 }
 
-/// The episode after one that was finished. Not knowing it is no reason to say that
+/// The episode after one that was finished, by the name that it is saved under. The
+/// library can be another one than when it began. Not knowing it is no reason to say that
 /// something is wrong.
 fn next_after(store: &SqliteStore, video: &VideoKey) -> Option<EpisodePlace> {
     let place = video.episode?;
     let (_, library, knowledge) = known_library(store).ok()??;
-    let (library, _) = join_same_titles(library, &knowledge);
+    let (library, same) = join_same_titles(library, &knowledge, &store.progress().ok()?);
+    let shown = same.shown_as(&video.title);
 
     let series = library
         .series
         .iter()
-        .find(|series| TitleKey::from(*series) == video.title)?;
+        .find(|series| TitleKey::from(*series) == *shown)?;
     episode_after(series, place)
 }
 

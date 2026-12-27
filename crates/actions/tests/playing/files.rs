@@ -6,8 +6,8 @@ use forgaya_actions::{
     LibraryFolders, ProgressStore, VideoMissing, VideoToPlay, WantedVideo, find_video, set_watched,
 };
 use forgaya_core::{
-    CatalogTitle, EpisodePlace, FoundFile, Knowledge, KnownTitle, Library, MatchState, SameTitles,
-    TitleKey, TitleKind, VideoKey, Watch, join_same_titles, sort_library,
+    CatalogTitle, EpisodePlace, FoundFile, Knowledge, KnownTitle, Library, MatchState, Progress,
+    SameTitles, TitleKey, TitleKind, VideoKey, Watch, join_same_titles, sort_library,
 };
 
 use crate::fakes::{FakeProgress, second};
@@ -62,7 +62,7 @@ fn shelf() -> Shelf {
         .into(),
         ..Knowledge::default()
     };
-    let (_, same) = join_same_titles(library.clone(), &knowledge);
+    let (_, same) = join_same_titles(library.clone(), &knowledge, &Progress::default());
     Shelf { library, same }
 }
 

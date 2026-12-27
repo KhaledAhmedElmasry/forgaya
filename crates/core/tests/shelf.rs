@@ -407,7 +407,7 @@ impl Files {
     }
 
     fn join(self) -> (Library, SameTitles) {
-        join_same_titles(self.library, &self.knowledge)
+        join_same_titles(self.library, &self.knowledge, &Progress::default())
     }
 }
 
@@ -576,4 +576,95 @@ fn what_was_watched_of_each_file_counts_for_the_joined_movie() {
         assert_eq!(progress.about(&video("Paper Boats")), expected);
         assert_eq!(progress.about(&video("Quiet Engines")), older);
     }
+}
+
+/// The title that is shown for each name that something was watched under.
+fn shown_for(files: Files, watched: &[(&str, Option<u16>)]) -> Vec<(String, Option<u16>)> {
+    let keys = watched
+        .iter()
+        .map(|(title, year)| TitleKey::new(TitleKind::Movie, title, *year));
+    let progress = Progress {
+        videos: keys
+            .clone()
+            .map(|title| {
+                (
+                    VideoKey {
+                        title,
+                        episode: None,
+                    },
+                    Watch::default(),
+                )
+            })
+            .collect(),
+    };
+    let (_, same) = join_same_titles(files.library, &files.knowledge, &progress);
+    keys.map(|key| same.shown_as(&key).clone())
+        .map(|key| (key.name, key.year))
+        .collect()
+}
+
+fn boats(year: Option<u16>) -> Movie {
+    Movie {
+        title: "Boats".to_owned(),
+        year,
+        collection: None,
+        versions: versions(&["Boats.mkv"]),
+    }
+}
+
+fn files_of(movies: Vec<Movie>) -> Files {
+    let mut files = Files::default();
+    files.library.movies = movies;
+    files
+}
+
+#[test]
+fn a_name_that_got_or_lost_its_year_is_still_the_same_title() {
+    let name = |year| ("boats".to_owned(), year);
+
+    let shown = shown_for(files_of(vec![boats(Some(2001))]), &[("Boats", None)]);
+    assert_eq!(shown, [name(Some(2001))]);
+    let shown = shown_for(files_of(vec![boats(None)]), &[("Boats", Some(2001))]);
+    assert_eq!(shown, [name(None)]);
+}
+
+#[test]
+fn what_was_watched_is_never_given_to_a_remake() {
+    let name = |year| ("boats".to_owned(), year);
+
+    // Another year is another movie.
+    let shown = shown_for(files_of(vec![boats(Some(2020))]), &[("Boats", Some(2001))]);
+    assert_eq!(shown, [name(Some(2001))]);
+    // It could be either one.
+    let both = vec![boats(Some(2001)), boats(Some(2020))];
+    let shown = shown_for(files_of(both), &[("Boats", None)]);
+    assert_eq!(shown, [name(None)]);
+    let both = [("Boats", Some(2001)), ("Boats", Some(2020))];
+    let shown = shown_for(files_of(vec![boats(None)]), &both);
+    assert_eq!(shown, [name(Some(2001)), name(Some(2020))]);
+}
+
+#[test]
+fn a_name_that_is_gone_goes_by_what_the_catalog_said_first() {
+    let mut files = files_of(vec![boats(Some(2001))]);
+    let about = |id| KnownTitle {
+        state: MatchState::Sure,
+        about: Some(CatalogTitle {
+            id,
+            ..CatalogTitle::default()
+        }),
+    };
+    files.knowledge.titles = [
+        (TitleKey::from(&boats(Some(2001))), about(5)),
+        (movie_key("Old Boats"), about(5)),
+        (movie_key("Boats"), about(6)),
+    ]
+    .into();
+
+    let shown = shown_for(files, &[("Old Boats", None), ("Boats", None)]);
+
+    assert_eq!(
+        shown,
+        [("boats".to_owned(), Some(2001)), ("boats".to_owned(), None)]
+    );
 }

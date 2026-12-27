@@ -72,8 +72,9 @@ impl AppLibrary {
         let Some((folders, library, knowledge)) = known_library(&store)? else {
             return Ok(None);
         };
-        let (library, same) = join_same_titles(library, &knowledge);
-        let progress = store.progress()?.joined(&same);
+        let progress = store.progress()?;
+        let (library, same) = join_same_titles(library, &knowledge, &progress);
+        let progress = progress.joined(&same);
         let posters = self.posters.list()?;
         let today = OffsetDateTime::now_utc().date().to_string();
 

@@ -1,6 +1,6 @@
 //! What the viewer has watched, and where they stopped.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashSet};
 
 use crate::{PlaybackPosition, SameTitles, Series, TitleKey};
 
@@ -36,7 +36,7 @@ pub struct Watch {
 /// Everything that is known about what the viewer watched.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Progress {
-    pub videos: HashMap<VideoKey, Watch>,
+    pub videos: BTreeMap<VideoKey, Watch>,
 }
 
 impl Watch {
@@ -103,17 +103,26 @@ impl Progress {
     pub fn joined(mut self, same: &SameTitles) -> Self {
         let others: Vec<_> = self
             .videos
-            .extract_if(|video, _| same.shown_as(&video.title) != &video.title)
+            .extract_if(.., |video, _| same.shown_as(&video.title) != &video.title)
             .collect();
         for (video, watch) in others {
-            let shown = VideoKey {
-                title: same.shown_as(&video.title).clone(),
-                ..video
-            };
+            let shown = same.shown_video(&video);
             let known = self.videos.remove(&shown).unwrap_or_default();
             self.videos.insert(shown, known.and(watch));
         }
         self
+    }
+
+    /// What is known about the episodes of a series, also of those without a file.
+    fn episodes(&self, series: &TitleKey) -> impl Iterator<Item = (EpisodePlace, &Watch)> {
+        let first = VideoKey {
+            title: series.clone(),
+            episode: None,
+        };
+        self.videos
+            .range(first..)
+            .take_while(move |(video, _)| video.title == *series)
+            .filter_map(|(video, watch)| Some((video.episode?, watch)))
     }
 }
 
@@ -121,25 +130,41 @@ impl Progress {
 ///
 /// It is the episode that was played last, or the one after it when that is finished,
 /// even if earlier ones were skipped. Those come when nothing is left after it.
-/// Specials come only while the viewer is in them.
+/// Specials come only while the viewer is in them. An episode that was watched counts
+/// also when its file is gone, because many viewers delete what they have seen.
 #[must_use]
 pub fn next_episode(series: &Series, progress: &Progress) -> Option<EpisodePlace> {
-    let mut key = VideoKey {
-        title: series.into(),
-        episode: None,
-    };
-    let (specials, episodes): (Vec<_>, Vec<_>) = files(series)
-        .map(|file| {
-            key.episode = Some(file.place);
-            (file, progress.videos.get(&key))
+    let watches: BTreeMap<_, _> = progress.episodes(&series.into()).collect();
+    let there: Vec<_> = files(series)
+        .map(|file| Known {
+            file,
+            watch: watches.get(&file.place).copied(),
+            is_there: true,
         })
-        .partition(|(file, _)| file.is_special());
+        .collect();
+    let places: HashSet<_> = there.iter().map(|known| known.file.place).collect();
+    let gone = watches
+        .iter()
+        .filter(|(place, _)| !places.contains(place))
+        .map(|(&place, &watch)| Known {
+            file: EpisodeFile {
+                place,
+                last: place.episode,
+            },
+            watch: Some(watch),
+            is_there: false,
+        });
+    let (specials, episodes): (Vec<_>, Vec<_>) = there
+        .iter()
+        .copied()
+        .chain(gone)
+        .partition(|known| known.file.is_special());
 
-    if episodes.is_empty() {
+    if !episodes.iter().any(|known| known.is_there) {
         return go_on(&specials);
     }
     let played_special = last_played(&specials);
-    if played_special.map(when) > last_played(&episodes).map(when) {
+    if played_special.map(Known::when) > last_played(&episodes).map(Known::when) {
         // After the last special, the seasons go on where they were left.
         if let Some(next) = played_special.and_then(|played| go_on_from(played, &specials)) {
             return Some(next);
@@ -195,19 +220,35 @@ fn files(series: &Series) -> impl Iterator<Item = EpisodeFile> {
     })
 }
 
-/// A file, and what is known about it.
-type Known<'a> = (EpisodeFile, Option<&'a Watch>);
+/// An episode, and what is known about it.
+#[derive(Clone, Copy)]
+struct Known<'a> {
+    file: EpisodeFile,
+    watch: Option<&'a Watch>,
+    is_there: bool,
+}
 
-/// When it was played. Several can be marked at once, and then the last one counts.
-fn when((file, watch): &Known) -> (i64, EpisodePlace) {
-    (watch.map_or(0, |watch| watch.changed_at), file.place)
+impl Known<'_> {
+    /// When it was played. Several can be marked at once, and then the last one counts.
+    fn when(&self) -> (i64, EpisodePlace) {
+        let time = self.watch.map_or(0, |watch| watch.changed_at);
+        (time, self.file.place)
+    }
+
+    fn is_unfinished(&self) -> bool {
+        self.watch.is_some_and(Watch::is_unfinished)
+    }
+
+    fn is_watched(&self) -> bool {
+        self.watch.is_some_and(|watch| watch.watched)
+    }
 }
 
 fn last_played<'k, 'a>(files: &'k [Known<'a>]) -> Option<&'k Known<'a>> {
     files
         .iter()
-        .filter(|(_, watch)| watch.is_some_and(Watch::is_touched))
-        .max_by_key(|known| when(known))
+        .filter(|known| known.watch.is_some_and(Watch::is_touched))
+        .max_by_key(|known| known.when())
 }
 
 /// Goes on where the viewer was, or else with the first file that is not watched.
@@ -217,18 +258,22 @@ fn go_on(files: &[Known]) -> Option<EpisodePlace> {
         .or_else(|| first_unwatched(files.iter()))
 }
 
-fn go_on_from((played, watch): &Known, files: &[Known]) -> Option<EpisodePlace> {
-    if watch.is_some_and(Watch::is_unfinished) {
-        return Some(played.place);
+fn go_on_from(played: &Known, files: &[Known]) -> Option<EpisodePlace> {
+    if played.is_unfinished() && played.is_there {
+        return Some(played.file.place);
     }
 
-    first_unwatched(files.iter().filter(|(file, _)| file.is_after(*played)))
+    first_unwatched(
+        files
+            .iter()
+            .filter(|known| known.file.is_after(played.file)),
+    )
 }
 
 fn first_unwatched<'k, 'a: 'k>(
     mut files: impl Iterator<Item = &'k Known<'a>>,
 ) -> Option<EpisodePlace> {
     files
-        .find(|(_, watch)| !watch.is_some_and(|watch| watch.watched))
-        .map(|(file, _)| file.place)
+        .find(|known| known.is_there && !known.is_watched())
+        .map(|known| known.file.place)
 }

@@ -200,6 +200,20 @@ fn after_an_episode_comes_the_one_after_it_even_if_earlier_ones_were_skipped() {
 }
 
 #[test]
+fn an_episode_that_was_deleted_after_it_was_watched_still_counts() {
+    let mut viewer = Viewer::of(&["0: 1", "1: 1 2 5 6", "2: 1"])
+        .finishes(1, 1)
+        .finishes(1, 5);
+    viewer.series = series(&["0: 1", "1: 1 2 6", "2: 1"]);
+    assert_eq!(viewer.next(), Some((1, 6)));
+
+    // One that was not finished can not go on, so the one after it comes.
+    let mut viewer = viewer.finishes(1, 6).starts(1, 1);
+    viewer.series = series(&["0: 1", "1: 2 6", "2: 1"]);
+    assert_eq!(viewer.next(), Some((1, 2)));
+}
+
+#[test]
 fn after_a_season_comes_the_next_one_that_has_videos() {
     let viewer = Viewer::of(&["1: 1 2", "2:", "3: 1 2"]).finishes(1, 2);
 
