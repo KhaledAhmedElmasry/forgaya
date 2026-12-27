@@ -7,50 +7,52 @@ Last updated: 27 December 2026
 
 ## Phases
 
-| #   | Phase      | What it brings                                                                                    | State                       |
-| --- | ---------- | ------------------------------------------------------------------------------------------------- | --------------------------- |
-| 1   | Foundation | The repo, the docs, the CI/CD files, an empty app in the approved design, the VLC trial           | Waiting for the owner’s try |
-| 2   | Scanning   | Choosing folders, then finding movies, series, seasons, episodes and subtitles                    | Not started                 |
-| 3   | Matching   | TMDB names and posters, saved data, the “Needs your help” list                                    | Not started                 |
-| 4   | Library    | The home, movies, series, search and settings screens                                             | Not started                 |
-| 5   | Playing    | VLC, saved minutes, resume, Continue watching                                                     | Not started                 |
-| 6   | TrackIt    | The TrackIt pull request, accounts and sync                                                       | Not started                 |
-| 7   | Version 1  | A full check of every feature and button, CI/CD switched on, the installer, the merge into `main` | Not started                 |
+| #   | Phase      | What it brings                                                                                                       | State                       |
+| --- | ---------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| 1   | Foundation | The repo, the docs, the CI/CD files, an empty app in the approved design, the VLC trial                              | Waiting for the owner’s try |
+| 2   | Scanning   | Choosing folders, then finding movies, series, seasons, episodes and subtitles                                       | Not started                 |
+| 3   | Matching   | TMDB names and posters, saved data, the “Needs your help” list                                                       | Not started                 |
+| 4   | Library    | The home, movies, series, search and settings screens                                                                | Not started                 |
+| 5   | Playing    | VLC, saved minutes, resume, Continue watching                                                                        | Not started                 |
+| 6   | TrackIt    | The TrackIt pull request, accounts and sync                                                                          | Not started                 |
+| 7   | Version 1  | A full check of every feature and button, CI/CD switched on, automatic updates, the installer, the merge into `main` | Not started                 |
 
 A phase is finished when its tests pass **and** it works when the owner tries it on their PC.
 
 ## Phase 1
 
-| Piece                                                              | State                                                               |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------- |
-| Core rule: position and the 90% rule                               | Tested                                                              |
-| Following a player until it closes                                 | Tested                                                              |
-| VLC: open, resume, read the position, close at the end             | Tested with the real VLC 3.0.20 on Linux. **Not proven on Windows** |
-| VLC trial program for Windows                                      | Built. **Not run on Windows yet**                                   |
-| Empty app: window, sidebar, Home, Movies, Series, Search, Settings | Tested in the real window on Linux. **Not proven on Windows**       |
-| Windows installer, made on Linux                                   | Built. **Not run on Windows yet**                                   |
-| CI/CD files                                                        | Written, switched off, never run                                    |
+| Piece                                                              | State                                                                                                                                                                    |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Core rule: position and the 90% rule                               | Tested                                                                                                                                                                   |
+| Following a player until it closes                                 | Tested                                                                                                                                                                   |
+| VLC: open, resume, read the position, close at the end             | Tested with the real VLC 3.0.20 on Linux. On the owner’s Windows PC, Forgaya found VLC, opened it and read a video’s length. **Resume and closing are not proven there** |
+| VLC trial program for Windows                                      | Runs on the owner’s PC. The first try stopped at check 1, because VLC read the picked video as shorter than 2 minutes                                                    |
+| Empty app: window, sidebar, Home, Movies, Series, Search, Settings | Tested in the real window on Linux. **Not proven on Windows**                                                                                                            |
+| Windows installer, made on Linux                                   | Built. **Not run on Windows yet**                                                                                                                                        |
+| CI/CD files                                                        | Written for GitHub’s machines, switched off, never run                                                                                                                   |
 
 ### Waiting for the owner
 
 - [ ] Install the app and open the five pages
-- [ ] Run the VLC trial and send the result
+- [ ] Run the VLC trial again with a video of 2 minutes or more, and send the result
 
 ## Decided by the owner
 
-| Topic          | Decision                                                                                                      |
-| -------------- | ------------------------------------------------------------------------------------------------------------- |
-| App            | Rust for the work, React for the screens, joined by Tauri 2                                                   |
-| Player         | VLC only in version 1, built so others can be added                                                           |
-| Finding titles | Fixed rules in Rust, no AI, checked against TMDB                                                              |
-| TMDB key       | Each user enters their own free key                                                                           |
-| Account        | Optional. The same account and database as TrackIt, created in either place, always through TrackIt’s website |
-| Watched        | At 90% of the video                                                                                           |
-| Language       | English only, with text kept apart so Arabic can be added                                                     |
-| Look           | Deep water palette, floating sidebar, Inter. Dark only in version 1                                           |
-| Work           | Tests first. Feature branches by pull request into `develop`, then `main` for a release                       |
-| CI/CD          | Written early, switched off until version 1 is finished, runs on the owner’s PC                               |
-| License        | Chosen later. All rights reserved until then                                                                  |
+| Topic          | Decision                                                                                                                           |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| App            | Rust for the work, React for the screens, joined by Tauri 2                                                                        |
+| Player         | VLC only in version 1, built so others can be added                                                                                |
+| Finding titles | Fixed rules in Rust, no AI, checked against TMDB                                                                                   |
+| TMDB key       | Each user enters their own free key                                                                                                |
+| Account        | Optional. The same account and database as TrackIt, created in either place, always through TrackIt’s website                      |
+| Watched        | At 90% of the video                                                                                                                |
+| Language       | English only, with text kept apart so Arabic can be added                                                                          |
+| Look           | Deep water palette, floating sidebar, Inter. Dark only in version 1                                                                |
+| Work           | Tests first. Feature branches by pull request into `develop`, then `main` for a release                                            |
+| CI/CD          | Written early, switched off until version 1 is finished, runs on GitHub’s own machines because the repository is public            |
+| Copyright      | All rights reserved. Nobody may use the code                                                                                       |
+| Repository     | Public, with no secrets in it                                                                                                      |
+| Updates        | The app looks for updates when it opens and by a button in Settings, and asks before installing. Every push to `main` is an update |
 
 ### The 16 approved points
 
@@ -74,7 +76,8 @@ A phase is finished when its tests pass **and** it works when the owner tries it
 13. When a file is removed, the title leaves the library, but its progress is kept in case the
     file returns.
 14. Unclear names go to a “Needs your help” list, where the viewer picks the right poster once.
-15. Version 1 is updated by running a new installer. Automatic updates come later.
+15. ~~Version 1 is updated by running a new installer.~~ Changed by the owner on 27 December:
+    automatic updates are part of version 1. See [docs/ci.md](docs/ci.md).
 16. Windows 10 and 11, 64-bit.
 
 ### What is in the folders
@@ -107,3 +110,9 @@ The TMDB key and the login are kept in Windows’ own password store, never in a
   can be repeated safely, a login for the app, a place for minutes, and a way to ask what
   changed. The owner also wants to fix other problems in TrackIt then and give it this design:
   ask for that list.
+- **Phase 5, too:** some damaged or unfinished videos have no length at all, and VLC then
+  reports none (seen with a cut AVI). Forgaya cannot tell how far such a video is, so decide
+  with the owner what to show.
+- **Phase 7:** ask the owner what people may do with the installed app, because the code’s
+  copyright allows no use at all. Ship the license texts of the libraries and the Inter font
+  with the installer.

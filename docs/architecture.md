@@ -47,6 +47,10 @@ src/styles    tokens.css (the palette), base.css
 - Every word comes from `src/shared/text/en.json`, so Arabic can be added as one more file.
 - Every color comes from `src/styles/tokens.css`. See [design.md](design.md).
 
+The window runs only the code and styles that come with the app. The rule for that is the CSP
+in `src-tauri/tauri.conf.json`, and a test in `tests/e2e` slips in foreign code to prove it.
+For this reason React’s `style={{…}}` is fine, but a `<style>` tag in a page is ignored.
+
 What the screens may ask of Rust is listed in `src-tauri/capabilities/main.json`. Add only
 what a screen needs.
 

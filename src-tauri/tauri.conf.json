@@ -28,7 +28,7 @@
         "connect-src": "ipc: http://ipc.localhost",
         "font-src": "'self' data:",
         "img-src": "'self' data:",
-        "style-src": "'self' 'unsafe-inline'"
+        "style-src": "'self'"
       }
     }
   },

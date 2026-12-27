@@ -19,13 +19,17 @@ owner has decided. Then read the file in `docs/` for the part you are touching.
 5. **Never leave the palette.** Colors live in `src/styles/tokens.css` only. The approved
    design is in [docs/design.md](docs/design.md).
 6. **Look up current documentation** with Context7 before using a library.
-7. **The owner is the only contributor.** Commits carry their name as author and committer,
-   `Khaled Elmasry <69255060+KhaledAhmedElmasry@users.noreply.github.com>`. Add no co-author
-   line and no “generated with” line to commits or pull requests.
+7. **Commits are in the owner’s name**, as author and committer:
+   `Khaled Elmasry <69255060+KhaledAhmedElmasry@users.noreply.github.com>`. Add no extra lines
+   to commit messages or pull requests.
 8. **Branches:** work on `feature/<name>`, by pull request into `develop`. `main` gets
    finished releases only.
-9. **CI/CD stays off** until version 1 is finished. See [docs/ci.md](docs/ci.md).
-10. **No license** is chosen yet. Add no open source license.
+9. **CI/CD stays off** until version 1 is finished. It will run on GitHub’s own machines. See
+   [docs/ci.md](docs/ci.md).
+10. **All rights reserved.** Nobody may use this code. Never add an open source license. The
+    words are in [LICENSE](LICENSE).
+11. **This repository is meant to be public.** Never commit a key, a password, a personal
+    detail or a private address. The history keeps everything, even after a delete.
 
 ## Commands
 
@@ -64,4 +68,5 @@ The slower tests, with the real VLC and the real window, are in
 1. Every command above passes.
 2. PROGRESS.md is updated, and this file and `docs/` where they changed.
 3. `git log --format='%an <%ae> | %cn <%ce>' develop..` shows only the owner.
-4. The description follows the template and says what is not proven yet.
+4. `pnpm audit` and `cargo audit` find nothing.
+5. The description follows the template and says what is not proven yet.

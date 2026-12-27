@@ -1,5 +1,17 @@
 # Development
 
+These commands are for the owner and for anyone with their written permission. See
+[LICENSE](../LICENSE).
+
+You need [Rust](https://rustup.rs), [Node.js 22](https://nodejs.org) or newer,
+[pnpm](https://pnpm.io/installation), and Microsoft’s C++ Build Tools, as
+[Tauri explains](https://v2.tauri.app/start/prerequisites/). Then:
+
+```sh
+pnpm install
+pnpm app
+```
+
 ## Branches
 
 - `main` holds finished releases only.
@@ -21,6 +33,14 @@ the behavior breaks, not when the wording of the code changes.
 | `cargo fmt --all --check`                               | Style of the Rust code                          |
 | `cargo clippy --workspace --all-targets -- -D warnings` | Common mistakes in Rust                         |
 | `cargo test --workspace`                                | The Rust parts                                  |
+
+### Known security problems in libraries
+
+```sh
+cargo install cargo-audit --locked   # once
+cargo audit
+pnpm audit
+```
 
 ### With the real VLC
 
