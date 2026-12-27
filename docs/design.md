@@ -49,6 +49,9 @@ Three tests in `tests/palette` hold this:
 | Page title    | 40, bold                                                           |
 | Section title | 20, bold                                                           |
 
+A poster is always two wide and three high. TMDB’s logo in About keeps its own colors and is
+never changed. See [tmdb.md](tmdb.md#tmdbs-rules).
+
 ## Logo
 
 <img src="../src-tauri/icons/forgaya-icon.svg" width="96" alt="The Forgaya icon" />
