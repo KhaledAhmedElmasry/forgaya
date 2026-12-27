@@ -1,5 +1,6 @@
 import { By, until } from 'selenium-webdriver';
 import { afterAll, beforeAll, expect, test } from 'vitest';
+import { version } from '../../package.json';
 import { type AppWindow, makeTestFolder, openAppWindow } from './appWindow';
 
 const data = makeTestFolder();
@@ -45,7 +46,7 @@ test('Settings shows the version of the built app', async () => {
   await press('Settings');
 
   const about = app.page.findElement(By.xpath('//section[h2[. = "About"]]'));
-  await expect.poll(() => about.getText()).toContain('Version 0.1.0');
+  await expect.poll(() => about.getText()).toContain(`Version ${version}`);
 });
 
 test('the words are drawn in Inter, which comes with the app', async () => {
