@@ -10,7 +10,8 @@ flowchart TD
     app --> store["Saved data<br/>crates/store"]
     app --> tmdb["TMDB<br/>crates/tmdb"]
     app --> vault["The key<br/>crates/vault"]
-    vlc["VLC<br/>crates/vlc"] --> actions
+    app --> vlc["VLC<br/>crates/vlc"]
+    vlc --> actions
     trial["VLC trial<br/>tools/vlc-trial"] --> actions
     trial --> vlc
     folders --> actions
@@ -20,31 +21,30 @@ flowchart TD
     actions --> core["Core rules<br/>crates/core"]
 ```
 
-The app does not use `vlc` yet. That happens in the Playing phase.
-
 ## The layers
 
-| Layer       | Folder                                                                                       | Holds                                                                                       | May use                                   |
-| ----------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| Core rules  | `crates/core`                                                                                | Positions, the 90% rule, reading file names, sorting a library, matching titles, movie sets | Nothing else in the project               |
-| Actions     | `crates/actions`                                                                             | What the app can do, and the **ports** it needs                                             | Core                                      |
-| Connections | `crates/vlc`, `crates/folders`, `crates/store`, `crates/tmdb`, `crates/vault`, later TrackIt | The real parts behind the ports                                                             | Actions, core                             |
-| App         | `src-tauri`                                                                                  | The window, and the choice of which part sits behind which port                             | Everything in Rust                        |
-| Screens     | `src`                                                                                        | What the viewer sees                                                                        | The app, only through `src/shared/bridge` |
+| Layer       | Folder                                                                                       | Holds                                                                                                         | May use                                   |
+| ----------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Core rules  | `crates/core`                                                                                | Positions, the 90% rule, the next episode, reading file names, sorting a library, matching titles, movie sets | Nothing else in the project               |
+| Actions     | `crates/actions`                                                                             | What the app can do, and the **ports** it needs                                                               | Core                                      |
+| Connections | `crates/vlc`, `crates/folders`, `crates/store`, `crates/tmdb`, `crates/vault`, later TrackIt | The real parts behind the ports                                                                               | Actions, core                             |
+| App         | `src-tauri`                                                                                  | The window, and the choice of which part sits behind which port                                               | Everything in Rust                        |
+| Screens     | `src`                                                                                        | What the viewer sees                                                                                          | The app, only through `src/shared/bridge` |
 
 A **port** is a Rust trait, such as `Player`. A **connection** is the real thing behind it,
 such as `VlcPlayer`. To add another player, write one new crate that implements `Player`.
 Nothing else changes.
 
-| Port           | What it is for                                          | Behind it                         |
-| -------------- | ------------------------------------------------------- | --------------------------------- |
-| `Player`       | Opens a video and follows it                            | `VlcPlayer` in `crates/vlc`       |
-| `FolderReader` | Lists the files on the disk                             | `DiskFolders` in `crates/folders` |
-| `LibraryStore` | Saves the chosen folders and the files in them          | `SqliteStore` in `crates/store`   |
-| `TitleCatalog` | Searches titles, and gives one title, a set or a poster | `Tmdb` in `crates/tmdb`           |
-| `MatchStore`   | Saves which title is which, and what TMDB said about it | `SqliteStore` in `crates/store`   |
-| `PosterFolder` | Keeps the posters on the disk                           | `PosterFiles` in `crates/store`   |
-| `KeyVault`     | Keeps the TMDB key                                      | `SystemVault` in `crates/vault`   |
+| Port            | What it is for                                          | Behind it                         |
+| --------------- | ------------------------------------------------------- | --------------------------------- |
+| `Player`        | Opens a video and follows it                            | `VlcPlayer` in `crates/vlc`       |
+| `FolderReader`  | Lists the files on the disk                             | `DiskFolders` in `crates/folders` |
+| `LibraryStore`  | Saves the chosen folders and the files in them          | `SqliteStore` in `crates/store`   |
+| `TitleCatalog`  | Searches titles, and gives one title, a set or a poster | `Tmdb` in `crates/tmdb`           |
+| `MatchStore`    | Saves which title is which, and what TMDB said about it | `SqliteStore` in `crates/store`   |
+| `PosterFolder`  | Keeps the posters on the disk                           | `PosterFiles` in `crates/store`   |
+| `ProgressStore` | Saves what was watched, and where the viewer stopped    | `SqliteStore` in `crates/store`   |
+| `KeyVault`      | Keeps the TMDB key                                      | `SystemVault` in `crates/vault`   |
 
 Cargo enforces the layers: a crate can only use what its `Cargo.toml` lists. Never add a
 connection to `core` or `actions`.
@@ -70,8 +70,7 @@ For this reason React’s `style={{…}}` is fine, but a `<style>` tag in a page
 
 What the screens may ask of Rust is listed in `src-tauri/capabilities/main.json`, and our own
 commands in `src-tauri/build.rs` too. Add only what a screen needs. The shapes of the answers
-are written twice, in `src-tauri/src/messages.rs` and in `library.ts` and `titles.ts` of
-`src/shared/bridge`.
+are written twice, in `src-tauri/src/messages` and in `src/shared/bridge`.
 
 ## How Forgaya reads the folders
 
@@ -143,6 +142,75 @@ for a log gets the word “hidden”.
 
 Known limit: other programs of the same Windows user can read what is in Credential Manager.
 
+## How a video plays
+
+1. **Find.** The screens send the title, the episode and maybe a copy. `find_video` in
+   `crates/actions` looks for that copy in the saved library. The path from the screens is only
+   compared, and never opened, so nothing outside the library can be played.
+2. **Make place.** `NowPlaying` lets one video play at a time. If one is open, its minute is saved
+   and its VLC is closed. Only then does the new one open. If the new one can not be played at all,
+   the open one is left alone.
+3. **Follow.** `play_video` runs on a thread of its own until VLC closes. It looks at VLC twice a
+   second and saves every 5 seconds and at the end. So a crash of Forgaya loses 5 seconds at most.
+4. **Tell.** The screens get an event for each new second. The last one is `closed`, with the
+   episode that follows, or `failed`.
+
+A look that fails is passed over, because VLC can be busy and a computer can sleep. Only the end of
+the VLC process ends the following.
+
+### What is saved
+
+The table `progress` in `forgaya.db` holds one line for each movie or episode: watched or not, the
+minute, the copy that was played last, and when that changed. Its key is the **name** and not the
+path. So it stays when a file moves, when it is gone for a while, and when other folders are chosen.
+It is the only thing in the database that can not be made again.
+
+- From 90% on, a video is watched and has no minute, so it starts from zero the next time. It stays
+  watched while it is watched again.
+- Marking as watched by hand removes the minute. Taking the mark away keeps the minute, if there is
+  one, and the copy.
+- Each change reads and writes in one step, because a video can play while it is marked by hand.
+
+### Which episode comes next
+
+`next_episode` in `crates/core` decides what Continue plays:
+
+1. The episode that was played last, if it is not finished.
+2. Otherwise the first one after it that is not watched, also in a later season. Zipped seasons are
+   passed over, and a file with several episodes counts as one.
+3. If there is none after it, the first one that was skipped.
+4. If all are watched, nothing.
+
+Specials come only while the viewer is in them. After the last one, the seasons go on where they
+were left. A series that is only specials plays them.
+
+An episode that was left in the middle comes back only if nothing in the series was played after it.
+
+### Files that are the same title
+
+Two files with different names can be the same title of TMDB. `join_same_titles` in `crates/core`
+makes one movie of them with several copies, and one series of two folders. It does so only for a
+match that is sure or picked, never for a name that is kept or a match that is unsure.
+
+- What was watched is saved under the name of the file that played, and put together when it is
+  shown: watched if one of them is, with the newest minute. So if the match was wrong and they part
+  again, each has its own.
+- The joined title goes by the name of a file that the rules matched, before one that the viewer
+  picked. Correcting its match changes that file, and the others stay where they are.
+
+### When the window is closed
+
+While a video plays, closing the window only hides it. The process ends when VLC does. If Forgaya is
+opened again before that, the first one shows its window and the second one ends. This is in
+`src-tauri/src/only_one.rs`:
+
+- The first one holds a lock on `open.lock` in the data folder. The system takes that lock away when
+  the process ends, even after a crash.
+- It listens on a port of this computer only, and writes the port in `open.port`. The second one
+  asks there. All it can ask for is to show the window.
+- If the first one does not answer for 5 seconds, the second one opens all the same. Both can then
+  write to the saved data without losing anything.
+
 ## How Forgaya follows VLC
 
 1. It opens VLC with a web interface that answers only this computer, on a free port, with a
@@ -155,28 +223,47 @@ What was learned from the real VLC 3.0.20, and is held by tests in `crates/vlc`:
 - VLC says **zero** for a moment before it jumps to the start position. `resume.rs` hides
   that zero. Otherwise, closing a film right after opening it would lose the viewer’s place.
 - VLC also says zero when a video is **stopped**, so a stop never moves the position.
-- `--play-and-exit` closes VLC at the end of the video.
+- `--play-and-exit` closes VLC at the end of the video. If the viewer once pressed the repeat
+  button, VLC keeps that for all windows and would never close, so `--no-loop` and `--no-repeat`
+  are there too.
 - `--qt-continue=0` stops VLC from asking its own “continue?” question.
+- VLC gives a new number, `currentplid`, to everything that is opened in a window. `our_video.rs`
+  uses it, together with `information.category.meta.filename`, to tell the video that Forgaya opened
+  from another one that the viewer opened in the same window. The name alone is not enough, because
+  two seasons can both have a file `E01.mkv`.
+- Words that begin with a colon and come after the video, such as `:start-time`, are only about that
+  video. With `--start-time`, another file in the same window would start there too.
+- `--sub-file` takes one subtitle only. `:input-slave` takes many, as `file://` addresses with `#`
+  between them. VLC shows the first one and offers the others. Forgaya puts an English one first.
+- VLC also looks for subtitles by itself and then offers some twice, so that is switched off for a
+  video when Forgaya gives them.
+- A video that starts after its own end closes at once and says nothing. That happens when the
+  minute comes from a longer copy, and then it is opened again from the beginning.
+- A damaged video without a length has `length: -1`. It plays, and nothing is saved.
 
 Known limits:
 
+- All of this was tried with VLC on Linux. On Windows only opening, resuming, reading the position
+  and closing at the end are proven.
 - The password is one of the words VLC is started with, so other programs of the same
   Windows user can see it. It is worthless once that VLC closes.
 - The Microsoft Store version of VLC has not been looked at.
-- If the viewer opens **another** file in the same VLC window, its position would be taken
-  for the first one. The Playing phase must compare `information.category.meta.filename`.
+- If Forgaya itself crashes while VLC plays, that VLC goes on and nobody saves its minutes.
+- A video that is marked as watched by hand while it plays gets its minute back at the next save.
+- `pnpm app` uses the same data folder as an installed Forgaya, so only one of them can be open.
 
 ## Decisions
 
-| Decision                                                 | Reason                                                                                                                                                                     |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The page is kept after `#` in the address                | An installed app has no web server to answer other addresses                                                                                                               |
-| App identifier `io.github.khaledahmedelmasry.forgaya`    | It names the data folder on every computer, so it must never change. It uses the owner’s GitHub name because no domain is owned                                            |
-| The screens ask Rust to open the folder window           | So the screens never get the right to open files or folders by themselves                                                                                                  |
-| The saved data is in the _local_ data folder of Windows  | It is about the drives of this one computer, so it must not follow the user to another                                                                                     |
-| Everything from TMDB is saved on the computer            | The library shows at once and without the internet, and TMDB is asked as little as possible                                                                                |
-| Matches are saved by name and year, not by path          | They stay when a file moves, and when its folder is chosen again                                                                                                           |
-| TMDB is asked with the certificates of Windows itself    | Windows keeps them up to date                                                                                                                                              |
-| Tauri stays on version 2                                 | Version 3 is still an alpha                                                                                                                                                |
-| Biome checks and formats the screens                     | One fast tool in place of two                                                                                                                                              |
-| Installers made in the cloud use `x86_64-pc-windows-gnu` | It builds on Linux with open source tools. The Microsoft route needs Microsoft’s license terms accepted first. Release builds run on Windows with the normal `msvc` target |
+| Decision                                                  | Reason                                                                                                                                                                     |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The page is kept after `#` in the address                 | An installed app has no web server to answer other addresses                                                                                                               |
+| App identifier `io.github.khaledahmedelmasry.forgaya`     | It names the data folder on every computer, so it must never change. It uses the owner’s GitHub name because no domain is owned                                            |
+| The screens ask Rust to open the folder window            | So the screens never get the right to open files or folders by themselves                                                                                                  |
+| The saved data is in the _local_ data folder of Windows   | It is about the drives of this one computer, so it must not follow the user to another                                                                                     |
+| Everything from TMDB is saved on the computer             | The library shows at once and without the internet, and TMDB is asked as little as possible                                                                                |
+| Forgaya keeps itself to one window with a lock and a port | The plugin of Tauri for it brings a library with a known weakness on Linux                                                                                                 |
+| Matches are saved by name and year, not by path           | They stay when a file moves, and when its folder is chosen again                                                                                                           |
+| TMDB is asked with the certificates of Windows itself     | Windows keeps them up to date                                                                                                                                              |
+| Tauri stays on version 2                                  | Version 3 is still an alpha                                                                                                                                                |
+| Biome checks and formats the screens                      | One fast tool in place of two                                                                                                                                              |
+| Installers made in the cloud use `x86_64-pc-windows-gnu`  | It builds on Linux with open source tools. The Microsoft route needs Microsoft’s license terms accepted first. Release builds run on Windows with the normal `msvc` target |

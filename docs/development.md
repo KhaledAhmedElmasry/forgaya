@@ -76,13 +76,14 @@ Windows also needs the
 [Edge driver](https://developer.microsoft.com/microsoft-edge/tools/webdriver/) that matches
 the installed Edge. Pictures of each page are saved in `tests/e2e/pictures`.
 
-The tests make their own folders and keep their data apart. Two names in the environment do
+The tests make their own folders and keep their data apart. Three names in the environment do
 this, and only a debug build looks for them:
 
 | Name                | What it does                                                                                                                                             |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `FORGAYA_TEST_DATA` | The folder for the saved data. With it, the TMDB key is kept in memory only, so no test touches the real password store                                  |
 | `FORGAYA_TEST_TMDB` | The address of the server to ask in place of TMDB, such as `http://127.0.0.1:5000`. It counts only beside the first. Without it, TMDB can not be reached |
+| `FORGAYA_TEST_VLC`  | The full path of a program to open in place of VLC. It counts only beside the first. Without it, VLC is not there                                        |
 
 `tests/e2e/fakeTmdb.ts` is such a server, with made-up titles in the shape of TMDB’s answers. No
 test asks the real TMDB, and none needs a key. **Never put a real key in a test.** `pnpm app` is
