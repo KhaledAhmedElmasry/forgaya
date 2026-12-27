@@ -1,6 +1,7 @@
 //! What the catalog said, in a real SQLite file that is closed and opened again.
 
 use std::path::Path;
+use std::thread;
 
 use forgaya_actions::{Dated, LibraryFolders, LibraryStore, MatchStore, SavedMatch};
 use forgaya_core::{CatalogTitle, Collection, CollectionPart, MatchState, TitleKey, TitleKind};
@@ -129,6 +130,24 @@ fn a_newer_answer_replaces_the_old_one() {
     assert_eq!(catalog.collections[&70], collection(70, 2, &[2, 3]));
 }
 
+// The rules may still be looking for a title while the viewer chooses it.
+#[test]
+fn what_the_viewer_chose_is_not_replaced_by_the_rules() {
+    let disk = tempfile::tempdir().unwrap();
+    let mut store = open(disk.path());
+    let key = TitleKey::new(TitleKind::Movie, "Tide", None);
+    let picked = saved(MatchState::Picked, Some(4));
+    let kept = saved(MatchState::Kept, None);
+
+    for choice in [picked, kept, picked] {
+        store.save_match(&key, choice).unwrap();
+        for state in [MatchState::Sure, MatchState::Unsure, MatchState::NotFound] {
+            store.save_match(&key, saved(state, Some(9))).unwrap();
+            assert_eq!(store.catalog().unwrap().matches[&key], choice, "{state:?}");
+        }
+    }
+}
+
 #[test]
 fn old_answers_are_forgotten_but_the_choices_stay() {
     let disk = tempfile::tempdir().unwrap();
@@ -193,4 +212,22 @@ fn data_of_version_0_2_is_carried_over() {
 
     assert_eq!(store.folders().unwrap().unwrap().movies, "Films");
     assert_eq!(store.catalog().unwrap().matches.len(), 0);
+}
+
+// The screens ask for several things at once when the app starts.
+#[test]
+fn many_can_open_new_or_old_data_at_the_same_time() {
+    for round in 0..20 {
+        let disk = tempfile::tempdir().unwrap();
+        if round % 2 == 0 {
+            let old = rusqlite::Connection::open(disk.path().join("forgaya.db")).unwrap();
+            old.execute_batch(include_str!("version_0_2.sql")).unwrap();
+        }
+
+        thread::scope(|scope| {
+            for _ in 0..8 {
+                scope.spawn(|| open(disk.path()).catalog().unwrap());
+            }
+        });
+    }
 }

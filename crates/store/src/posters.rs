@@ -1,9 +1,13 @@
 use std::collections::HashSet;
 use std::path::PathBuf;
-use std::{fs, io};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::{fs, io, process};
 
 use forgaya_actions::{PosterError, PosterFolder};
 use forgaya_core::is_poster_name;
+
+/// How many pictures were written since the app started.
+static SAVED: AtomicU64 = AtomicU64::new(0);
 
 /// Posters as files in the data folder of the app.
 #[derive(Debug, Clone)]
@@ -53,16 +57,21 @@ impl PosterFiles {
             .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "not a poster"))?;
         fs::create_dir_all(&self.folder)?;
 
-        // First beside it, so a half written picture never takes its place.
-        let unfinished = path.with_extension("unfinished");
+        // First beside it, so a half written picture never takes its place. Each has
+        // a name of its own, because two parts of the app may save the same poster.
+        let number = SAVED.fetch_add(1, Ordering::Relaxed);
+        let unfinished = path.with_extension(format!("{}-{number}.unfinished", process::id()));
         fs::write(&unfinished, picture)?;
         fs::rename(unfinished, path)
     }
 }
 
 impl PosterFolder for PosterFiles {
+    /// An empty file is what a power cut can leave behind.
     fn has(&self, name: &str) -> bool {
-        self.path(name).is_some_and(|path| path.is_file())
+        self.path(name)
+            .and_then(|path| fs::metadata(path).ok())
+            .is_some_and(|file| file.is_file() && file.len() > 0)
     }
 
     fn save(&self, name: &str, picture: &[u8]) -> Result<(), PosterError> {
