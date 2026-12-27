@@ -15,7 +15,7 @@ export function PlayingBar() {
     return null;
   }
   return (
-    <div className="flex shrink-0 flex-col gap-3 pr-10 pb-[30px]">
+    <div className="flex shrink-0 flex-col gap-3 pt-4 pr-10 pb-[30px]">
       <PlayingProblem />
       {open !== null && <NowPlaying {...open} />}
     </div>
