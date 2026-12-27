@@ -155,6 +155,7 @@
     "wrongPassword": "The email or the password is not right.",
     "emailTaken": "This email has an account already. Sign in, or use another email.",
     "accountRefused": "TrackIt did not accept this. It says: “{{details}}”",
+    "accountRefusedOnly": "TrackIt did not accept this. Check the email and the password.",
     "tooManyTries": "There were too many tries. Wait a few minutes, then try again.",
     "trackitUnreachable": "TrackIt can not be reached. Check your internet.",
     "trackitNotReady": "TrackIt is not ready for Forgaya yet.",
