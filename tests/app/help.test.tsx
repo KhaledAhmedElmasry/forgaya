@@ -119,6 +119,7 @@ test('a wrong match can be changed from its card, with other words', async () =>
   openApp('#/movies');
 
   await user.click(await screen.findByRole('link', { name: 'Paper Boats Forever 2019' }));
+  await user.click(await screen.findByRole('link', { name: 'Wrong title?' }));
   expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
     'Paper Boats Forever',
   );
@@ -150,8 +151,8 @@ test('the name of the file can stay', async () => {
   const user = userEvent.setup();
   openApp('#/series');
 
-  await user.click(await screen.findByRole('button', { name: /^Home Tapes/ }));
-  await user.click(screen.getByRole('link', { name: 'Find the right series' }));
+  await user.click(await screen.findByRole('link', { name: 'Home Tapes' }));
+  await user.click(await screen.findByRole('link', { name: 'Needs your help' }));
   await user.click(
     await screen.findByRole('button', { name: 'Keep the name of my file' }),
   );
@@ -174,7 +175,7 @@ test('a search without the internet says so, and can be tried again', async () =
     },
   });
   const user = userEvent.setup();
-  openApp('#/movies/title/looseends');
+  openApp('#/movies/match/looseends');
 
   expect(await screen.findByRole('alert')).toHaveTextContent('TMDB can not be reached.');
   isOnline = true;
@@ -189,7 +190,7 @@ test('without a key, a title leads to the place to add one', async () => {
     library: () => madeUpLibrary({ movies: [{ movie: movie('Paper Boats', 2011) }] }),
     check_library: () => NOTHING_NEW,
   });
-  openApp('#/movies/title/paperboats?year=2011');
+  openApp('#/movies/match/paperboats?year=2011');
 
   expect(await screen.findByRole('link', { name: 'Add your TMDB key' })).toBeVisible();
   expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
@@ -198,7 +199,7 @@ test('without a key, a title leads to the place to add one', async () => {
 
 test('a title that is gone after a scan leads back to its shelf', async () => {
   rustAnswers(answersOf(() => madeUpLibrary({ movies: [{ movie: UNSURE }] })));
-  openApp('#/movies/title/gone');
+  openApp('#/movies/match/gone');
 
   expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Movies');
 });

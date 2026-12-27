@@ -1,0 +1,84 @@
+import type { Episode } from '@/shared/bridge/library';
+import type { VideoKey } from '@/shared/bridge/playing';
+import { countEpisodes, numbersOf } from '@/shared/library/episodes';
+import { Poster } from '@/shared/library/Poster';
+import { useTimeWords } from '@/shared/library/useTimeWords';
+import { PlayButton } from '@/shared/playing/PlayButton';
+import { ProgressBar } from '@/shared/playing/ProgressBar';
+import { WatchedMark } from '@/shared/playing/WatchedMark';
+import { useText } from '@/shared/text';
+
+type EpisodeRowProps = {
+  video: VideoKey;
+  episode: Episode;
+  /** Continue plays this one. */
+  isNext: boolean;
+};
+
+export function EpisodeRow({ video, episode, isNext }: EpisodeRowProps) {
+  const { t } = useText();
+  const { still, watch, versions } = episode;
+  const numbers = numbersOf(episode);
+  const name =
+    episode.title ?? t('episode.untitled', { count: countEpisodes([episode]), numbers });
+
+  return (
+    <li
+      aria-current={isNext || undefined}
+      className="group relative flex min-h-[66px] items-center rounded-item bg-surface py-2 pr-[23px] hover:bg-raised aria-current:bg-raised"
+    >
+      {isNext && <span className="absolute left-0 h-[38px] w-1 rounded-full bg-main" />}
+      <span
+        className={`w-16 shrink-0 text-center font-bold text-info ${numbers.length > 3 ? 'text-base' : 'text-xl'}`}
+      >
+        {numbers}
+      </span>
+      <span className="relative block h-[50px] w-[90px] shrink-0 overflow-hidden rounded-control bg-raised group-hover:bg-surface group-aria-current:bg-surface">
+        <Poster file={still} icon="series" />
+        {watch.position && (
+          <span className="absolute inset-x-0 bottom-0">
+            <ProgressBar position={watch.position} />
+          </span>
+        )}
+      </span>
+      <div className="mx-5 min-w-0 flex-1">
+        <p className="line-clamp-2 font-bold text-[17px] leading-snug wrap-anywhere">
+          {name}
+        </p>
+        <Length episode={episode} />
+      </div>
+      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset is for forms, and these are two buttons */}
+      <div role="group" aria-label={name} className="flex shrink-0 items-center gap-5">
+        <span
+          className={
+            isNext
+              ? ''
+              : 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100'
+          }
+        >
+          <PlayButton video={video} watch={watch} versions={versions}>
+            {watch.position ? t('play.continue') : t('play.play')}
+          </PlayButton>
+        </span>
+        <WatchedMark video={video} watch={watch} name={name} />
+      </div>
+    </li>
+  );
+}
+
+/** `45 min, 17 min left` */
+function Length({ episode }: Pick<EpisodeRowProps, 'episode'>) {
+  const time = useTimeWords();
+  const { minutes, watch } = episode;
+  const { position } = watch;
+  const all = minutes ?? (position && position.length / 60);
+
+  if (all === null) {
+    return null;
+  }
+  return (
+    <p className="text-info text-sm">
+      {position ? `${time.length(all)}, ${time.left(position)}` : time.length(all)}
+    </p>
+  );
+}

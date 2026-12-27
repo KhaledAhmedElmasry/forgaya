@@ -150,7 +150,7 @@ test('an answer shows as soon as it is saved, also while newer names are loaded'
     },
   });
   const user = userEvent.setup();
-  openApp('#/movies/title/looseends');
+  openApp('#/movies/match/looseends');
 
   const keep = await screen.findByRole('button', { name: 'Keep the name of my file' });
   await waitFor(() => expect(keep).toBeEnabled());

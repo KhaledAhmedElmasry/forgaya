@@ -1,19 +1,25 @@
 import { Link } from 'react-router';
+import type { LinkState } from '@/shared/visits/visit';
+import { Icon } from './Icon';
 
 type BackLinkProps = {
   to: string;
   children: string;
 };
 
-/** Leads to the page above, right under the title of this one. */
-export function BackLink(props: BackLinkProps) {
+const BACK: LinkState = { isBack: true };
+
+/** Leads to the page above, as the viewer left it. */
+export function BackLink({ to, children }: BackLinkProps) {
   return (
-    <p className="-mt-4">
-      <Link
-        draggable={false}
-        className="font-bold text-main hover:text-text"
-        {...props}
-      />
-    </p>
+    <Link
+      to={to}
+      state={BACK}
+      draggable={false}
+      className="inline-flex items-center gap-1.5 font-bold text-main hover:text-text"
+    >
+      <Icon name="back" size={16} />
+      {children}
+    </Link>
   );
 }

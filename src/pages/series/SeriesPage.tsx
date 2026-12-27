@@ -1,8 +1,10 @@
+import { CardGrid } from '@/shared/library/cards/CardGrid';
+import { SeriesCard } from '@/shared/library/cards/cards';
 import { EmptyShelf } from '@/shared/library/EmptyShelf';
 import { useSavedLibrary } from '@/shared/library/LibraryContext';
+import { linkToTitle } from '@/shared/library/titles';
 import { useText } from '@/shared/text';
 import { Page } from '@/shared/ui/Page';
-import { SeriesRow } from './SeriesRow';
 
 export function SeriesPage() {
   const { t } = useText();
@@ -11,11 +13,13 @@ export function SeriesPage() {
   return (
     <Page title={t('series.title')}>
       {library?.series.length ? (
-        <ul className="flex flex-col gap-3">
+        <CardGrid>
           {library.series.map((series) => (
-            <SeriesRow key={`${series.key.name} ${series.key.year}`} series={series} />
+            <li key={linkToTitle(series.key)}>
+              <SeriesCard series={series} />
+            </li>
           ))}
-        </ul>
+        </CardGrid>
       ) : (
         library !== undefined && (
           <EmptyShelf
