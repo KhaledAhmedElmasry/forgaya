@@ -2,6 +2,7 @@
 //! says, so whole stories can be played against it. The real one is never asked.
 
 mod account;
+mod rules;
 mod web;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -20,10 +21,6 @@ use web::Question;
 pub type Number = (&'static str, u32);
 /// The season and the episode, or `None` for a movie.
 pub type Video = Option<(u16, u16)>;
-
-/// Nobody can send more than this at once.
-const MOST_TITLES: usize = 100;
-const MOST_VIDEOS: usize = 2_000;
 
 #[derive(Clone)]
 pub struct PretendTrackIt {
@@ -85,6 +82,10 @@ impl Answer {
             body: json!({ "success": false, "error": { "code": code, "message": message } }),
         }
     }
+}
+
+fn refusal(message: &str) -> Answer {
+    Answer::bad(400, "VALIDATION_ERROR", message)
 }
 
 impl PretendTrackIt {
@@ -166,9 +167,15 @@ impl PretendTrackIt {
     pub fn on_the_website(&self, email: &str, number: Number, change: impl FnOnce(&mut Title)) {
         let mut site = self.site();
         let now = site.now;
-        let title = site.account(email).titles.entry(number).or_default();
-        change(title);
+        let titles = &mut site.account(email).titles;
+        let before = titles.get(&number).cloned().unwrap_or_else(|| Title {
+            added_at: now,
+            ..Title::default()
+        });
+        let mut title = before.clone();
+        change(&mut title);
         title.changed_at = now;
+        titles.insert(number, title.after_ticking(&before));
     }
 
     pub fn remove_on_the_website(&self, email: &str, number: Number) {
@@ -189,31 +196,43 @@ impl Site {
     }
 
     fn log_in(&mut self, email: &str, password: &str) -> Answer {
-        match self.accounts.get(email) {
+        let email = email.trim().to_lowercase();
+        if !rules::is_email(&email) {
+            return refusal("Please provide a valid email address");
+        }
+        if password.is_empty() {
+            return refusal("Password is required");
+        }
+        match self.accounts.get(&email) {
             Some(account) if account.password == password => Answer {
-                cookie: Some(self.new_sign_in(email)),
+                cookie: Some(self.new_sign_in(&email)),
                 ..Answer::good(&json!({}))
             },
-            _ => Answer::bad(401, "UNAUTHORIZED", "Wrong email or password."),
+            _ => Answer::bad(401, "UNAUTHORIZED", "Invalid email or password"),
         }
     }
 
     fn sign_up(&mut self, email: &str, password: &str) -> Answer {
-        if password.len() < 8 {
-            return Answer::bad(400, "VALIDATION_ERROR", "Use at least 8 characters.");
+        let email = email.trim().to_lowercase();
+        if !rules::is_email(&email) {
+            return refusal("Please provide a valid email address");
         }
-        if self.accounts.contains_key(email) {
-            return Answer::bad(409, "CONFLICT", "This email is taken.");
+        if let Some(problem) = rules::problem_with_password(password) {
+            return refusal(problem);
+        }
+        if self.accounts.contains_key(&email) {
+            let taken = "An account with this email address already exists.";
+            return Answer::bad(409, "CONFLICT", taken);
         }
         let account = PretendAccount {
             is_verified: false,
             ..PretendAccount::new(password)
         };
-        self.accounts.insert(email.to_owned(), account);
+        self.accounts.insert(email.clone(), account);
         let codes: Vec<_> = (0..10).map(|number| format!("code-{number}")).collect();
         Answer {
             status: 201,
-            cookie: Some(self.new_sign_in(email)),
+            cookie: Some(self.new_sign_in(&email)),
             ..Answer::good(&json!({ "recoveryCodes": codes }))
         }
     }
@@ -237,14 +256,12 @@ impl Site {
             return Answer::good(&json!({ "user": user, "items": items }));
         }
 
-        let changes = question.body["changes"].as_array().unwrap();
-        let videos = |change: &Value| change["videos"].as_array().unwrap().len();
-        if changes.len() > MOST_TITLES || changes.iter().map(videos).sum::<usize>() > MOST_VIDEOS {
-            return Answer::bad(400, "VALIDATION_ERROR", "Too much at once.");
-        }
+        let Some(changes) = rules::changes_in(&question.body) else {
+            return refusal("Something that was sent is not right");
+        };
         let sent: BTreeSet<_> = changes
             .iter()
-            .map(|change| account.receive(change, now))
+            .filter_map(|change| account.receive(change, now))
             .collect();
         let items: Vec<_> = account
             .titles

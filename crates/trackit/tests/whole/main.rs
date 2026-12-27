@@ -1,6 +1,8 @@
 //! Whole stories between computers, an account and the website, with real saved data and a
 //! pretend TrackIt. All titles and addresses are made up.
 
+#[path = "../agreed/mod.rs"]
+mod agreed;
 mod computer;
 #[allow(dead_code, reason = "these stories ask only a part of what it can do")]
 #[path = "../pretend/mod.rs"]
@@ -75,6 +77,11 @@ fn posts(site: &PretendTrackIt) -> usize {
 }
 
 #[test]
+fn the_pretend_trackit_answers_as_the_real_one() {
+    agreed::answers_as_agreed(&PretendTrackIt::start().address, PASSWORD);
+}
+
+#[test]
 fn what_was_watched_without_an_account_goes_to_it_at_the_first_sign_in() {
     let site = site();
     let mut computer = with_a_library(&site);
@@ -94,7 +101,7 @@ fn what_was_watched_without_an_account_goes_to_it_at_the_first_sign_in() {
     // The third file holds two episodes, and season 0 are the specials.
     let watched = [Some((0, 1)), Some((1, 3)), Some((1, 4))];
     assert_eq!(tide.watched, watched.into());
-    assert_eq!(tide.years.as_deref(), Some("2015 - 2019"));
+    assert_eq!(tide.years, "2015 - 2019");
     assert_eq!(computer.synced_at(), Some(1_000));
 }
 

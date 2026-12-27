@@ -24,7 +24,7 @@ use pretend::{PretendTrackIt, Trouble};
 
 const VIEWER: &str = "viewer@example.com";
 const OTHER: &str = "other@example.com";
-const PASSWORD: &str = "made-up-password";
+const PASSWORD: &str = "made-up-password1";
 const BOATS: pretend::Number = ("movie", 101);
 
 /// Fast enough to test, and slow enough to see what waits.
@@ -228,7 +228,7 @@ fn a_wrong_password_and_a_taken_email_are_told_and_nobody_is_signed_in() {
     assert_eq!(account.sign_up(VIEWER, PASSWORD), Err(Problem::EmailTaken));
     assert_eq!(
         json_of(&account.sign_up("new@example.com", "short").unwrap_err()),
-        json!({ "kind": "accountRefused", "details": "Use at least 8 characters." })
+        json!({ "kind": "accountRefused", "details": "Password must be at least 8 characters long" })
     );
     viewer.site.be_in(Trouble::Down);
     let problem = account.sign_in(VIEWER, PASSWORD);

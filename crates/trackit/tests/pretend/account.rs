@@ -14,10 +14,11 @@ pub(super) struct PretendAccount {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Title {
     pub name: String,
-    pub years: Option<String>,
+    pub years: String,
     /// The movie, or the episodes.
     pub watched: BTreeSet<Video>,
     pub places: BTreeMap<Video, Place>,
+    pub added_at: i64,
     pub changed_at: i64,
 }
 
@@ -37,60 +38,57 @@ impl PretendAccount {
         }
     }
 
-    pub(super) fn receive(&mut self, change: &Value, now: i64) -> Number {
-        let kind = match change["mediaType"].as_str().unwrap() {
-            "movie" => "movie",
-            "tv" => "tv",
-            other => panic!("there is no {other}"),
+    /// Saves a change that was found right. The title is `None` when it is not in the
+    /// account after that.
+    pub(super) fn receive(&mut self, change: &Value, now: i64) -> Option<Number> {
+        let kind = if change["mediaType"] == "movie" {
+            "movie"
+        } else {
+            "tv"
         };
+        let text = |name: &str| change[name].as_str().unwrap_or_default().trim().to_owned();
         let number = (kind, number_in(change, "tmdbId"));
-        let videos = change["videos"].as_array().unwrap();
+        let before = self.titles.get(&number);
 
-        let is_new = !self.titles.contains_key(&number);
-        let is_wanted = |video: &Value| {
-            video["watched"] == true || video.get("position").is_some_and(Value::is_object)
-        };
-        if is_new && !videos.iter().any(is_wanted) {
-            return number;
-        }
-
-        let title = self.titles.entry(number).or_insert_with(|| Title {
-            name: change["title"].as_str().unwrap().to_owned(),
-            years: change["yearRange"].as_str().map(str::to_owned),
+        let mut title = before.cloned().unwrap_or_else(|| Title {
+            name: text("title"),
+            years: text("yearRange"),
+            added_at: now,
             ..Title::default()
         });
-        let before = title.clone();
-        for video in videos {
-            title.receive(kind, video);
+        for video in change["videos"].as_array().unwrap() {
+            title.receive(video);
         }
-        if is_new || *title != before {
+        if before.is_none() && title.watched.is_empty() && title.places.is_empty() {
+            return None;
+        }
+        if before != Some(&title) {
             title.changed_at = now;
         }
-        number
+        self.titles.insert(number, title);
+        Some(number)
     }
 }
 
 impl Title {
-    fn receive(&mut self, kind: &str, video: &Value) {
+    fn receive(&mut self, video: &Value) {
         let place = video
             .get("season")
             .map(|_| (number_in(video, "season"), number_in(video, "episode")));
-        assert_eq!(place.is_some(), kind == "tv", "{video}");
-        let at = video["at"].as_i64().expect("every video has a time");
-
-        match video
-            .get("watched")
-            .map(|watched| watched.as_bool().unwrap())
-        {
-            Some(true) => {
-                self.watched.insert(place);
-            }
-            Some(false) => {
+        let at = video["at"].as_i64().unwrap();
+        let is_new_mark = match video.get("watched") {
+            Some(Value::Bool(true)) => self.watched.insert(place),
+            Some(_) => {
                 self.watched.remove(&place);
+                false
             }
-            None => {}
-        }
+            None => false,
+        };
+
         let Some(position) = video.get("position") else {
+            if is_new_mark {
+                self.places.remove(&place);
+            }
             return;
         };
         if self.places.get(&place).is_some_and(|known| known.at > at) {
@@ -104,9 +102,16 @@ impl Title {
                 length: number_in(position, "length"),
                 at,
             };
-            assert!((1..=position.length).contains(&position.seconds), "{video}");
             self.places.insert(place, position);
         }
+    }
+
+    /// A tick on the website takes the place away too.
+    pub(super) fn after_ticking(mut self, before: &Self) -> Self {
+        let watched = &self.watched;
+        self.places
+            .retain(|video, _| before.watched.contains(video) || !watched.contains(video));
+        self
     }
 
     pub(super) fn item((number, title): (&Number, &Self)) -> Value {
@@ -130,6 +135,7 @@ impl Title {
         json!({
             "tmdbId": number.1,
             "mediaType": number.0,
+            "addedAt": title.added_at,
             "changedAt": title.changed_at,
             "watched": title.watched.contains(&None),
             "watchedEpisodes": seasons

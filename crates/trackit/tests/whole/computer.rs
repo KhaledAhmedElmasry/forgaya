@@ -19,7 +19,7 @@ use tempfile::TempDir;
 
 use crate::pretend::PretendTrackIt;
 
-pub const PASSWORD: &str = "made-up-password";
+pub const PASSWORD: &str = "made-up-password1";
 
 pub struct Computer {
     _disk: TempDir,
