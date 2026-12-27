@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
 import { madeUpLibrary, movie, NOTHING_NEW, rustAnswers } from '../setup/rust';
@@ -158,3 +158,61 @@ test('a key that can not be removed says why', async () => {
     await key.findByText('Forgaya could not use the password store of Windows: locked.'),
   ).toBeVisible();
 });
+
+test('a key that TMDB is still checking can not be cancelled half way', async () => {
+  rustAnswers({
+    library: LIBRARY,
+    check_library: () => NOTHING_NEW,
+    has_tmdb_key: () => true,
+    match_titles: () => ({ done: 0, total: 0 }),
+    save_tmdb_key: () => new Promise(() => {}),
+  });
+  const user = userEvent.setup();
+  openApp('#/settings');
+  const key = within(await section());
+  await user.click(await key.findByRole('button', { name: 'Change key' }));
+  expect(key.getByRole('button', { name: 'Cancel' })).toBeEnabled();
+
+  await user.type(key.getByLabelText('Your TMDB key'), 'made-up-key{Enter}');
+
+  expect(key.getByRole('button', { name: 'Asking TMDB…' })).toBeDisabled();
+  expect(key.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+});
+
+test('the keyboard stays with the key through every step', async () => {
+  let isSaved = true;
+  rustAnswers({
+    library: LIBRARY,
+    check_library: () => NOTHING_NEW,
+    has_tmdb_key: () => isSaved,
+    match_titles: () => ({ done: 0, total: 0 }),
+    save_tmdb_key: () => {
+      isSaved = true;
+    },
+    forget_tmdb_key: () => {
+      isSaved = false;
+    },
+  });
+  const user = userEvent.setup();
+  openApp('#/settings');
+  const region = await section();
+  const key = within(region);
+  const press = async (name: string) => {
+    const button = await key.findByRole('button', { name });
+    act(() => button.focus());
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(button).not.toBeInTheDocument());
+    await waitFor(() => expect(region).toContainElement(focused()));
+  };
+
+  await press('Change key');
+  await press('Cancel');
+  await press('Remove key');
+  await press('Keep it');
+  await press('Remove key');
+  await press('Remove it');
+  await user.type(key.getByLabelText('Your TMDB key'), 'made-up-key');
+  await press('Save key');
+});
+
+const focused = () => document.activeElement as HTMLElement;

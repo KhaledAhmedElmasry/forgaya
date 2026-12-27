@@ -8,12 +8,13 @@ import { Button } from '@/shared/ui/Button';
 import { TextBox } from '@/shared/ui/TextBox';
 
 type KeyFormProps = {
+  onSaved: () => void;
   /** Given when there is a key already, so the viewer can change their mind. */
-  onClose?: () => void;
+  onCancel?: () => void;
 };
 
 /** Says where to get a key, and takes it. */
-export function KeyForm({ onClose }: KeyFormProps) {
+export function KeyForm({ onSaved, onCancel }: KeyFormProps) {
   const { t } = useText();
   const { saveKey } = useLibrary();
   const words = useProblemWords();
@@ -30,7 +31,7 @@ export function KeyForm({ onClose }: KeyFormProps) {
     setProblem(null);
     try {
       await saveKey(key);
-      onClose?.();
+      onSaved();
     } catch (thrown) {
       setProblem(problemFrom(thrown));
       setChecking(false);
@@ -68,8 +69,8 @@ export function KeyForm({ onClose }: KeyFormProps) {
         <Button type="submit" disabled={isChecking}>
           {isChecking ? t('tmdb.checking') : t('tmdb.save')}
         </Button>
-        {onClose && (
-          <Button look="second" onClick={onClose}>
+        {onCancel && (
+          <Button look="second" disabled={isChecking} onClick={onCancel}>
             {t('tmdb.cancel')}
           </Button>
         )}
