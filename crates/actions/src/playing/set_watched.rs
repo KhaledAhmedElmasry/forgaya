@@ -1,0 +1,33 @@
+use forgaya_core::{Library, SameTitles, VideoKey};
+
+use super::ProgressStore;
+use super::titles::Titles;
+use crate::StoreError;
+
+/// Marks videos as watched or not, by hand. `now` is in seconds since 1970.
+///
+/// When files with different names are shown as one title, it counts for each of them,
+/// so it stays right if they turn out to be two.
+pub fn set_watched(
+    store: &mut dyn ProgressStore,
+    library: &Library,
+    same: &SameTitles,
+    videos: &[VideoKey],
+    watched: bool,
+    now: i64,
+) -> Result<(), StoreError> {
+    let titles = Titles::of(library, same);
+    let mut names = Vec::new();
+    for video in videos {
+        let copies = titles.copies(video);
+        if copies.is_empty() {
+            // Its file is gone by now, but its name still counts.
+            names.push(video.clone());
+        }
+        names.extend(copies.into_iter().map(|(name, _)| name));
+    }
+    names.sort();
+    names.dedup();
+
+    store.change_watches(&names, &|watch| watch.marked(watched, now))
+}

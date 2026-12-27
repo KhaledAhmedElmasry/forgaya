@@ -27,6 +27,15 @@ impl LibraryFolders {
             MediaKind::Series => &self.series,
         })
     }
+
+    /// The full path of a file in the library, which has `/` between its parts.
+    #[must_use]
+    pub fn file(&self, kind: MediaKind, path: &str) -> PathBuf {
+        path.split('/').fold(self.path(kind), |mut file, part| {
+            file.push(part);
+            file
+        })
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]

@@ -1,0 +1,154 @@
+use std::time::Duration;
+
+use forgaya_core::PlaybackPosition;
+use thiserror::Error;
+
+use super::{ProgressStore, VideoToPlay};
+use crate::{
+    PlayRequest, PlaybackStatus, Player, PlayerError, PlayerSession, StoreError, follow_playback,
+};
+
+/// A crash of Forgaya loses no more than this.
+pub const SAVE_EVERY: Duration = Duration::from_secs(5);
+
+/// A player that ends this soon never showed anything of the video.
+const TOO_SOON: Duration = Duration::from_secs(3);
+
+/// What the viewer gets to know while a video plays.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlayNews {
+    /// The player has started.
+    Opened,
+    At(PlaybackPosition),
+    /// The player can not say how long the video is, so nothing is saved.
+    NoLength,
+}
+
+#[derive(Debug, Error)]
+pub enum PlayError {
+    #[error(transparent)]
+    Player(#[from] PlayerError),
+    #[error(transparent)]
+    Store(#[from] StoreError),
+}
+
+/// The clock while a video plays.
+pub trait Rhythm {
+    /// Waits until it is time for the next look at the player. The answer is `false`
+    /// when the video has to make place for another one.
+    fn wait(&self) -> bool;
+
+    /// How long it has been since some moment before the video.
+    fn elapsed(&self) -> Duration;
+
+    /// Seconds since 1970.
+    fn now(&self) -> i64;
+}
+
+/// Plays a video from `start_at` until its player closes, and saves how far the viewer
+/// is. The answer is whether they finished it.
+///
+/// When it has to stop earlier, it saves first and then closes the player.
+pub fn play_video(
+    player: &dyn Player,
+    store: &mut dyn ProgressStore,
+    video: &VideoToPlay,
+    start_at: Duration,
+    rhythm: &dyn Rhythm,
+    tell: &mut dyn FnMut(PlayNews),
+) -> Result<bool, PlayError> {
+    let mut request = PlayRequest {
+        video: video.file.clone(),
+        start_at,
+        subtitles: video.subtitles.clone(),
+    };
+    let opened_at = rhythm.elapsed();
+    let mut session = player.open(&request)?;
+    tell(PlayNews::Opened);
+
+    let mut playing = Playing {
+        store,
+        video,
+        rhythm,
+        tell,
+        is_stopped: false,
+        saved: None,
+        saved_at: opened_at,
+    };
+    let mut last = playing.follow(&mut *session)?;
+
+    let ended_at_once = !playing.is_stopped && rhythm.elapsed() - opened_at < TOO_SOON;
+    if last.is_none() && ended_at_once && !start_at.is_zero() {
+        // The minute was saved with a longer copy, so it is past the end of this one.
+        request.start_at = Duration::ZERO;
+        session = player.open(&request)?;
+        last = playing.follow(&mut *session)?;
+    }
+
+    Ok(last.is_some_and(|position| position.counts_as_watched()))
+}
+
+struct Playing<'a> {
+    store: &'a mut dyn ProgressStore,
+    video: &'a VideoToPlay,
+    rhythm: &'a dyn Rhythm,
+    tell: &'a mut dyn FnMut(PlayNews),
+    is_stopped: bool,
+    saved: Option<PlaybackPosition>,
+    saved_at: Duration,
+}
+
+impl Playing<'_> {
+    /// Follows the player to its end, and gives the last position.
+    fn follow(
+        &mut self,
+        session: &mut dyn PlayerSession,
+    ) -> Result<Option<PlaybackPosition>, PlayError> {
+        let rhythm = self.rhythm;
+        let mut is_stopped = false;
+        let last = follow_playback(
+            session,
+            &mut || {
+                is_stopped = !rhythm.wait();
+                !is_stopped
+            },
+            &mut |status| self.changed(status),
+        )?;
+        self.is_stopped = is_stopped;
+
+        let saved = match last {
+            Some(position) if self.saved != last => self.save(position),
+            _ => Ok(()),
+        };
+        if is_stopped {
+            session.close()?;
+        }
+        saved?;
+        Ok(last)
+    }
+
+    fn changed(&mut self, status: PlaybackStatus) {
+        match status {
+            PlaybackStatus::At(position) => {
+                (self.tell)(PlayNews::At(position));
+                if self.rhythm.elapsed() - self.saved_at >= SAVE_EVERY {
+                    // If it fails, the next one may not, and the last one is reported.
+                    let _ = self.save(position);
+                }
+            }
+            PlaybackStatus::NoLength => (self.tell)(PlayNews::NoLength),
+            PlaybackStatus::Loading | PlaybackStatus::Closed => {}
+        }
+    }
+
+    fn save(&mut self, position: PlaybackPosition) -> Result<(), StoreError> {
+        let now = self.rhythm.now();
+        self.store
+            .change_watches(std::slice::from_ref(&self.video.name), &|watch| {
+                watch.reached(position, &self.video.version, now)
+            })?;
+        self.saved = Some(position);
+        self.saved_at = self.rhythm.elapsed();
+        Ok(())
+    }
+}
