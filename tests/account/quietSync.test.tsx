@@ -50,7 +50,8 @@ test('a mark from the account shows on the shelf, and the page stays where it is
   // More than a shelf shows in its first moment.
   const tides = Array.from({ length: 150 }, (_, index) => movie(`Tide ${index}`, 2000));
   const { sync } = await openPage('#/movies', shelf(...tides));
-  const last = await screen.findByLabelText('Tide 149 2000');
+  // All of them take a moment to draw, and longer on a busy computer.
+  const last = await screen.findByLabelText('Tide 149 2000', {}, { timeout: 5000 });
   act(() => last.focus());
   main().scrollTop = 4000;
 

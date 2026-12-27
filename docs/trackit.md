@@ -39,6 +39,7 @@ Everything that Forgaya has to know about the account, in one answer:
       {
         "tmdbId": 101,
         "mediaType": "movie",
+        "addedAt": 1798000000,
         "changedAt": 1798400000,
         "watched": false,
         "watchedEpisodes": [],
@@ -47,6 +48,7 @@ Everything that Forgaya has to know about the account, in one answer:
       {
         "tmdbId": 202,
         "mediaType": "tv",
+        "addedAt": 1797000000,
         "changedAt": 1798300000,
         "watched": false,
         "watchedEpisodes": [
@@ -64,7 +66,9 @@ Everything that Forgaya has to know about the account, in one answer:
 }
 ```
 
-- All times are whole seconds since 1970. `changedAt` is the `updatedAt` of the title.
+- All times are whole seconds since 1970. `addedAt` and `changedAt` are the `createdAt` and
+  `updatedAt` of the title. A later `addedAt` than before means that the title was removed and added
+  again.
 - `watched` is only for a movie. A series says it with its episodes.
 - A title that was dropped or put on hold is in the list too.
 
@@ -113,6 +117,9 @@ For each video:
 - **`position`** is where the viewer stopped, or `null` for none. Left out, it stays. It is ignored
   if the account has a place with a later `at`.
 
+A place that is sent for a video that is watched already is kept, because it is being watched again.
+When a video becomes watched, here or by a tick on the website, its place goes.
+
 For the title:
 
 - **One that is not in the account yet** is added, if a video of it is watched or has a place.
@@ -126,9 +133,15 @@ For the title:
 ## Both calls
 
 - **No sign-in, or one that ended:** 401 with `UNAUTHORIZED`.
-- **The database can not be reached:** 503, and never 401. Otherwise a short problem would sign
-  everyone out.
+- **The database can not be reached, or a title is being changed from many places at once:** 503
+  with `SERVICE_UNAVAILABLE`, and never 401. Otherwise a short problem would sign everyone out.
 - A sign-in with less than 15 days left is renewed to 30 days.
+
+- **A body that is not right** is refused whole, with 400 and `VALIDATION_ERROR`. All numbers are
+  whole, a `length` is more than 0, a movie has one video without numbers, and an episode has both
+  numbers.
+- **A `POST` that fails in the middle** with 503 may have saved some of its titles. Sending it again
+  is safe.
 
 ## How both sides become the same
 
@@ -143,6 +156,8 @@ there:
 
 - **The first time** there is nothing to compare with. What is watched on one side becomes watched
   on both, and the newest minute wins.
+- **`yearRange`** is one year for a movie and for a series that goes on, or two for one that ended.
+  It and `posterPath` can be `null`.
 - **A title that was removed in TrackIt** keeps its marks here, and is not sent. When the viewer
   watches it again, it goes back with all its marks.
 - **A file with two episodes** counts as watched there for both. It becomes watched here when both

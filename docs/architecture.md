@@ -25,13 +25,13 @@ flowchart TD
 
 ## The layers
 
-| Layer       | Folder                                                                                       | Holds                                                                                                         | May use                                   |
-| ----------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| Core rules  | `crates/core`                                                                                | Positions, the 90% rule, the next episode, reading file names, sorting a library, matching titles, movie sets, joining both sides of an account | Nothing else in the project               |
-| Actions     | `crates/actions`                                                                             | What the app can do, and the **ports** it needs                                                               | Core                                      |
-| Connections | `crates/vlc`, `crates/folders`, `crates/store`, `crates/tmdb`, `crates/trackit`, `crates/vault` | The real parts behind the ports                                                                               | Actions, core                             |
-| App         | `src-tauri`                                                                                  | The window, and the choice of which part sits behind which port                                               | Everything in Rust                        |
-| Screens     | `src`                                                                                        | What the viewer sees                                                                                          | The app, only through `src/shared/bridge` |
+| Layer       | Folder                                                                                          | Holds                                                                                                                                           | May use                                   |
+| ----------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Core rules  | `crates/core`                                                                                   | Positions, the 90% rule, the next episode, reading file names, sorting a library, matching titles, movie sets, joining both sides of an account | Nothing else in the project               |
+| Actions     | `crates/actions`                                                                                | What the app can do, and the **ports** it needs                                                                                                 | Core                                      |
+| Connections | `crates/vlc`, `crates/folders`, `crates/store`, `crates/tmdb`, `crates/trackit`, `crates/vault` | The real parts behind the ports                                                                                                                 | Actions, core                             |
+| App         | `src-tauri`                                                                                     | The window, and the choice of which part sits behind which port                                                                                 | Everything in Rust                        |
+| Screens     | `src`                                                                                           | What the viewer sees                                                                                                                            | The app, only through `src/shared/bridge` |
 
 A **port** is a Rust trait, such as `Player`. A **connection** is the real thing behind it, such as
 `VlcPlayer`. To add another player, write one new crate that implements `Player`. Nothing else
@@ -256,8 +256,8 @@ from that here was changed here, and what is different there was changed there.
 - **A missing mark is not an unwatched video.** It can also be missing because a match was corrected
   or because the TMDB key was removed. So `progress` holds when the viewer took a mark away, in
   `unmarked_at`, and only that is sent.
-- **A mark is noted before it is sent.** If the answer is lost, the next sync still knows that it was
-  sent, and what the viewer did after that counts.
+- **A mark is noted before it is sent.** If the answer is lost, the next sync still knows that it
+  was sent, and what the viewer did after that counts.
 - **What the viewer does here** gets a time after all others, as before. What the account brings
   keeps the time that it has there, but is never later than now.
 - **The account says only when a title changed**, and not when each episode was watched. If a place
@@ -287,9 +287,9 @@ way does not.
 ### How it is tested
 
 `crates/trackit/tests/pretend` is a small TrackIt that does what trackit.md says. The tests play
-stories between two computers and the website with it, and random ones, until all are quiet. Then all
-have to agree, and nothing that was watched may be lost. `crates/core/tests/account` does the same
-with thousands of stories and the rules alone.
+stories between two computers and the website with it, and random ones, until all are quiet. Then
+all have to agree, and nothing that was watched may be lost. `crates/core/tests/account` does the
+same with thousands of stories and the rules alone.
 
 ### When Forgaya closes
 
