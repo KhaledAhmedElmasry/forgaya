@@ -13,8 +13,8 @@ use tauri_plugin_dialog::DialogExt;
 use crate::app_library::AppLibrary;
 use crate::messages::{
     CheckMessage, FoldersMessage, HitMessage, KeyMessage, LibraryMessage, MatchProgressMessage,
-    PickedFolderMessage, PlayEventMessage, PlayRequestMessage, Problem, TitleKindMessage,
-    VideoKeyMessage,
+    OverviewMessage, PickedFolderMessage, PlayEventMessage, PlayRequestMessage, Problem,
+    TitleKindMessage, VideoKeyMessage,
 };
 
 /// Where TMDB gives everyone their own key.
@@ -23,6 +23,16 @@ const KEY_PAGE: &str = "https://www.themoviedb.org/settings/api";
 #[tauri::command(async)]
 pub fn library(library: State<'_, AppLibrary>) -> Result<Option<LibraryMessage>, Problem> {
     library.saved()
+}
+
+/// What happens in the episodes of a series. The library leaves it out, because it would be
+/// most of it, and only the page of that series shows it.
+#[tauri::command(async)]
+pub fn episode_overviews(
+    library: State<'_, AppLibrary>,
+    series: KeyMessage,
+) -> Result<Vec<OverviewMessage>, Problem> {
+    library.episode_overviews(&series)
 }
 
 /// Opens the folder window of the system. The answer is `None` if it was closed.

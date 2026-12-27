@@ -13,7 +13,9 @@ use forgaya_core::WantedTitle;
 use forgaya_tmdb::{Tmdb, TmdbKey};
 
 use super::{AppLibrary, now};
-use crate::messages::{HitMessage, KeyMessage, MatchProgressMessage, Problem, TitleKindMessage};
+use crate::messages::{
+    HitMessage, KeyMessage, MatchProgressMessage, OverviewMessage, Problem, TitleKindMessage,
+};
 
 /// More would not be read, and each one brings a poster.
 const HITS_TO_SHOW: usize = 12;
@@ -64,6 +66,12 @@ impl AppLibrary {
             &|| self.runs.load(Ordering::SeqCst) == run,
         )?;
         Ok(end.into())
+    }
+
+    /// What happens in the episodes of a series, where that is known.
+    pub fn episode_overviews(&self, series: &KeyMessage) -> Result<Vec<OverviewMessage>, Problem> {
+        let overviews = self.store()?.episode_overviews(&series.into())?;
+        Ok(overviews.into_iter().map(OverviewMessage::from).collect())
     }
 
     /// Finds titles for the words of the viewer, with their posters.
