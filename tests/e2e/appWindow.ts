@@ -76,15 +76,18 @@ export function makeTestFolder() {
 type StandIns = {
   /** The address of the server that stands in for TMDB. */
   tmdb?: string;
+  /** The address of the server that stands in for TrackIt. */
+  trackit?: string;
   /** The program to open as VLC. Without it, the app finds no VLC. */
   vlc?: string;
 };
 
 /** What the app is started with in a test. A second start needs the same. */
-export const environment = (data: string, { tmdb, vlc }: StandIns = {}) => ({
+export const environment = (data: string, { tmdb, trackit, vlc }: StandIns = {}) => ({
   ...process.env,
   FORGAYA_TEST_DATA: data,
   ...(tmdb === undefined ? {} : { FORGAYA_TEST_TMDB: tmdb }),
+  ...(trackit === undefined ? {} : { FORGAYA_TEST_TRACKIT: trackit }),
   ...(vlc === undefined ? {} : { FORGAYA_TEST_VLC: vlc }),
 });
 
