@@ -414,7 +414,8 @@ fn assert_nothing_of_tmdb(disk: &TempDir, app: &AppLibrary) {
 
 #[test]
 fn removing_the_key_waits_for_a_choice_and_a_search_that_are_going_on() {
-    let work: [(&str, fn(&AppLibrary)); 3] = [
+    type Work = fn(&AppLibrary);
+    let work: [(&str, Work); 3] = [
         ("/3/movie/9?", |app| {
             let key = key_of(&library(app)["movies"][2]["movie"]);
             app.pick(&key, 9).unwrap();

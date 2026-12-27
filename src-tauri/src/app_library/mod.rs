@@ -73,7 +73,7 @@ impl AppLibrary {
             .into_iter()
             .map(|series| {
                 let known = knowledge.about(&TitleKey::from(&series));
-                SeriesMessage::new(series, known, &posters)
+                SeriesMessage::new(series, &known, &posters)
             })
             .collect();
         series.sort_by_cached_key(|series| series.title().to_lowercase());

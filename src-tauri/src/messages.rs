@@ -197,7 +197,7 @@ impl MovieCardMessage {
 impl MovieMessage {
     fn new(KnownMovie { movie, known }: KnownMovie, posters: &SavedPosters) -> Self {
         Self {
-            title: TitleMessage::new((&movie).into(), movie.title, movie.year, known, posters),
+            title: TitleMessage::new((&movie).into(), movie.title, movie.year, &known, posters),
             path: movie
                 .versions
                 .into_iter()
@@ -241,7 +241,7 @@ impl PartMessage {
 }
 
 impl SeriesMessage {
-    pub fn new(series: Series, known: KnownTitle, posters: &SavedPosters) -> Self {
+    pub fn new(series: Series, known: &KnownTitle, posters: &SavedPosters) -> Self {
         Self {
             seasons: series.seasons.iter().map(SeasonMessage::from).collect(),
             title: TitleMessage::new((&series).into(), series.title, series.year, known, posters),
@@ -258,7 +258,7 @@ impl TitleMessage {
         key: TitleKey,
         file_title: String,
         file_year: Option<u16>,
-        known: KnownTitle,
+        known: &KnownTitle,
         posters: &SavedPosters,
     ) -> Self {
         let about = known.about.as_ref();
