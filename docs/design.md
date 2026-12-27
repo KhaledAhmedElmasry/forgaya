@@ -1,7 +1,7 @@
 # Design
 
-The approved design is the **Deep water** palette, a floating sidebar and the Inter font.
-Version 1 is dark only. Do not change the design, or add a color, without the owner’s word.
+The approved design is the **Deep water** palette, a floating sidebar and the Inter font. Version 1
+is dark only. Do not change the design, or add a color, without the owner’s word.
 
 | Home                            | Series                              |
 | ------------------------------- | ----------------------------------- |
@@ -27,9 +27,8 @@ These are in `src/styles/tokens.css`, and nowhere else:
 | `blue`       | `#2E6FA0` | Charts and pictures                               |
 | `info`       | `#49A4BB` | Small text                                        |
 
-On the sheet but **not approved yet**, so not in the code: warning `#FFC46B` and danger
-`#FF7A85`. Ask before the first screen that needs one. The light theme on the sheet comes
-after version 1.
+On the sheet but **not approved yet**, so not in the code: warning `#FFC46B` and danger `#FF7A85`.
+Ask before the first screen that needs one. The light theme on the sheet comes after version 1.
 
 Three tests in `tests/palette` hold this:
 
@@ -49,15 +48,37 @@ Three tests in `tests/palette` hold this:
 | Page title    | 40, bold                                                           |
 | Section title | 20, bold                                                           |
 
-A poster is always two wide and three high. TMDB’s logo in About keeps its own colors and is
-never changed. See [tmdb.md](tmdb.md#tmdbs-rules).
+A poster is always two wide and three high. TMDB’s logo in About keeps its own colors and is never
+changed. See [tmdb.md](tmdb.md#tmdbs-rules).
+
+## The pages
+
+| Page              | What is on it                                                                                                    |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Home              | The title to go on with, large. Then Continue watching, a row of movies and a row of series                      |
+| Movies, Series    | Posters in a grid                                                                                                |
+| A movie, a series | The poster, the description, Play or Continue, “Mark as watched”. A series has its seasons and episodes under it |
+| A set             | Its movies, and the parts that are missing                                                                       |
+| Search            | Movies, sets and series, while the viewer types                                                                  |
+| “Wrong title?”    | Picks another title of TMDB                                                                                      |
+
+![The app with a video that plays](assets/app-playing.png)
+
+Three things were not on the approved pictures. They use the same colors and shapes, and wait for
+the owner’s word:
+
+- **The bar “Playing in VLC”**, under the page while a video plays. Problems with playing show there
+  too.
+- **The two questions** in the middle of the window: the next episode, and which copy to play.
+- **The Play button in the row of an episode**, where the pictures had a small triangle. It shows
+  for the row under the mouse or the keyboard, and for the episode that comes next.
 
 ## Logo
 
 <img src="../src-tauri/icons/forgaya-icon.svg" width="96" alt="The Forgaya icon" />
 
-An **F** made of a film strip with three holes. Its top bar is a resume bar, and a play button
-sits below it. The owner chose it on 27 December 2026. Keep its shape and colors as they are.
+An **F** made of a film strip with three holes. Its top bar is a resume bar, and a play button sits
+below it. The owner chose it on 27 December 2026. Keep its shape and colors as they are.
 
 | File                               | Use                                                                               |
 | ---------------------------------- | --------------------------------------------------------------------------------- |
@@ -66,8 +87,7 @@ sits below it. The owner chose it on 27 December 2026. Keep its shape and colors
 | `src/shared/ui/LogoMark.tsx`       | The same mark inside the app, in the colors of the palette                        |
 | `docs/assets/social-preview.png`   | The picture that shows when the repository is shared. It is set by hand on GitHub |
 
-After a change, make the app icons again with
-`pnpm tauri icon src-tauri/icons/forgaya-icon.svg`, and keep only the files that
-`src-tauri/tauri.conf.json` names.
+After a change, make the app icons again with `pnpm tauri icon src-tauri/icons/forgaya-icon.svg`,
+and keep only the files that `src-tauri/tauri.conf.json` names.
 
 The three holes blur into a gray stripe at 16 pixels. From 24 pixels up they are clear.

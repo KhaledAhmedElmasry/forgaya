@@ -85,9 +85,9 @@ to another folder. A title with a new name is looked up as a new one.
   asked for.
 - **A new episode or season** in the folders is asked for at the next run. The others keep what they
   have.
-- **An episode that TMDB does not know** is saved with nothing but its number, so it is not asked for
-  each time. It is asked for again after 30 days, and so is one with no description and no picture,
-  because new episodes are often filled in later.
+- **An episode that TMDB does not know** is saved with nothing but its number, so it is not asked
+  for each time. It is asked for again after 30 days, and so is one with no description and no
+  picture, because new episodes are often filled in later.
 - **Version 0.3.0** saved names and posters only. Those titles are marked as not complete by
   `steps/3_details.sql`. Their names and posters stay on the screen, and the next run asks for each
   title once more.
