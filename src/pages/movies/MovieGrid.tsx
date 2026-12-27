@@ -16,10 +16,6 @@ export function MovieGrid({ children }: MovieGridProps) {
   );
 }
 
-// The browser leaves cards that are out of sight undrawn, so a library of
-// thousands scrolls like a small one.
-const CARD = '[contain-intrinsic-size:auto_230px] [content-visibility:auto]';
-
 const COVER =
   'flex aspect-2/3 flex-col justify-end rounded-card border border-line bg-surface p-4';
 
@@ -30,7 +26,7 @@ type MovieCardProps = {
 /** A movie in the shape of its poster. The poster itself comes with TMDB. */
 export function MovieCard({ movie }: MovieCardProps) {
   return (
-    <li className={CARD}>
+    <li>
       <div className={COVER}>
         <CardTitle>{movie.title}</CardTitle>
         {movie.year !== null && <p className="mt-1 text-info text-sm">{movie.year}</p>}
@@ -49,7 +45,7 @@ export function SetCard({ set }: SetCardProps) {
   const count = t('count.movies', { count: set.movies.length });
 
   return (
-    <li className={CARD}>
+    <li>
       <Link
         to={generatePath('/movies/sets/:name', { name: set.name })}
         aria-label={`${set.name} ${count}`}

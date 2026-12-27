@@ -17,7 +17,7 @@ export function SeriesRow({ series }: SeriesRowProps) {
   const episodes = series.seasons.flatMap((season) => season.episodes).length;
 
   return (
-    <li className="rounded-card border border-line bg-surface [contain-intrinsic-size:auto_66px] [content-visibility:auto]">
+    <li className="rounded-card border border-line bg-surface">
       <button
         type="button"
         aria-expanded={isOpen}

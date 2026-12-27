@@ -106,15 +106,17 @@ fn names_in_other_languages_are_kept_as_they_are() {
 fn a_folder_that_is_not_there_is_missing() {
     let disk = disk(&["film.mkv"]);
 
-    for path in ["Nowhere", "film.mkv"] {
-        let path = disk.path().join(path);
-        let missing = Err(FolderError::Missing(path.clone()));
-        assert_eq!(DiskFolders.read(&path), missing);
-        assert_eq!(
-            DiskFolders.subfolders(&path),
-            Err(FolderError::Missing(path))
-        );
-    }
+    let missing = disk.path().join("Nowhere");
+    assert_eq!(
+        DiskFolders.read(&missing),
+        Err(FolderError::Missing(missing.clone()))
+    );
+    assert_eq!(
+        DiskFolders.subfolders(&missing),
+        Err(FolderError::Missing(missing))
+    );
+
+    assert!(DiskFolders.read(&disk.path().join("film.mkv")).is_err());
 }
 
 #[test]

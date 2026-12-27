@@ -205,14 +205,19 @@ fn files_under_a_folder_that_can_not_be_read_are_kept() {
     );
     let mut store = checked(&drive);
     drive.movies().files.clear();
-    drive.movies().unreadable = vec!["Locked".to_owned()];
+    drive.movies().unreadable = vec!["Locked".to_owned(), "Deep/Down".to_owned()];
 
     let check = check_library(&drive, &mut store).unwrap();
 
     assert_eq!(check.removed, 2);
     assert_eq!(movie_titles(&store), ["Locked"]);
+    let films = folders().path(MediaKind::Movies);
+    let full = |path: PathBuf| path.display().to_string();
     assert_eq!(
         check.unreadable,
-        [PathBuf::from("/media/Films/Locked").display().to_string()]
+        [
+            full(films.join("Locked")),
+            full(films.join("Deep").join("Down"))
+        ]
     );
 }

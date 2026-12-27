@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 
 use forgaya_core::FoundFile;
 use thiserror::Error;
@@ -46,7 +47,7 @@ pub fn check_library(
             found
                 .unreadable
                 .iter()
-                .map(|path| folder.join(path).display().to_string()),
+                .map(|path| full_path(&folder, path).display().to_string()),
         );
         changes.push((kind, compare(store.files(kind)?, found, &mut check)));
     }
@@ -79,6 +80,12 @@ fn compare(saved: Vec<FoundFile>, found: FolderContents, check: &mut LibraryChec
         .collect();
     check.removed += changes.removed.len();
     changes
+}
+
+/// Joins the parts one by one, so Windows shows no mix of `\` and `/`.
+fn full_path(folder: &Path, path: &str) -> PathBuf {
+    path.split('/')
+        .fold(folder.to_owned(), |full, part| full.join(part))
 }
 
 fn is_in(path: &str, folder: &str) -> bool {
