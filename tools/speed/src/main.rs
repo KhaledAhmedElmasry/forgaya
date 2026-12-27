@@ -143,6 +143,10 @@ fn measure_answers(data: &Path, library: &Library) -> Answer<()> {
 
     let series = library.series.iter().max_by_key(|one| places(one).count());
     let series = series.ok_or("there is no series")?;
+    let key: messages::KeyMessage = serde_json::from_value(series_key(series))?;
+    let words = middle(|| app.episode_overviews(&key).map_err(problem))?;
+    show("the descriptions for the page of the longest series", words);
+
     let videos: Vec<_> = places(series).map(|place| video(series, place)).collect();
     let mut watched = false;
     let marks: Vec<messages::VideoKeyMessage> = serde_json::from_value(json!(videos))?;
@@ -198,10 +202,14 @@ fn places(series: &Series) -> impl Iterator<Item = EpisodePlace> {
 }
 
 /// As the screens name it.
-fn video(series: &Series, place: EpisodePlace) -> Value {
+fn series_key(series: &Series) -> Value {
     let key = TitleKey::from(series);
+    json!({ "kind": "series", "name": key.name, "year": key.year })
+}
+
+fn video(series: &Series, place: EpisodePlace) -> Value {
     json!({
-        "title": { "kind": "series", "name": key.name, "year": key.year },
+        "title": series_key(series),
         "episode": { "season": place.season, "episode": place.episode },
     })
 }
