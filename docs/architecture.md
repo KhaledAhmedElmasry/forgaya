@@ -165,11 +165,17 @@ minute, the copy that was played last, and when that changed. Its key is the **n
 path. So it stays when a file moves, when it is gone for a while, and when other folders are chosen.
 It is the only thing in the database that can not be made again.
 
+A name gets its year from any file of the title, so it can change when a file comes or goes.
+`join_same_titles` then gives what was saved under the old name to the title that is there now: by
+the match in TMDB, or else by the name, if only one year goes with it. With a remake it does not
+guess. What the viewer picked in “Needs your help” moves along in the same way, at the next match.
+
 - From 90% on, a video is watched and has no minute, so it starts from zero the next time. It stays
   watched while it is watched again.
 - Marking as watched by hand removes the minute. Taking the mark away keeps the minute, if there is
   one, and the copy.
 - Each change reads and writes in one step, because a video can play while it is marked by hand.
+- The time of a change is always after all others, also when the clock of the computer was set back.
 
 ### Which episode comes next
 
@@ -183,6 +189,8 @@ It is the only thing in the database that can not be made again.
 
 Specials come only while the viewer is in them. After the last one, the seasons go on where they
 were left. A series that is only specials plays them.
+
+An episode that was watched counts also after its file was deleted, so Continue goes on after it.
 
 An episode that was left in the middle comes back only if nothing in the series was played after it.
 
@@ -208,7 +216,7 @@ opened again before that, the first one shows its window and the second one ends
   the process ends, even after a crash.
 - It listens on a port of this computer only, and writes the port in `open.port`. The second one
   asks there. All it can ask for is to show the window.
-- If the first one does not answer for 5 seconds, the second one opens all the same. Both can then
+- If the first one does not answer for 15 seconds, the second one opens all the same. Both can then
   write to the saved data without losing anything.
 
 ## How Forgaya follows VLC
@@ -224,8 +232,8 @@ What was learned from the real VLC 3.0.20, and is held by tests in `crates/vlc`:
   that zero. Otherwise, closing a film right after opening it would lose the viewer’s place.
 - VLC also says zero when a video is **stopped**, so a stop never moves the position.
 - `--play-and-exit` closes VLC at the end of the video. If the viewer once pressed the repeat
-  button, VLC keeps that for all windows and would never close, so `--no-loop` and `--no-repeat`
-  are there too.
+  button, or set VLC to stay on the last picture, VLC keeps that for all windows and would never
+  close. So `--no-loop`, `--no-repeat`, `--input-repeat=0` and `--no-play-and-pause` are there too.
 - `--qt-continue=0` stops VLC from asking its own “continue?” question.
 - VLC gives a new number, `currentplid`, to everything that is opened in a window. `our_video.rs`
   uses it, together with `information.category.meta.filename`, to tell the video that Forgaya opened
@@ -238,7 +246,8 @@ What was learned from the real VLC 3.0.20, and is held by tests in `crates/vlc`:
 - VLC also looks for subtitles by itself and then offers some twice, so that is switched off for a
   video when Forgaya gives them.
 - A video that starts after its own end closes at once and says nothing. That happens when the
-  minute comes from a longer copy, and then it is opened again from the beginning.
+  minute comes from a longer copy, and then it is opened again from the beginning. “At once” is
+  counted from the first answer of VLC, because a virus scanner can make its start slow.
 - A damaged video without a length has `length: -1`. It plays, and nothing is saved.
 
 Known limits:
@@ -250,6 +259,7 @@ Known limits:
 - The Microsoft Store version of VLC has not been looked at.
 - If Forgaya itself crashes while VLC plays, that VLC goes on and nobody saves its minutes.
 - A video that is marked as watched by hand while it plays gets its minute back at the next save.
+- VLC on Windows may not open a path of more than 260 letters. Not tried.
 - `pnpm app` uses the same data folder as an installed Forgaya, so only one of them can be open.
 
 ## Decisions
