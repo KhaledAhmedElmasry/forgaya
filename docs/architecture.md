@@ -84,6 +84,10 @@ are written twice, in `src-tauri/src/messages` and in `src/shared/bridge`.
 Opening the app does step 3 at once, so the library is there before the drive is asked. Steps 1
 and 2 follow in the background.
 
+Step 3 is most of the work of showing a saved library. So `saved_library` in `crates/actions` keeps
+the last one, and sorts again only when the saved files are different. The first time is while the
+window opens.
+
 Rules that keep the library safe:
 
 - If the drive is not connected, or a folder is locked, its files stay in the library.
