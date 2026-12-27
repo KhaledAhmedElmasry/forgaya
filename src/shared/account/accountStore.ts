@@ -27,6 +27,9 @@ export type AccountState = {
 
 export type AccountStore = ReturnType<typeof createAccountStore>;
 
+/** Has the window ask before the page is loaded anew, as F5 does. */
+const askBeforeLeaving = (event: Event) => event.preventDefault();
+
 /** The account on TrackIt, for all the pages. The library follows what it brings. */
 export function createAccountStore(library: LibraryStore) {
   let state: AccountState = {
@@ -98,13 +101,17 @@ export function createAccountStore(library: LibraryStore) {
       isSigningUp = true;
       try {
         const codes = await sign(() => signUp(email, password));
+        window.addEventListener('beforeunload', askBeforeLeaving);
         change({ codes, isSigning: false });
       } finally {
         isSigningUp = false;
       }
     },
 
-    codesAreSaved: () => change({ codes: null }),
+    codesAreSaved: () => {
+      window.removeEventListener('beforeunload', askBeforeLeaving);
+      change({ codes: null });
+    },
 
     answerJoining,
     signOut,

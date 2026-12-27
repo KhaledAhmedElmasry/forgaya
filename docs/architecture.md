@@ -273,13 +273,15 @@ viewer answers. Then the memory starts anew. If they do not add what was watched
 `account.starts_at` holds the last change until then, and nothing up to there is sent.
 
 After signing out, the memory stays. So when the same account signs in again, it goes on where it
-was.
+was. Only a new account that is made here with the same address starts anew: TrackIt deletes one
+that is not confirmed, and what the old one said is not about the new one.
 
 ### Where the sign-in is
 
 The sign-in is in Windows Credential Manager, as “TrackIt sign-in”. Like the TMDB key, no command
 gives it back to the screens. The password is sent to TrackIt once and not kept. Neither is in an
-error or in a log. Redirects are not followed, so they only go to TrackIt’s own address.
+error or in a log. Redirects are not followed, so they only go to TrackIt’s own address. The window
+does not remember what is typed in its boxes, because `generalAutofillEnabled` is off.
 
 Only a 401 with the code `UNAUTHORIZED` ends a sign-in. A page that a hotel or a proxy puts in the
 way does not.
@@ -294,11 +296,16 @@ same with thousands of stories and the rules alone.
 ### When Forgaya closes
 
 After the last video, or when a mark still waits, the window is hidden and Forgaya syncs once more,
-for 10 seconds at most. What did not arrive goes the next time that it is open.
+for 10 seconds at most. What did not arrive goes the next time that it is open. If Forgaya is opened
+again meanwhile, the new one waits until the old one has ended, and then opens its window.
 
 Known limits:
 
 - The real TrackIt has never been asked by this code.
+- If an account is deleted and made again on the website with the same address, Forgaya takes it for
+  the old one with all titles removed. Then only what is watched after that goes to it.
+- If two Forgayas are open at once, which is rare, and another account signs in in one of them, the
+  other one can go on with the sign-in of the first account until it is closed.
 - A title that is removed in TrackIt and added again between two syncs looks like one whose marks
   were all taken away. So they are taken away here too.
 - After a match is corrected, the marks that went to the wrong title stay in the account.
