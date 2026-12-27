@@ -47,6 +47,7 @@ test('choosing the folders in the window finds the library on the disk', async (
   await press('//button[. = "Choose the main folder"]');
   await press('//fieldset[contains(., "movies")]//label[. = "Films"]');
   await press('//fieldset[contains(., "series")]//label[. = "Shows"]');
+  await see('//button[. = "Scan my folders" and not(@disabled)]');
   await app.takePicture('folders');
   await press('//button[. = "Scan my folders"]');
 
