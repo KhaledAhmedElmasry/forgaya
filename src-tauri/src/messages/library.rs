@@ -106,7 +106,6 @@ struct EpisodeMessage {
     first: u16,
     last: u16,
     title: Option<String>,
-    overview: Option<String>,
     /// The file of its picture on this computer.
     still: Option<PathBuf>,
     minutes: Option<u16>,
@@ -232,7 +231,6 @@ impl Shown<'_> {
             first: episode.first,
             last: episode.last,
             title: about.and_then(|about| about.title.clone()),
-            overview: about.and_then(|about| about.overview.clone()),
             still: self
                 .posters
                 .file(about.and_then(|about| about.still.as_ref())),

@@ -68,6 +68,17 @@ const ALL_PICTURES: [&str; 6] = [
     "wide5.jpg",
 ];
 
+fn saved_overview(disk: &TempDir, season: u16, number: u16) -> String {
+    Connection::open(disk.path().join("app data/forgaya.db"))
+        .unwrap()
+        .query_row(
+            "SELECT overview FROM catalog_episodes WHERE season = ?1 AND number = ?2",
+            [season, number],
+            |row| row.get(0),
+        )
+        .unwrap()
+}
+
 #[test]
 fn descriptions_wide_pictures_and_episodes_are_on_the_screen_and_stay() {
     let tmdb = harbor();
@@ -90,7 +101,9 @@ fn descriptions_wide_pictures_and_episodes_are_on_the_screen_and_stay() {
         panic!("{series}")
     };
     assert_eq!(second["title"], "Watch 2");
-    assert_eq!(second["overview"], "Something happens.");
+    // No page shows it, and it would be most of the message. It is saved all the same.
+    assert_eq!(second.get("overview"), None);
+    assert_eq!(saved_overview(&disk, 1, 2), "Something happens.");
     assert_eq!(second["minutes"], 42);
     assert!(fs::exists(second["still"].as_str().unwrap()).unwrap());
     assert_eq!(unknown["title"], Value::Null);

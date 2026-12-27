@@ -144,6 +144,8 @@ fn measure_answers(data: &Path, library: &Library) -> Answer<()> {
         app.set_watched(&marks, watched).map_err(problem)
     })?;
     show(&format!("marking {} episodes", marks.len()), marked);
+    // Whoever opens this library in the window finds a series that is not finished.
+    app.set_watched(&marks[marks.len() / 3..], false).map_err(problem)?;
 
     let last = videos.last().ok_or("the series is empty")?;
     let request = json!({ "video": last, "version": null, "fromStart": true });
