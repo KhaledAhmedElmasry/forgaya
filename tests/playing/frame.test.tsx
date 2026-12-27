@@ -47,10 +47,10 @@ const tide = (season: number, number: number) => ({
   episode: { season, episode: number },
 });
 
-/** Pages are tested by themselves. This one only gives the store to the test. */
+/** Pages are tested by themselves. This one gives the store, and a box to type in. */
 function EmptyPage({ onStore }: { onStore: (playing: PlayingStore) => void }) {
   onStore(usePlayingStore());
-  return null;
+  return <input type="search" />;
 }
 
 /** The frame of the app, around a page that has nothing on it. */
@@ -228,6 +228,22 @@ test('the next episode can be left for later', async () => {
   await user.keyboard('{Escape}');
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(vlc.plays).toHaveLength(2);
+});
+
+test('the next episode waits while the viewer is typing', async () => {
+  const { vlc, play, say } = await openFrame();
+  const user = userEvent.setup();
+  await play(tide(1, 1));
+  const box = screen.getByRole('searchbox');
+
+  await user.type(box, 'paper');
+  await say(finished(1, 2));
+  await user.keyboard(' boats');
+
+  expect(box).toHaveValue('paper boats');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(await screen.findByRole('dialog', {}, { timeout: 4000 })).toBeVisible();
+  expect(vlc.plays).toHaveLength(1);
 });
 
 test('a next episode with two copies asks which one, and can go back', async () => {

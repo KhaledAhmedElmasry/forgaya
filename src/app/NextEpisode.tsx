@@ -6,16 +6,21 @@ import { usePlaying, usePlayingStore } from '@/shared/playing/PlayingContext';
 import { useText } from '@/shared/text';
 import { Button } from '@/shared/ui/Button';
 import { Dialog } from '@/shared/ui/Dialog';
+import { useIsTyping } from './useIsTyping';
 
-/** Offers the next episode over any page when one is finished. It never starts it. */
+/**
+ * Offers the next episode over any page when one is finished. It never starts it. It takes
+ * the keyboard, so it waits until the viewer stops typing.
+ */
 export function NextEpisode() {
   const { t } = useText();
   const library = useSavedLibrary();
   const place = usePlaceWords();
   const { closeNext } = usePlayingStore();
   const next = usePlaying((state) => state.next);
+  const isTyping = useIsTyping();
 
-  if (!library || next === null || next.episode === null) {
+  if (!library || isTyping || next === null || next.episode === null) {
     return null;
   }
   const series = findTitle(library, next.title);
