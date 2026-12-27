@@ -1,22 +1,48 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useId, useState } from 'react';
+import { posterAddress } from '@/shared/bridge/titles';
 
 type BannerProps = {
   title: string;
   text: string;
+  /** The file of the wide picture. Without one, there is a drawing. */
+  backdrop?: string | null;
   /** What to press next. */
   children?: ReactNode;
 };
 
 /** The wide picture at the top of Home. */
-export function Banner({ title, text, children }: BannerProps) {
+export function Banner({ title, text, backdrop = null, children }: BannerProps) {
+  const id = useId();
+  const [failed, setFailed] = useState<string | null>(null);
+  const hasPicture = backdrop !== null && backdrop !== failed;
+
   return (
-    <section className="relative h-[270px] shrink-0 overflow-hidden rounded-card bg-second">
-      <Scenery />
+    <section
+      aria-labelledby={id}
+      className="relative h-[270px] shrink-0 overflow-hidden rounded-card bg-second"
+    >
+      {hasPicture ? (
+        <>
+          <img
+            src={posterAddress(backdrop)}
+            alt=""
+            draggable={false}
+            onError={() => setFailed(backdrop)}
+            className="absolute inset-0 size-full object-cover object-[50%_25%]"
+          />
+          {/* A bright picture would swallow the words on it. */}
+          <div className="absolute inset-0 bg-linear-to-r from-background/85 to-70% to-transparent" />
+        </>
+      ) : (
+        <Scenery />
+      )}
       <div className="absolute inset-0 bg-linear-to-b from-transparent from-30% to-background" />
-      <div className="absolute inset-x-8 bottom-8">
-        <h1 className="font-bold text-[42px] leading-tight">{title}</h1>
-        <p className="mt-2 max-w-xl text-balance text-[17px]">{text}</p>
-        {children && <div className="mt-5">{children}</div>}
+      <div className="absolute inset-x-8 bottom-4">
+        <h1 id={id} className="line-clamp-2 font-bold text-[42px] leading-[1.2]">
+          {title}
+        </h1>
+        <p className="mt-1.5 max-w-xl text-balance">{text}</p>
+        {children && <div className="mt-2.5 flex items-start gap-3">{children}</div>}
       </div>
     </section>
   );
