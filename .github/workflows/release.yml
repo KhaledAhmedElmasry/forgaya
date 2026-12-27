@@ -1,0 +1,27 @@
+name: Release
+
+# Switched off until version 1 is finished. docs/ci.md says how to switch it on.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    name: Build the Windows installer
+    runs-on: [self-hosted, Windows, X64, forgaya]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm tauri build --bundles nsis
+      - uses: actions/upload-artifact@v7
+        with:
+          name: forgaya-windows-installer
+          path: target/release/bundle/nsis/*.exe
+          if-no-files-found: error

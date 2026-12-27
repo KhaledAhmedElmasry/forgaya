@@ -1,0 +1,40 @@
+name: CI
+
+# Switched off until version 1 is finished. docs/ci.md says how to switch it on.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Check and test
+    runs-on: [self-hosted, Windows, X64, forgaya]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+
+      - name: Check the screens
+        run: pnpm check
+      - name: Test the screens
+        run: pnpm test
+      # The Rust app holds the built screens inside it, so they are built first.
+      - name: Build the screens
+        run: pnpm build
+
+      - name: Check the style of the Rust code
+        run: cargo fmt --all --check
+      - name: Check the Rust code
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Test the Rust code
+        run: cargo test --workspace --locked
