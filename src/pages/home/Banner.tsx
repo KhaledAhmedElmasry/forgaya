@@ -38,7 +38,11 @@ export function Banner({ title, text, backdrop = null, children }: BannerProps) 
       )}
       <div className="absolute inset-0 bg-linear-to-b from-transparent from-30% to-background" />
       <div className="absolute inset-x-8 bottom-4">
-        <h1 id={id} className="line-clamp-2 font-bold text-[42px] leading-[1.2]">
+        <h1
+          id={id}
+          dir="auto"
+          className="line-clamp-2 text-left font-bold text-[42px] leading-[1.2] wrap-anywhere"
+        >
           {title}
         </h1>
         <p className="mt-1.5 max-w-xl text-balance">{text}</p>

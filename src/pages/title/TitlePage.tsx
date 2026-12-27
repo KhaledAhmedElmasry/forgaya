@@ -117,7 +117,9 @@ function Fact({ name, children }: FactProps) {
   return (
     <>
       <dt className="text-info">{name}</dt>
-      <dd className="wrap-anywhere">{children}</dd>
+      <dd dir="auto" className="text-left wrap-anywhere">
+        {children}
+      </dd>
     </>
   );
 }

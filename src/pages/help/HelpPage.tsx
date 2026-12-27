@@ -80,7 +80,9 @@ function TitleRow({ title }: { title: Title }) {
         draggable={false}
         className="group block px-6 py-4 hover:bg-raised"
       >
-        <span className="font-bold wrap-anywhere">{title.fileTitle}</span>
+        <span dir="auto" className="font-bold wrap-anywhere">
+          {title.fileTitle}
+        </span>
         <span className="ml-3 text-info text-sm group-hover:text-text">
           {t(`help.${title.key.kind}`)}
         </span>

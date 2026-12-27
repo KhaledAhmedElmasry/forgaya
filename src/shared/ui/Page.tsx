@@ -10,7 +10,12 @@ type PageProps = {
 export function Page({ title, back, children }: PageProps) {
   return (
     <div className="flex min-h-full flex-col gap-6">
-      <h1 className="font-bold text-[40px] leading-tight wrap-anywhere">{title}</h1>
+      <h1
+        dir="auto"
+        className="text-left font-bold text-[40px] leading-tight wrap-anywhere"
+      >
+        {title}
+      </h1>
       {back && <p className="-mt-4">{back}</p>}
       {children}
     </div>

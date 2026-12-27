@@ -58,7 +58,9 @@ function NowPlaying(open: OpenVideo) {
     >
       <div className="flex items-baseline gap-3 px-6 py-3">
         <span className="shrink-0 text-info text-sm">{t('playing.open')}</span>
-        <span className="truncate font-bold">{title}</span>
+        <span dir="auto" className="truncate font-bold">
+          {title}
+        </span>
         {place !== null && <span className="shrink-0">{place}</span>}
         {position !== null && (
           <span className="ml-auto shrink-0 text-info text-sm tabular-nums">

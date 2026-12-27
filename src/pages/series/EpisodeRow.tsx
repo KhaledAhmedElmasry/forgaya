@@ -49,7 +49,10 @@ export function EpisodeRow({ video, episode, isNext, onMark }: EpisodeRowProps) 
         )}
       </span>
       <div className="mx-5 min-w-0 flex-1">
-        <p className="line-clamp-2 font-bold text-[17px] leading-snug wrap-anywhere">
+        <p
+          dir="auto"
+          className="line-clamp-2 text-left font-bold text-[17px] leading-snug wrap-anywhere"
+        >
           {name}
         </p>
         <Length episode={episode} />

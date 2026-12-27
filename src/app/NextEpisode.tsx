@@ -36,7 +36,9 @@ export function NextEpisode() {
   const where = place.short(next.episode.season, episode);
   return (
     <Dialog title={t('playing.nextEpisode')} onClose={closeNext}>
-      <p className="mt-4 font-bold text-2xl wrap-anywhere">{series.title}</p>
+      <p dir="auto" className="mt-4 text-left font-bold text-2xl wrap-anywhere">
+        {series.title}
+      </p>
       <p className="mt-1 text-info wrap-anywhere">
         {title === null ? where : t('episode.withTitle', { episode: where, title })}
       </p>
