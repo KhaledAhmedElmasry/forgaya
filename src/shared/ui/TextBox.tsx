@@ -8,7 +8,7 @@ export function TextBox(props: TextBoxProps) {
     <input
       autoComplete="off"
       spellCheck={false}
-      className="h-10 w-full rounded-control border border-line bg-raised px-4 text-text placeholder:text-info"
+      className="h-[42px] w-full rounded-control border border-line bg-raised px-4 text-text placeholder:text-info"
       {...props}
     />
   );

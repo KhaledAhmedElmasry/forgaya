@@ -141,8 +141,8 @@ test('a series shows its poster and the name of TMDB', async () => {
   });
   openApp('#/series');
 
-  const row = await screen.findByRole('button', { name: /^Tide/ });
-  expect(posterOf(row)).not.toBeNull();
+  const card = await screen.findByRole('link', { name: 'Tide 2013' });
+  expect(posterOf(card)).not.toBeNull();
 });
 
 test('a picture that comes after the card shows as soon as it is there', async () => {
@@ -244,7 +244,7 @@ test('a page opens at its top, also from far down the shelf', async () => {
 
   await user.click(card);
 
-  expect(await screen.findByText('Name in your files')).toBeVisible();
+  expect(await screen.findByRole('button', { name: 'Play' })).toBeVisible();
   expect(screen.getByRole('main').scrollTop).toBe(0);
 });
 

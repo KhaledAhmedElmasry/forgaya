@@ -21,4 +21,9 @@
     outline: 2px solid var(--color-main);
     outline-offset: 2px;
   }
+
+  /* A title gets the focus when its page opens, and there is nothing to press on it. */
+  h1:focus {
+    outline: none;
+  }
 }

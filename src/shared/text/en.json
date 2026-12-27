@@ -37,7 +37,14 @@
     "continueEmpty": "Titles you start will wait here at the minute you stopped.",
     "matching": "Getting names and posters: {{done}} of {{total}}",
     "keyText": "Add a key from TMDB, and your titles get their real names and posters.",
-    "openSettings": "Open Settings"
+    "openSettings": "Open Settings",
+    "stoppedAt": "You stopped at {{time}}.",
+    "episodeStopped": "{{episode}}. You stopped at {{time}}.",
+    "episodeNext": "{{episode}}. Not started yet.",
+    "episodes": "Episodes",
+    "details": "Details",
+    "showAll": "Show all {{count}}",
+    "showFewer": "Show fewer"
   },
   "folders": {
     "title": "Choose your folders",
@@ -63,16 +70,53 @@
     "title": "Series",
     "emptyTitle": "No series yet",
     "emptyText": "Every series in your series folder will show here, with its seasons and episodes.",
+    "all": "All series",
     "holds": "$t(count.seasons, {\"count\": {{seasons}} }), $t(count.episodes, {\"count\": {{episodes}} })",
     "holdsZips": "$t(count.seasons, {\"count\": {{seasons}} }), still zipped",
     "season": "Season {{number}}",
     "specials": "Specials",
     "zipped_one": "This season is in a zip file. Unzip it to watch it here.",
     "zipped_other": "This season is in {{count}} zip files. Unzip them to watch it here.",
-    "findRight": "Find the right series"
+    "seasons": "Seasons",
+    "years": "{{from}} to {{to}}",
+    "watched": "{{watched}} of {{all}} watched"
+  },
+  "episode": {
+    "short": "S{{season}} E{{numbers}}",
+    "shortSpecial": "Special {{numbers}}",
+    "long_one": "Season {{season}}, episode {{numbers}}",
+    "long_other": "Season {{season}}, episodes {{numbers}}",
+    "longSpecial_one": "Special {{numbers}}",
+    "longSpecial_other": "Specials {{numbers}}",
+    "untitled_one": "Episode {{numbers}}",
+    "untitled_other": "Episodes {{numbers}}"
+  },
+  "play": {
+    "play": "Play",
+    "continue": "Continue",
+    "playEpisode": "Play {{episode}}",
+    "continueEpisode": "Continue {{episode}}",
+    "watched": "Watched",
+    "mark": "Mark as watched",
+    "unmark": "Mark as not watched"
+  },
+  "time": {
+    "minutes": "{{minutes}} min",
+    "hours": "{{hours}} h",
+    "hoursMinutes": "{{hours}} h {{minutes}} min",
+    "minutesLeft": "{{minutes}} min left",
+    "hoursLeft": "{{hours}} h left",
+    "hoursMinutesLeft": "{{hours}} h {{minutes}} left"
   },
   "search": {
     "title": "Search",
+    "back": "Back to search",
+    "label": "Name of a movie, a set or a series",
+    "hintTitle": "Find a title by its name",
+    "hintText": "Type any part of it, as it is on the poster or in your files.",
+    "nothing": "Nothing has this name. Try fewer letters, or the name in another language.",
+    "more_one": "And {{count}} more. Type more of the name to find it.",
+    "more_other": "And {{count}} more. Type more of the name to find them.",
     "emptyTitle": "Nothing to search yet",
     "emptyText": "Once your library has titles, you can find them here by name."
   },
@@ -133,7 +177,8 @@
     "unreadableTitle_other": "{{count}} places could not be read"
   },
   "titlePage": {
-    "allSeries": "All series",
+    "wrong": "Wrong title?",
+    "back": "Back to {{title}}",
     "nameInFiles": "Name in your files",
     "file": "File",
     "seasons": "Seasons",
