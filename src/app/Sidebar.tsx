@@ -11,7 +11,7 @@ export function Sidebar() {
       aria-label={t('sidebar.label')}
       className="flex w-[202px] shrink-0 flex-col gap-2 rounded-panel border border-line bg-deep px-[11px] pt-[23px] pb-[15px]"
     >
-      <div className="mb-[30px] pl-[14px]">
+      <div className="mb-[28px] pl-[14px]">
         <Logo />
       </div>
       <SidebarLink to="/" icon="home" label={t('sidebar.home')} />
