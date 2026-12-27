@@ -11,21 +11,53 @@
     "search": "Search",
     "settings": "Settings"
   },
+  "count": {
+    "movies_one": "{{count}} movie",
+    "movies_other": "{{count}} movies",
+    "series_one": "{{count}} series",
+    "series_other": "{{count}} series",
+    "seasons_one": "{{count}} season",
+    "seasons_other": "{{count}} seasons",
+    "episodes_one": "{{count}} episode",
+    "episodes_other": "{{count}} episodes"
+  },
   "home": {
     "emptyTitle": "Your library is empty",
-    "emptyText": "Your movies and series will show here with their posters. Choosing their folders comes next.",
+    "emptyText": "Choose the folder that holds your movies and series, and they will show here.",
+    "readyTitle": "Your library is ready",
+    "scanningTitle": "Looking through your folders…",
+    "readyText": "$t(count.movies, {\"count\": {{movies}} }) and $t(count.series, {\"count\": {{series}} })",
     "continueTitle": "Continue watching",
     "continueEmpty": "Titles you start will wait here at the minute you stopped."
+  },
+  "folders": {
+    "title": "Choose your folders",
+    "choose": "Choose folders",
+    "mainTitle": "Your main folder",
+    "mainText": "This is the folder that has your movies folder and your series folder in it. Forgaya only looks in it, and never moves or changes your files.",
+    "chooseMain": "Choose the main folder",
+    "chooseAnother": "Choose another",
+    "needsTwo": "This folder needs two folders in it: one for your movies and one for your series.",
+    "moviesQuestion": "Which folder has your movies?",
+    "seriesQuestion": "Which folder has your series?",
+    "scan": "Scan my folders"
   },
   "movies": {
     "title": "Movies",
     "emptyTitle": "No movies yet",
-    "emptyText": "Every movie in your movies folder will show here."
+    "emptyText": "Every movie in your movies folder will show here.",
+    "all": "All movies"
   },
   "series": {
     "title": "Series",
     "emptyTitle": "No series yet",
-    "emptyText": "Every series in your series folder will show here, with its seasons and episodes."
+    "emptyText": "Every series in your series folder will show here, with its seasons and episodes.",
+    "holds": "$t(count.seasons, {\"count\": {{seasons}} }), $t(count.episodes, {\"count\": {{episodes}} })",
+    "holdsZips": "$t(count.seasons, {\"count\": {{seasons}} }), still zipped",
+    "season": "Season {{number}}",
+    "specials": "Specials",
+    "zipped_one": "This season is in a zip file. Unzip it to watch it here.",
+    "zipped_other": "This season is in {{count}} zip files. Unzip them to watch it here."
   },
   "search": {
     "title": "Search",
@@ -34,9 +66,38 @@
   },
   "settings": {
     "title": "Settings",
-    "emptyTitle": "Nothing to set up yet",
-    "emptyText": "Your folders, your TMDB key and your account will be here.",
+    "foldersTitle": "Your folders",
+    "noFolders": "No folders are chosen yet.",
+    "main": "Main folder",
+    "movies": "Movies",
+    "series": "Series",
+    "changeFolders": "Change folders",
+    "scanAgain": "Scan again",
+    "scanning": "Scanning…",
+    "nothingNew": "Nothing new. The scan took {{seconds, number(maximumFractionDigits: 2; minimumFractionDigits: 1)}} seconds.",
+    "found_one": "{{count}} file added, {{changed}} changed, {{removed}} removed. The scan took {{seconds, number(maximumFractionDigits: 2; minimumFractionDigits: 1)}} seconds.",
+    "found_other": "{{count}} files added, {{changed}} changed, {{removed}} removed. The scan took {{seconds, number(maximumFractionDigits: 2; minimumFractionDigits: 1)}} seconds.",
+    "unclearTitle_one": "{{count}} file needs your help",
+    "unclearTitle_other": "{{count}} files need your help",
+    "unclear": {
+      "noTitle": "Its name has no title.",
+      "besideMovie": "It is beside a movie, but its name is different.",
+      "noEpisode": "Its name has no episode number.",
+      "noSeason": "Its name and its folder do not say which season it is in.",
+      "disc": "This is a copy of a disc, which Forgaya can’t show yet.",
+      "zipped": "This is a zip, and its name does not say which season is in it. Unzip it to watch it here."
+    },
+    "unreadableTitle_one": "{{count}} place could not be read",
+    "unreadableTitle_other": "{{count}} places could not be read",
     "aboutTitle": "About",
     "version": "Version {{version}}"
+  },
+  "problems": {
+    "folderMissing": "{{path}} is not there. If it is on another drive, connect it and scan again.",
+    "folderUnreadable": "{{path}} could not be read. Check that you can open it in Windows, then scan again.",
+    "sameFolder": "Your movies and your series need two different folders.",
+    "noFolders": "No folders are chosen yet.",
+    "savedDataUnusable": "Forgaya could not use its saved data: {{details}}.",
+    "fault": "Something went wrong in Forgaya: {{details}}."
   }
 }

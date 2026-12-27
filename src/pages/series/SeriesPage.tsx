@@ -1,17 +1,30 @@
+import { EmptyShelf } from '@/shared/library/EmptyShelf';
+import { useLibrary } from '@/shared/library/LibraryContext';
 import { useText } from '@/shared/text';
-import { EmptyState } from '@/shared/ui/EmptyState';
 import { Page } from '@/shared/ui/Page';
+import { SeriesRow } from './SeriesRow';
 
 export function SeriesPage() {
   const { t } = useText();
+  const { library } = useLibrary();
 
   return (
     <Page title={t('series.title')}>
-      <EmptyState
-        icon="series"
-        title={t('series.emptyTitle')}
-        text={t('series.emptyText')}
-      />
+      {library?.series.length ? (
+        <ul className="flex flex-col gap-3">
+          {library.series.map((series) => (
+            <SeriesRow key={`${series.title} ${series.year}`} series={series} />
+          ))}
+        </ul>
+      ) : (
+        library !== undefined && (
+          <EmptyShelf
+            icon="series"
+            title={t('series.emptyTitle')}
+            text={t('series.emptyText')}
+          />
+        )
+      )}
     </Page>
   );
 }

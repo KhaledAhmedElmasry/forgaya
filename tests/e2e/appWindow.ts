@@ -1,6 +1,7 @@
 import { type ChildProcess, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { Builder, Capabilities, type WebDriver } from 'selenium-webdriver';
 
@@ -17,13 +18,25 @@ export type AppWindow = {
   close: () => Promise<void>;
 };
 
-/** Opens the built app through tauri-driver, the way a person would see it. */
-export async function openAppWindow(): Promise<AppWindow> {
+/** A folder for one test file, which is removed when it ends. */
+export function makeTestFolder() {
+  const path = mkdtempSync(join(tmpdir(), 'forgaya-'));
+  return { path, remove: () => rmSync(path, { recursive: true, force: true }) };
+}
+
+/**
+ * Opens the built app through tauri-driver, the way a person would see it. What it
+ * saves goes into `data`, so it starts new when that folder is empty.
+ */
+export async function openAppWindow(data: string): Promise<AppWindow> {
   if (!existsSync(PROGRAM)) {
     throw new Error(`Build the app first: pnpm tauri build --debug --no-bundle`);
   }
 
-  const driver = spawn('tauri-driver', [], { stdio: 'ignore' });
+  const driver = spawn('tauri-driver', [], {
+    stdio: 'ignore',
+    env: { ...process.env, FORGAYA_TEST_DATA: data },
+  });
   await untilReady(driver);
 
   const capabilities = new Capabilities();

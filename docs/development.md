@@ -66,6 +66,19 @@ Windows also needs the
 [Edge driver](https://developer.microsoft.com/microsoft-edge/tools/webdriver/) that matches
 the installed Edge. Pictures of each page are saved in `tests/e2e/pictures`.
 
+The tests make their own folders and keep their data apart, in the folder that
+`FORGAYA_TEST_DATA` names. Only a debug build looks for that name. The folder window belongs
+to the system and no test can press it, so its answer is given to the page instead: try the
+real one by hand.
+
+### How fast it is
+
+This makes 2,000 made-up titles in a new folder, reads them and prints the times:
+
+```sh
+cargo run --release -p forgaya-speed -- ../forgaya-speed
+```
+
 ## The installer
 
 On Windows:

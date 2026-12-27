@@ -15,4 +15,14 @@ workspace = true
 tauri-build.workspace = true
 
 [dependencies]
+forgaya-actions.workspace = true
+forgaya-core.workspace = true
+forgaya-folders.workspace = true
+forgaya-store.workspace = true
+serde.workspace = true
 tauri.workspace = true
+tauri-plugin-dialog.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile.workspace = true

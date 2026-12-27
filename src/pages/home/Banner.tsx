@@ -1,10 +1,14 @@
+import type { ReactNode } from 'react';
+
 type BannerProps = {
   title: string;
   text: string;
+  /** What to press next. */
+  children?: ReactNode;
 };
 
 /** The wide picture at the top of Home. */
-export function Banner({ title, text }: BannerProps) {
+export function Banner({ title, text, children }: BannerProps) {
   return (
     <section className="relative h-[270px] shrink-0 overflow-hidden rounded-card bg-second">
       <Scenery />
@@ -12,6 +16,7 @@ export function Banner({ title, text }: BannerProps) {
       <div className="absolute inset-x-8 bottom-8">
         <h1 className="font-bold text-[42px] leading-tight">{title}</h1>
         <p className="mt-2 max-w-xl text-balance text-[17px]">{text}</p>
+        {children && <div className="mt-5">{children}</div>}
       </div>
     </section>
   );

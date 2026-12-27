@@ -1,16 +1,19 @@
 import { By, until } from 'selenium-webdriver';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { type AppWindow, openAppWindow } from './appWindow';
+import { version } from '../../package.json';
+import { type AppWindow, makeTestFolder, openAppWindow } from './appWindow';
 
+const data = makeTestFolder();
 let app: AppWindow;
 
 beforeAll(async () => {
-  app = await openAppWindow();
+  app = await openAppWindow(data.path);
   await app.page.wait(until.elementLocated(By.css('h1')), 10_000);
 });
 
 afterAll(async () => {
   await app?.close();
+  data.remove();
 });
 
 const title = () => app.page.findElement(By.css('h1')).getText();
@@ -28,7 +31,7 @@ test.each([
   ['Movies', 'No movies yet'],
   ['Series', 'No series yet'],
   ['Search', 'Nothing to search yet'],
-  ['Settings', 'Nothing to set up yet'],
+  ['Settings', 'Your folders'],
 ])('pressing %s in the sidebar opens its page', async (link, says) => {
   await press(link);
 
@@ -42,8 +45,8 @@ test.each([
 test('Settings shows the version of the built app', async () => {
   await press('Settings');
 
-  const about = app.page.findElement(By.css('section[aria-labelledby="about"]'));
-  await expect.poll(() => about.getText()).toContain('Version 0.1.0');
+  const about = app.page.findElement(By.xpath('//section[h2[. = "About"]]'));
+  await expect.poll(() => about.getText()).toContain(`Version ${version}`);
 });
 
 test('the words are drawn in Inter, which comes with the app', async () => {
