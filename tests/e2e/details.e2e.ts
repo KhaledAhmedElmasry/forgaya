@@ -246,15 +246,28 @@ test('the search finds movies, sets and series, and is still there on the way ba
   await app.takePictures('search-nothing');
 });
 
-test('the keyboard alone goes from a poster to its page and back', async () => {
+test('the keyboard alone goes to a poster, opens it and comes back to it', async () => {
+  const focused = () =>
+    app.page.executeScript<string | null>(
+      'return document.activeElement.getAttribute("aria-label")',
+    );
+  const type = (key: string) => app.page.switchTo().activeElement().sendKeys(key);
+
   await app.open('Series');
-  await app.press('//h1');
-  await app.page.executeScript(
-    `document.querySelector('a[aria-label="The Clockmakers 2018"]').focus()`,
-  );
-  await app.takePicture('keyboard-focus');
-  await app.page.switchTo().activeElement().sendKeys(Key.ENTER);
+  for (let presses = 0; presses < 20; presses += 1) {
+    await type(Key.TAB);
+    if ((await focused()) === 'The Clockmakers 2018') {
+      break;
+    }
+  }
+  expect(await focused()).toBe('The Clockmakers 2018');
+  await app.takePictures('keyboard-focus');
+  await type(Key.ENTER);
   await app.see('//h1[. = "The Clockmakers"]');
+
+  await app.press('//main//a[. = "All series"]');
+  await app.see('//h1[. = "Series"]');
+  expect(await focused()).toBe('The Clockmakers 2018');
 });
 
 test('Settings fits, also in the smallest window', async () => {

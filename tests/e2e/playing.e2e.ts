@@ -382,6 +382,27 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
     await untilBarIsGone();
   }, 120_000);
 
+  test('a scan does not disturb the video that plays', async () => {
+    await openPage('Movies', 'A Thousand Kites 2014');
+    await app.press(CONTINUE);
+    const viewer = await vlcWith(at(KITES));
+    await app.see(`${BAR}[contains(., "of 1:40")]`);
+    await app.open('Settings');
+    writeFileSync(at('Films/Winter Compass (2024).mkv'), '');
+    await app.press('//button[. = "Scan again"]');
+    await app.see('//p[starts-with(., "1 file added")]');
+
+    const before = await shownSecond();
+    await expect.poll(shownSecond, { timeout: 5000 }).toBeGreaterThan(before);
+    await viewer.goTo(55);
+    // Forgaya looks twice a second, so it needs a moment to see that.
+    await expect.poll(shownSecond, { timeout: 5000 }).toBeGreaterThanOrEqual(55);
+    await viewer.close();
+    await untilBarIsGone();
+    await app.open('Home');
+    expect(secondIn(await app.words())).toBeGreaterThanOrEqual(55);
+  });
+
   test('closing Forgaya leaves the video open, and its minutes are still saved', async () => {
     await openPage('Movies', 'A Thousand Kites 2014');
     await app.press(CONTINUE);
@@ -407,7 +428,24 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
     expect(stoppedAt).toBeLessThan(85);
   }, 60_000);
 
+  test('an episode that ends while Forgaya is closed is watched', async () => {
+    await openPage('Series', 'Northern Lights 2015');
+    await app.press('//button[. = "Continue S1 E3"]');
+    const viewer = await vlcWith(at(lights(3)));
+    await viewer.goTo(52);
+    pressClose(app.program);
+    expect(await viewer.untilEnded()).toBe(true);
+    expect(await untilEnded(app.program)).toBe(true);
+    await app.close();
+
+    app = await open();
+    await openPage('Series', 'Northern Lights 2015');
+    await app.see('//p[. = "3 of 14 watched"]');
+    await app.see('//button[. = "Continue S1 E4"]');
+  }, 60_000);
+
   test('opening Forgaya again while the video plays brings the first window back', async () => {
+    await openPage('Movies', 'A Thousand Kites 2014');
     await app.press(CONTINUE);
     const viewer = await vlcWith(at(KITES));
     await viewer.goTo(20);

@@ -19,7 +19,11 @@ export function programs(): Program[] {
       maxBuffer: 64 * 1024 * 1024,
     });
     return (JSON.parse(list) as { ProcessId: number; CommandLine: string | null }[]).map(
-      ({ ProcessId, CommandLine }) => ({ pid: ProcessId, words: CommandLine ?? '' }),
+      ({ ProcessId, CommandLine }) => ({
+        pid: ProcessId,
+        // Windows puts the path of the program in quotes, and Linux does not.
+        words: (CommandLine ?? '').replace(/^"/, ''),
+      }),
     );
   }
   return readdirSync('/proc')

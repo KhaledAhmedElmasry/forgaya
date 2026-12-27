@@ -6,12 +6,10 @@ type Fill = Drawing['fill'];
 
 /** Plain shapes, as in the approved design. */
 const SCENES: Record<string, Scene> = {
-  mountains: (fill, wide, sky, dark) => {
+  mountains: (fill, wide, _sky, dark) => {
     fill('text', circle(wide * 0.7, 32, 18), 0.25);
-    const top = (x: number) => 44 + 26 * Math.abs(((x / 34) % 2) - 1) + 9 * Math.sin(x);
     fill(dark, corners([-20, 120], [wide * 0.28, 36], [wide * 0.62, 120]));
     fill(dark, corners([wide * 0.4, 120], [wide * 0.72, 50], [wide * 1.15, 120]), 0.8);
-    fill(sky, below(top), 0.12);
   },
 
   columns: (fill, wide, sky, dark) => {
