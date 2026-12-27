@@ -108,6 +108,15 @@ fn try_out_closing_at(
     length: u64,
     fault: Fault,
 ) -> (Report, Rc<RefCell<Log>>) {
+    let (report, log, _) = try_out_and_listen(viewer_closes_at, length, fault);
+    (report, log)
+}
+
+fn try_out_and_listen(
+    viewer_closes_at: u64,
+    length: u64,
+    fault: Fault,
+) -> (Report, Rc<RefCell<Log>>, Vec<String>) {
     let log = Rc::new(RefCell::new(Log::default()));
     let vlc = PretendVlc {
         length,
@@ -120,8 +129,11 @@ fn try_out_closing_at(
         give_up_after: Duration::from_millis(100),
     };
 
-    let report = run(&vlc, Path::new("film.mkv"), timing, &mut |_| {});
-    (report, log)
+    let mut said = Vec::new();
+    let report = run(&vlc, Path::new("film.mkv"), timing, &mut |line| {
+        said.push(line.to_owned());
+    });
+    (report, log, said)
 }
 
 fn marks(report: &Report) -> Vec<&'static str> {
@@ -193,5 +205,28 @@ fn a_video_that_is_too_short_to_tell_is_refused() {
 
     assert_eq!(marks(&report), ["fail", "skip", "skip"]);
     assert!(report.to_string().contains("at least 2 minutes"));
+    assert!(report.to_string().contains("VLC says it is 0:00:40 long"));
     assert_eq!(log.borrow().opened_at.len(), 1);
+}
+
+#[test]
+fn the_viewer_hears_at_once_that_a_video_is_too_short() {
+    let (_, _, said) = try_out_and_listen(130, 40, Fault::None);
+
+    let warnings: Vec<_> = said
+        .iter()
+        .enumerate()
+        .filter(|(_, line)| line.contains("too short"))
+        .collect();
+    let last_position = said.iter().rposition(|line| line.starts_with("  "));
+
+    assert_eq!(warnings.len(), 1, "{said:?}");
+    assert!(Some(warnings[0].0) < last_position, "{said:?}");
+}
+
+#[test]
+fn a_long_enough_video_brings_no_warning() {
+    let (_, _, said) = try_out_and_listen(130, 120, Fault::None);
+
+    assert!(!said.iter().any(|line| line.contains("too short")));
 }

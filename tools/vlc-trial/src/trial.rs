@@ -69,7 +69,15 @@ struct Trial<'a> {
 impl Trial<'_> {
     fn read_position(&self, say: &mut dyn FnMut(&str)) -> Result<PlaybackPosition, String> {
         let mut vlc = self.open(Duration::ZERO)?;
+        let mut has_warned = false;
         let last = follow_playback(&mut *vlc, self.timing.check_every, &mut |position| {
+            if position.length() < SHORTEST_VIDEO && !has_warned {
+                has_warned = true;
+                say(&format!(
+                    "This video is too short. {} Close VLC and start again with a longer one.",
+                    length_in_words(position)
+                ));
+            }
             say(&format!(
                 "  {} of {} ({}%)",
                 clock(position.elapsed()),
@@ -81,7 +89,10 @@ impl Trial<'_> {
         .ok_or("VLC was closed and never said where it was")?;
 
         if last.length() < SHORTEST_VIDEO {
-            return Err("this video is too short, please pick one of at least 2 minutes".into());
+            return Err(format!(
+                "this video is too short. {} Please pick one of at least 2 minutes",
+                length_in_words(last)
+            ));
         }
 
         Ok(last)
@@ -180,6 +191,10 @@ fn outcome(result: Result<String, String>) -> Outcome {
         Ok(detail) => Outcome::Passed(detail),
         Err(detail) => Outcome::Failed(detail),
     }
+}
+
+fn length_in_words(position: PlaybackPosition) -> String {
+    format!("VLC says it is {} long.", clock(position.length()))
 }
 
 fn clock(time: Duration) -> String {
