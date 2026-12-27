@@ -76,7 +76,12 @@ export function createPlayingStore(library: LibraryStore) {
       clearTimeout(session.untilSilent);
       session.shownAt = null;
     }
-    await library.reload();
+    try {
+      await library.reload();
+    } catch (thrown) {
+      // Why the video failed says more than what went wrong after it.
+      change({ problem: state.problem ?? problemFrom(thrown) });
+    }
     for (const session of over) {
       // It can have spoken again while the library loaded.
       if (session.shownAt === null) {

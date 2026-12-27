@@ -190,8 +190,8 @@ export function createLibraryStore() {
     scan,
     match,
 
-    /** Shows what is saved now. If that fails, every page says why. */
-    reload: () => attempt(refresh),
+    /** Shows what is saved now. If that fails, it throws why. */
+    reload: refresh,
 
     /**
      * Shows a change before Rust gives it, on every library that comes meanwhile. The
