@@ -154,7 +154,7 @@ fn a_player_that_is_silent_for_long_goes_on_where_it_is_then() {
 
     let played = play(20, then(script, Ok(Closed)));
 
-    assert_eq!(played.log, ["save 25", "save 27", "save 28"]);
+    assert_eq!(played.log, ["save 25", "save 26", "save 27", "save 28"]);
 }
 
 #[test]
@@ -177,6 +177,21 @@ fn the_viewer_hears_twice_a_minute_that_a_paused_video_is_still_open() {
             PlayNews::At(second(21)),
         ]
     );
+}
+
+// Such as when the viewer goes to another place and makes a break there at once.
+#[test]
+fn a_paused_video_is_saved_before_it_is_closed() {
+    let paused = [
+        seconds(20, 21),
+        (0..140)
+            .map(|_| Ok(PlaybackStatus::At(second(21))))
+            .collect(),
+    ];
+    let played = play(20, then(paused.concat_answers(), Ok(Closed)));
+
+    assert_eq!(played.log, ["save 21"]);
+    assert_eq!(played.watch.changed_at, 1_000_005);
 }
 
 #[test]
@@ -205,7 +220,7 @@ fn a_disk_that_fails_for_a_moment_costs_only_that_moment() {
         20,
         vec![then(seconds(20, 27), Ok(Closed))],
     );
-    assert_eq!(played.log, ["save 26", "save 27"]);
+    assert_eq!(played.log, ["save 25", "save 27"]);
     assert!(played.answer.is_ok());
 
     // When the last one fails, the viewer has to know. The player still closes.
