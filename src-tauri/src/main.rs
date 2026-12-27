@@ -9,8 +9,6 @@ mod commands;
 mod memory_vault;
 mod messages;
 
-use std::path::PathBuf;
-
 use app_library::{AppLibrary, AppParts, posters_folder};
 use forgaya_tmdb::Addresses;
 use forgaya_vault::SystemVault;
@@ -60,7 +58,7 @@ fn real_parts(app: &App) -> tauri::Result<AppParts> {
 /// real library or a real key. An installed app does not have this.
 #[cfg(debug_assertions)]
 fn test_parts() -> Option<AppParts> {
-    let data = PathBuf::from(std::env::var_os("FORGAYA_TEST_DATA")?);
+    let data = std::path::PathBuf::from(std::env::var_os("FORGAYA_TEST_DATA")?);
     let tmdb = std::env::var("FORGAYA_TEST_TMDB").unwrap_or("http://127.0.0.1:1".to_owned());
     Some(AppParts {
         data,
