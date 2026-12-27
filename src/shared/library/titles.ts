@@ -25,10 +25,10 @@ export function findTitle(
   return titles.find(({ key }) => key.name === name && key.year === year);
 }
 
-/** The address of the page about one title. */
+/** The address of the page about one title. A name of signs alone, as `$`, is empty. */
 export function linkToTitle({ kind, name, year }: TitleKey) {
   const path = generatePath(
-    kind === 'movie' ? '/movies/title/:name' : '/series/title/:name',
+    kind === 'movie' ? '/movies/title/:name?' : '/series/title/:name?',
     { name },
   );
   return year === null ? path : `${path}?year=${year}`;
