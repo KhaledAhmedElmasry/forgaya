@@ -121,7 +121,7 @@ test('names and posters are fetched after the scan, and join the library', async
   await waitFor(() => {
     act(() => report({ done: 2, total: 5 }));
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Getting names and posters: 2 of 5',
+      'Getting names and pictures: 2 of 5',
     );
   });
   finish();

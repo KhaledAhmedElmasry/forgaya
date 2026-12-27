@@ -242,6 +242,8 @@ export function createLibraryStore() {
     pick: async (key: TitleKey, id: number) => {
       await pickTitle(key, id);
       await refresh();
+      // Its large picture and its episodes are still to come.
+      match();
     },
 
     keepName: async (key: TitleKey) => {

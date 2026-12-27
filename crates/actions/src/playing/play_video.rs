@@ -1,3 +1,4 @@
+use std::cell::RefCell;
 use std::time::Duration;
 
 use forgaya_core::PlaybackPosition;
@@ -10,6 +11,10 @@ use crate::{
 
 /// A crash of Forgaya loses no more than this.
 pub const SAVE_EVERY: Duration = Duration::from_secs(5);
+
+/// A video that stands still is told again after this long, so the viewer's window knows
+/// that it is still open.
+const TELL_EVERY: Duration = Duration::from_secs(30);
 
 /// A player that ends this soon never showed anything of the video.
 const TOO_SOON: Duration = Duration::from_secs(3);
@@ -74,6 +79,8 @@ pub fn play_video(
         is_stopped: false,
         saved: None,
         saved_at: opened_at,
+        told: None,
+        told_at: opened_at,
     };
     let mut last = playing.follow(&mut *session)?;
 
@@ -96,6 +103,8 @@ struct Playing<'a> {
     is_stopped: bool,
     saved: Option<PlaybackPosition>,
     saved_at: Duration,
+    told: Option<PlaybackPosition>,
+    told_at: Duration,
 }
 
 impl Playing<'_> {
@@ -106,13 +115,15 @@ impl Playing<'_> {
     ) -> Result<Option<PlaybackPosition>, PlayError> {
         let rhythm = self.rhythm;
         let mut is_stopped = false;
+        let playing = RefCell::new(&mut *self);
         let last = follow_playback(
             session,
             &mut || {
+                playing.borrow_mut().tell_again();
                 is_stopped = !rhythm.wait();
                 !is_stopped
             },
-            &mut |status| self.changed(status),
+            &mut |status| playing.borrow_mut().changed(status),
         )?;
         self.is_stopped = is_stopped;
 
@@ -130,7 +141,7 @@ impl Playing<'_> {
     fn changed(&mut self, status: PlaybackStatus) {
         match status {
             PlaybackStatus::At(position) => {
-                (self.tell)(PlayNews::At(position));
+                self.tell_place(position);
                 if self.rhythm.elapsed() >= self.saved_at + SAVE_EVERY {
                     // If it fails, the next one may not, and the last one is reported.
                     let _ = self.save(position);
@@ -138,6 +149,20 @@ impl Playing<'_> {
             }
             PlaybackStatus::NoLength => (self.tell)(PlayNews::NoLength),
             PlaybackStatus::Loading | PlaybackStatus::Closed => {}
+        }
+    }
+
+    fn tell_place(&mut self, position: PlaybackPosition) {
+        (self.tell)(PlayNews::At(position));
+        self.told = Some(position);
+        self.told_at = self.rhythm.elapsed();
+    }
+
+    fn tell_again(&mut self) {
+        if let Some(position) = self.told
+            && self.rhythm.elapsed() >= self.told_at + TELL_EVERY
+        {
+            self.tell_place(position);
         }
     }
 

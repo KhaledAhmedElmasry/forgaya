@@ -158,6 +158,28 @@ fn a_player_that_is_silent_for_long_goes_on_where_it_is_then() {
 }
 
 #[test]
+fn the_viewer_hears_twice_a_minute_that_a_paused_video_is_still_open() {
+    let paused = [
+        seconds(20, 21),
+        (0..140)
+            .map(|_| Ok(PlaybackStatus::At(second(21))))
+            .collect(),
+    ];
+    let played = play(20, then(paused.concat_answers(), Ok(Closed)));
+
+    assert_eq!(
+        played.news,
+        [
+            PlayNews::Opened,
+            PlayNews::At(second(20)),
+            PlayNews::At(second(21)),
+            PlayNews::At(second(21)),
+            PlayNews::At(second(21)),
+        ]
+    );
+}
+
+#[test]
 fn making_place_for_another_video_saves_first_and_closes_then() {
     let played = play_with(
         FakeProgress::default(),

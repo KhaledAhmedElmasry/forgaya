@@ -105,7 +105,7 @@ test('the right key is saved, and Home counts the titles that are asked about', 
   await app.open('Home');
   // 13 movies and 4 series.
   expect(await app.text('//main//p[@role = "status"]')).toMatch(
-    /^Getting names and posters: \d+ of 17$/,
+    /^Getting names and pictures: \d+ of 17$/,
   );
   await app.takePicture('tmdb-home-matching');
 

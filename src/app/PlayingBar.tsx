@@ -1,8 +1,8 @@
 import { useProblemWords } from '@/shared/library/useProblemWords';
+import { clock } from '@/shared/library/useTimeWords';
 import { usePlaying, usePlayingStore } from '@/shared/playing/PlayingContext';
 import { ProgressBar } from '@/shared/playing/ProgressBar';
 import type { OpenVideo } from '@/shared/playing/playingStore';
-import { useTimeWords } from '@/shared/playing/times';
 import { useText } from '@/shared/text';
 import { Button } from '@/shared/ui/Button';
 
@@ -45,7 +45,6 @@ function PlayingProblem() {
 
 function NowPlaying({ video, title, position, hasNoLength }: OpenVideo) {
   const { t } = useText();
-  const { clock } = useTimeWords();
 
   return (
     <section

@@ -35,7 +35,7 @@
     "readyText": "$t(count.movies, {\"count\": {{movies}} }) and $t(count.series, {\"count\": {{series}} })",
     "continueTitle": "Continue watching",
     "continueEmpty": "Titles you start will wait here at the minute you stopped.",
-    "matching": "Getting names and posters: {{done}} of {{total}}",
+    "matching": "Getting names and pictures: {{done}} of {{total}}",
     "keyText": "Add a key from TMDB, and your titles get their real names and posters.",
     "openSettings": "Open Settings",
     "stoppedAt": "You stopped at {{time}}.",
@@ -96,9 +96,7 @@
     "continue": "Continue",
     "playEpisode": "Play {{episode}}",
     "continueEpisode": "Continue {{episode}}",
-    "watched": "Watched",
-    "mark": "Mark as watched",
-    "unmark": "Mark as not watched"
+    "watched": "Watched"
   },
   "time": {
     "minutes": "{{minutes}} min",
@@ -228,9 +226,6 @@
     "place": "S{{season}} E{{episode}}",
     "placeAndTitle": "S{{season}} E{{episode}}, {{title}}",
     "timeOf": "{{time}} of {{length}}",
-    "minutesLeft": "{{minutes}} min left",
-    "hoursLeft": "{{hours}} h left",
-    "hoursMinutesLeft": "{{hours}} h {{minutes}} left",
     "noLength": "This file does not say how long it is, so its minutes can not be saved. It may be damaged.",
     "nextEpisode": "Next episode",
     "play": "Play",

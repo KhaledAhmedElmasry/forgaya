@@ -1,9 +1,9 @@
 import '@/shared/text';
 import { renderHook } from '@testing-library/react';
 import { expect, test } from 'vitest';
-import { useTimeWords } from '@/shared/playing/times';
+import { clock, useTimeWords } from '@/shared/library/useTimeWords';
 
-const { clock, left } = renderHook(useTimeWords).result.current;
+const { left } = renderHook(useTimeWords).result.current;
 
 test.each([
   [0, '0:00'],
@@ -20,6 +20,7 @@ test.each([
   [{ seconds: 0, length: 2880 }, '48 min left'],
   [{ seconds: 1, length: 2880 }, '48 min left'],
   [{ seconds: 60, length: 2880 }, '47 min left'],
+  [{ seconds: 1660, length: 2700 }, '17 min left'],
   [{ seconds: 0, length: 4320 }, '1 h 12 left'],
   [{ seconds: 0, length: 3590 }, '1 h left'],
   [{ seconds: 0, length: 7200 }, '2 h left'],
