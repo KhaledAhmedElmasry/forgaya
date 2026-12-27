@@ -40,7 +40,7 @@ fn site() -> PretendTrackIt {
 
 /// A computer with a movie and a series, both matched, before anyone signed in.
 fn with_a_library(site: &PretendTrackIt) -> Computer {
-    let mut computer = Computer::new(site);
+    let mut computer = Computer::new(&site.address);
     computer.add_movies(&["Paper Boats.mkv"]);
     computer.add_episodes(&[
         "Tide/Tide S00E01.mkv",
@@ -78,7 +78,13 @@ fn posts(site: &PretendTrackIt) -> usize {
 
 #[test]
 fn the_pretend_trackit_answers_as_the_real_one() {
-    agreed::answers_as_agreed(&PretendTrackIt::start().address, PASSWORD);
+    let accounts = AtomicUsize::new(0);
+    let new_email = || {
+        let number = accounts.fetch_add(1, Ordering::SeqCst);
+        format!("viewer-{number}@example.com")
+    };
+
+    agreed::answers_as_agreed(&PretendTrackIt::start().address, PASSWORD, new_email);
 }
 
 #[test]
@@ -172,7 +178,7 @@ fn two_computers_and_the_website_follow_each_other() {
 #[test]
 fn a_title_is_left_out_until_it_is_matched_for_sure() {
     let site = site();
-    let mut computer = Computer::signed_in(&site, VIEWER);
+    let mut computer = Computer::signed_in(&site.address, VIEWER);
     computer.add_movies(&["Paper Boats.mkv"]);
     computer.mark(&movie("Paper Boats"), true, 500);
     computer.match_to(TitleKind::Movie, "Paper Boats", 101, MatchState::Unsure);
@@ -356,43 +362,8 @@ fn an_older_trackit_that_does_not_say_when_a_title_was_added_works_too() {
 #[test]
 fn thousands_of_marks_go_in_parts_at_the_first_sign_in() {
     let site = site();
-    let mut computer = Computer::new(&site);
-    let movies: Vec<_> = (0..150)
-        .map(|number| format!("Boat Number {number}x.mkv"))
-        .collect();
-    computer.add_movies(&movies.iter().map(String::as_str).collect::<Vec<_>>());
-    let episodes: Vec<_> = (1..=2_500)
-        .map(|number| {
-            format!(
-                "Harbor/Season {}/E{:03}.mkv",
-                number / 500 + 1,
-                number % 500 + 1
-            )
-        })
-        .collect();
-    computer.add_episodes(&episodes.iter().map(String::as_str).collect::<Vec<_>>());
-    let library = forgaya_actions::saved_library(&computer.store)
-        .unwrap()
-        .unwrap();
-    assert_eq!(library.movies.len(), 150);
-    for (id, movie) in (1..).zip(&library.movies) {
-        computer.match_to(TitleKind::Movie, &movie.title, id, MatchState::Sure);
-    }
-    computer.match_to(TitleKind::Series, "Harbor", 7, MatchState::Sure);
-    let mut videos: Vec<_> = library.movies.iter().map(|it| movie(&it.title)).collect();
-    for season in &library.series[0].seasons {
-        videos.extend(
-            season
-                .episodes
-                .iter()
-                .map(|it| episode("Harbor", season.number, it.first)),
-        );
-    }
-    assert_eq!(videos.len(), 2_650);
-    computer
-        .store
-        .change_watches(&videos, 500, &|watch, now| watch.marked(true, now))
-        .unwrap();
+    let mut computer = Computer::new(&site.address);
+    computer.watch_thousands(500);
     // One mark is already in the account, and one is only there.
     site.on_the_website(VIEWER, ("tv", 7), |harbor| {
         harbor.watched.extend([Some((1, 2)), Some((9, 9))]);

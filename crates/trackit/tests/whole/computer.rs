@@ -17,8 +17,6 @@ use forgaya_store::SqliteStore;
 use forgaya_trackit::TrackIt;
 use tempfile::TempDir;
 
-use crate::pretend::PretendTrackIt;
-
 pub const PASSWORD: &str = "made-up-password1";
 
 pub struct Computer {
@@ -31,7 +29,8 @@ pub struct Computer {
 }
 
 impl Computer {
-    pub fn new(site: &PretendTrackIt) -> Self {
+    /// `address` is where its TrackIt is.
+    pub fn new(address: &str) -> Self {
         let disk = tempfile::tempdir().unwrap();
         let path = disk.path().join("forgaya.db");
         let mut store = SqliteStore::open(&path).unwrap();
@@ -46,14 +45,14 @@ impl Computer {
             _disk: disk,
             path,
             store,
-            address: site.address.clone(),
+            address: address.to_owned(),
             sign_in: None,
             visit: 0,
         }
     }
 
-    pub fn signed_in(site: &PretendTrackIt, email: &str) -> Self {
-        let mut computer = Self::new(site);
+    pub fn signed_in(address: &str, email: &str) -> Self {
+        let mut computer = Self::new(address);
         computer.sign_in(email);
         computer
     }
@@ -119,6 +118,37 @@ impl Computer {
             read_at: i64::MAX,
         };
         self.store.save_title(kind, &title).unwrap();
+    }
+
+    /// 150 movies and a series, `Harbor` with the number 7, with 2,500 episodes. All of
+    /// them are matched and watched.
+    pub fn watch_thousands(&mut self, now: i64) {
+        let movies: Vec<_> = (0..150)
+            .map(|number| format!("Boat Number {number}x.mkv"))
+            .collect();
+        self.add_movies(&movies.iter().map(String::as_str).collect::<Vec<_>>());
+        let episodes: Vec<_> = (1..=2_500)
+            .map(|number| {
+                let (season, episode) = (number / 500 + 1, number % 500 + 1);
+                format!("Harbor/Season {season}/E{episode:03}.mkv")
+            })
+            .collect();
+        self.add_episodes(&episodes.iter().map(String::as_str).collect::<Vec<_>>());
+
+        let library = saved_library(&self.store).unwrap().unwrap();
+        let mut videos: Vec<_> = library.movies.iter().map(|it| movie(&it.title)).collect();
+        for (id, movie) in (1..).zip(&library.movies) {
+            self.match_to(TitleKind::Movie, &movie.title, id, MatchState::Sure);
+        }
+        self.match_to(TitleKind::Series, "Harbor", 7, MatchState::Sure);
+        for season in &library.series[0].seasons {
+            let episodes = season.episodes.iter();
+            videos.extend(episodes.map(|it| episode("Harbor", season.number, it.first)));
+        }
+        assert_eq!(videos.len(), 2_650);
+        self.store
+            .change_watches(&videos, now, &|watch, now| watch.marked(true, now))
+            .unwrap();
     }
 
     /// As when the TMDB key is removed.

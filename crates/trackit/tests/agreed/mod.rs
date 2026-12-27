@@ -72,7 +72,7 @@ impl Sender {
 }
 
 /// Asks everything in `calls.json`, each time with a new account.
-pub fn answers_as_agreed(address: &str, password: &str) {
+pub fn answers_as_agreed(address: &str, password: &str, new_email: impl Fn() -> String) {
     let Calls {
         titles,
         refused,
@@ -82,12 +82,7 @@ pub fn answers_as_agreed(address: &str, password: &str) {
         let changes: Vec<_> = changes.iter().map(|it| whole(&titles, it)).collect();
         json!({ "changes": changes })
     };
-    let mut accounts = 0;
-    let mut new_sender = || {
-        accounts += 1;
-        let email = format!("agreed-{accounts}@example.com");
-        Sender::with_a_new_account(address, &email, password)
-    };
+    let new_sender = || Sender::with_a_new_account(address, &new_email(), password);
 
     for (about, changes) in &refused {
         let sender = new_sender();

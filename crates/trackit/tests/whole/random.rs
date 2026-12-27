@@ -96,7 +96,7 @@ impl Story {
         let site = site();
         let mut dice = Dice(number);
         let computers = [0, 1].map(|number| {
-            let mut computer = Computer::new(&site);
+            let mut computer = Computer::new(&site.address);
             computer.add_movies(&[["Paper Boats.mkv", "The Boats.mkv"][number]]);
             computer.add_episodes(FILES[number]);
             match_all(&mut computer, number);
