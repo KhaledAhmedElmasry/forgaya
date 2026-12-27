@@ -1,0 +1,24 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter/wght.css";
+@import "./tokens.css";
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    background: var(--color-background);
+    color: var(--color-text);
+    /* An app is not a page: dragging the mouse must not select its labels. */
+    user-select: none;
+    cursor: default;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-main);
+    outline-offset: 2px;
+  }
+}
