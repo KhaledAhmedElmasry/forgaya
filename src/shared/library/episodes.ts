@@ -1,4 +1,10 @@
-import type { Episode, Season, Series } from '@/shared/bridge/library';
+import type {
+  Episode,
+  EpisodePlace,
+  Season,
+  Series,
+  Watch,
+} from '@/shared/bridge/library';
 import type { VideoKey } from '@/shared/bridge/playing';
 import { useText } from '@/shared/text';
 
@@ -16,8 +22,21 @@ export const episodesOf = ({ seasons }: Series): Episode[] =>
   seasons.flatMap(({ episodes }) => episodes);
 
 /** One file can hold several episodes. */
-export const countEpisodes = (episodes: Episode[]) =>
+export const countEpisodes = (episodes: Numbers[]) =>
   episodes.reduce((count, { first, last }) => count + last - first + 1, 0);
+
+/** The episode at a place, if the library has it. */
+export const episodeAt = ({ seasons }: Series, place: EpisodePlace | null) =>
+  seasons
+    .find(({ number }) => number === place?.season)
+    ?.episodes.find(({ first }) => first === place?.episode);
+
+/** The episode that Continue plays. */
+export const nextOf = (series: Series) => episodeAt(series, series.next);
+
+/** Watched, or left in the middle. A mark that was taken back leaves neither. */
+export const isTouched = ({ watch }: { watch: Watch }) =>
+  watch.watched || watch.position !== null;
 
 export const isAllWatched = (series: Series) => {
   const episodes = episodesOf(series);
@@ -30,8 +49,10 @@ export const videoOf = (
   { first }: Episode,
 ): VideoKey => ({ title: key, episode: { season, episode: first } });
 
+type Numbers = Pick<Episode, 'first' | 'last'>;
+
 /** `4`, or `3–4` for a file with two. */
-export const numbersOf = ({ first, last }: Episode) =>
+export const numbersOf = ({ first, last }: Numbers) =>
   first === last ? `${first}` : `${first}–${last}`;
 
 /** Names the place of an episode for the viewer. */
@@ -40,7 +61,7 @@ export function usePlaceWords() {
 
   return {
     /** `S2 E4` */
-    short: (season: number, episode: Episode) => {
+    short: (season: number, episode: Numbers) => {
       const numbers = numbersOf(episode);
       return season === SPECIALS
         ? t('episode.shortSpecial', { numbers })
@@ -48,7 +69,7 @@ export function usePlaceWords() {
     },
 
     /** `Season 2, episode 4` */
-    long: (season: number, episode: Episode) => {
+    long: (season: number, episode: Numbers) => {
       const words = { count: countEpisodes([episode]), numbers: numbersOf(episode) };
       return season === SPECIALS
         ? t('episode.longSpecial', words)

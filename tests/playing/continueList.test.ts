@@ -60,3 +60,15 @@ test('what was never started, or is finished, is not in it', () => {
 
   expect(continueList(library)).toEqual([]);
 });
+
+test('a mark that was taken back is no start', () => {
+  const touched: Watch = { ...UNTOUCHED, changedAt: 500 };
+  const seasons = [
+    { number: 1, zips: 0, episodes: [episode(1, { watch: touched }), episode(2)] },
+  ];
+  const library = madeUpLibrary({
+    series: [series('Tide', 2013, seasons, { next: { season: 1, episode: 1 } })],
+  });
+
+  expect(continueList(library)).toEqual([]);
+});

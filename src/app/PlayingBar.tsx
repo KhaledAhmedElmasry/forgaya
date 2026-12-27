@@ -1,3 +1,6 @@
+import { episodeAt, usePlaceWords } from '@/shared/library/episodes';
+import { useSavedLibrary } from '@/shared/library/LibraryContext';
+import { findTitle } from '@/shared/library/titles';
 import { useProblemWords } from '@/shared/library/useProblemWords';
 import { clock } from '@/shared/library/useTimeWords';
 import { usePlaying, usePlayingStore } from '@/shared/playing/PlayingContext';
@@ -43,8 +46,10 @@ function PlayingProblem() {
   );
 }
 
-function NowPlaying({ video, title, position, hasNoLength }: OpenVideo) {
+function NowPlaying(open: OpenVideo) {
+  const { position, hasNoLength } = open;
   const { t } = useText();
+  const { title, place } = useNames(open);
 
   return (
     <section
@@ -54,9 +59,7 @@ function NowPlaying({ video, title, position, hasNoLength }: OpenVideo) {
       <div className="flex items-baseline gap-3 px-6 py-3">
         <span className="shrink-0 text-info text-sm">{t('playing.open')}</span>
         <span className="truncate font-bold">{title}</span>
-        {video.episode !== null && (
-          <span className="shrink-0">{t('playing.place', video.episode)}</span>
-        )}
+        {place !== null && <span className="shrink-0">{place}</span>}
         {position !== null && (
           <span className="ml-auto shrink-0 text-info text-sm tabular-nums">
             {t('playing.timeOf', {
@@ -74,4 +77,20 @@ function NowPlaying({ video, title, position, hasNoLength }: OpenVideo) {
       {position !== null && <ProgressBar position={position} />}
     </section>
   );
+}
+
+/** Names it as its page does now, or as it was at the start if it left the library. */
+function useNames({ video, title }: OpenVideo) {
+  const library = useSavedLibrary();
+  const words = usePlaceWords();
+  const { episode: place } = video;
+  const shown = library ? findTitle(library, video.title) : undefined;
+
+  const episode = shown && 'seasons' in shown ? episodeAt(shown, place) : undefined;
+  return {
+    title: shown?.title ?? title,
+    place:
+      place &&
+      words.short(place.season, episode ?? { first: place.episode, last: place.episode }),
+  };
 }

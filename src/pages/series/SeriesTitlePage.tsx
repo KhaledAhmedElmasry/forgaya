@@ -9,6 +9,8 @@ import {
   inOrder,
   isAllWatched,
   isSpecials,
+  isTouched,
+  nextOf,
   usePlaceWords,
   videoOf,
 } from '@/shared/library/episodes';
@@ -16,7 +18,6 @@ import { useSavedLibrary } from '@/shared/library/LibraryContext';
 import { findTitle } from '@/shared/library/titles';
 import { useTitleKey } from '@/shared/library/useTitleKey';
 import { WayBack } from '@/shared/library/WayBack';
-import { nextOf } from '@/shared/playing/continueList';
 import { PlayButton } from '@/shared/playing/PlayButton';
 import { useText } from '@/shared/text';
 import { useKept } from '@/shared/visits/visit';
@@ -111,9 +112,7 @@ function Progress({ series }: SeriesDetailsProps) {
   );
   const all = countEpisodes(episodesOf(series));
   const watched = countEpisodes(seen);
-  const isStarted =
-    next !== undefined &&
-    (seen.length > 0 || episodes.some(({ episode }) => episode.watch.position !== null));
+  const isStarted = next !== undefined && episodesOf(series).some(isTouched);
   const place = { episode: words.short(toPlay.season, toPlay.episode) };
 
   return (

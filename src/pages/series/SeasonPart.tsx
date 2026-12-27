@@ -1,7 +1,6 @@
 import { useId } from 'react';
 import type { Season, Series } from '@/shared/bridge/library';
-import { videoOf } from '@/shared/library/episodes';
-import { nextOf } from '@/shared/playing/continueList';
+import { nextOf, videoOf } from '@/shared/library/episodes';
 import { useText } from '@/shared/text';
 import { EpisodeRow } from './EpisodeRow';
 import { useSeasonName } from './useSeasonName';

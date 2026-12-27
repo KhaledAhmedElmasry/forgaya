@@ -117,6 +117,53 @@ test('every page says what plays and how far it is, until VLC closes', async () 
   expect(screen.queryByRole('region', { name: 'Playing in VLC' })).toBeNull();
 });
 
+test('two episodes in one file, and specials, are named as on their page', async () => {
+  const seasons = [
+    { number: 0, zips: 0, episodes: [episode(1), episode(2)] },
+    { number: 1, zips: 0, episodes: [episode(1), episode(2, { last: 3 })] },
+  ];
+  const { play, say } = await openFrame(
+    madeUpLibrary({ series: [series('Tide', 2013, seasons)] }),
+  );
+  const user = userEvent.setup();
+  const bar = () => screen.getByRole('region', { name: 'Playing in VLC' });
+
+  await play(tide(1, 2));
+  expect(bar()).toHaveTextContent('S1 E2–3');
+  await play(tide(1, 1));
+  await say(finished(1, 2));
+  expect(screen.getByRole('dialog')).toHaveTextContent('S1 E2–3');
+  await user.click(screen.getByRole('button', { name: 'Close' }));
+
+  await play(tide(0, 1));
+  expect(bar()).toHaveTextContent('Special 1');
+  await say(finished(0, 2));
+  expect(screen.getByRole('dialog')).toHaveTextContent('Special 2');
+});
+
+test('a title that gets its real name while it plays is called by it', async () => {
+  const { rust, library, play } = await openFrame();
+  await play(boats);
+  rust.saved = madeUpLibrary({ movies: [{ movie: { ...BOATS, title: 'Papierboote' } }] });
+
+  await act(() => library.reload());
+
+  const bar = screen.getByRole('region', { name: 'Playing in VLC' });
+  expect(bar).toHaveTextContent('Papierboote');
+});
+
+test('a video that left the library while it plays keeps its name', async () => {
+  const { rust, library, play } = await openFrame();
+  await play(tide(1, 2));
+  rust.saved = madeUpLibrary();
+
+  await act(() => library.reload());
+
+  const bar = screen.getByRole('region', { name: 'Playing in VLC' });
+  expect(bar).toHaveTextContent('Tide');
+  expect(bar).toHaveTextContent('S1 E2');
+});
+
 test('a damaged video says that its minutes can not be saved', async () => {
   const { play, say } = await openFrame();
 

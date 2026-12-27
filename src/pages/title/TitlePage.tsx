@@ -100,7 +100,7 @@ function Facts({ title, hasKey, stateRef }: FactsProps) {
           {'path' in title ? (
             <Fact name={t('titlePage.file')}>{title.path}</Fact>
           ) : (
-            <Fact name={t('titlePage.seasons')}>{title.seasons.length}</Fact>
+            <Fact name={t('series.seasons')}>{title.seasons.length}</Fact>
           )}
         </dl>
       </div>
