@@ -8,6 +8,10 @@ use forgaya_core::{
     AccountPlace, AccountTitle, AccountVideo, EpisodePlace, PlaybackPosition, TitleKind,
 };
 use serde::Deserialize;
+use serde_json::Value;
+
+/// More than any series has. An answer with more is broken, and could fill the memory.
+const MOST_EPISODES: usize = 20_000;
 
 /// Every good answer has its content in `data`.
 #[derive(Deserialize)]
@@ -48,7 +52,7 @@ struct UserAnswer {
 
 #[derive(Deserialize)]
 pub(crate) struct ItemsAnswer {
-    items: Vec<ItemAnswer>,
+    items: Vec<Value>,
 }
 
 #[derive(Deserialize)]
@@ -93,16 +97,29 @@ impl From<EverythingAnswer> for Everything {
 }
 
 impl ItemsAnswer {
-    /// Something that is neither a movie nor a series is not for Forgaya.
+    /// Something that is neither a movie nor a series is not for Forgaya. A title that can
+    /// not be read is left out too, so it does not keep the others from syncing.
     pub(crate) fn into_titles(self) -> HashMap<TitleNumber, AccountTitle> {
         self.items
             .into_iter()
-            .filter_map(ItemAnswer::into_title)
+            .filter_map(|item| {
+                serde_json::from_value::<ItemAnswer>(item)
+                    .ok()?
+                    .into_title()
+            })
             .collect()
     }
 }
 
 impl ItemAnswer {
+    fn watched_count(&self) -> usize {
+        self.watched_episodes
+            .iter()
+            .flat_map(|season| &season.ranges)
+            .map(|(first, last)| usize::from(last.saturating_sub(*first)) + 1)
+            .fold(0, usize::saturating_add)
+    }
+
     fn into_title(self) -> Option<(TitleNumber, AccountTitle)> {
         let kind = match self.media_type.as_str() {
             "movie" => TitleKind::Movie,
@@ -110,6 +127,9 @@ impl ItemAnswer {
             _ => return None,
         };
         let is_movie = kind == TitleKind::Movie;
+        if self.watched_count() > MOST_EPISODES {
+            return None;
+        }
 
         let mut videos: BTreeMap<Option<EpisodePlace>, AccountVideo> = BTreeMap::new();
         if is_movie && self.watched {

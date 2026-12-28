@@ -348,3 +348,54 @@ fn the_password_and_the_sign_in_are_in_no_error_and_no_log() {
     assert!(!told.contains(PASSWORD), "{told}");
     assert!(!told.contains("abc.def"), "{told}");
 }
+
+fn everything_with(items: &[serde_json::Value]) -> Result<Vec<u32>, AccountError> {
+    let answer = serde_json::json!({
+        "success": true,
+        "data": { "user": { "email": EMAIL, "isVerified": true }, "items": items },
+    });
+    let server = Scripted::with(200, "", &answer.to_string());
+    let everything = TrackIt::new(&server.address).everything(&token())?;
+    let mut titles: Vec<_> = everything
+        .value
+        .titles
+        .into_keys()
+        .map(|(_, id)| id)
+        .collect();
+    titles.sort_unstable();
+    Ok(titles)
+}
+
+fn series(id: u32, seasons: &serde_json::Value) -> serde_json::Value {
+    serde_json::json!({
+        "tmdbId": id, "mediaType": "tv", "changedAt": 1, "watchedEpisodes": seasons,
+    })
+}
+
+// Otherwise one odd title would keep all the others from syncing, for ever.
+#[test]
+fn a_title_that_can_not_be_read_is_left_out_alone() {
+    let titles = everything_with(&[
+        series(
+            1,
+            &serde_json::json!([{ "season": 1, "ranges": [[1, 65_536]] }]),
+        ),
+        series(2, &serde_json::json!([{ "season": 1 }])),
+        serde_json::json!("not a title"),
+        series(3, &serde_json::json!([{ "season": 1, "ranges": [[1, 5]] }])),
+    ]);
+
+    assert_eq!(titles.unwrap(), [3]);
+}
+
+#[test]
+fn a_title_with_more_episodes_than_any_series_has_is_left_out() {
+    let endless = serde_json::json!([{ "season": 1, "ranges": vec![[0, 65_535]; 50_000] }]);
+
+    let titles = everything_with(&[
+        series(1, &endless),
+        series(3, &serde_json::json!([{ "season": 1, "ranges": [[1, 5]] }])),
+    ]);
+
+    assert_eq!(titles.unwrap(), [3]);
+}
