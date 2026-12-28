@@ -312,20 +312,18 @@ fn the_codes_of_a_new_account_come_also_when_the_sign_in_can_not_be_kept() {
 // TrackIt deletes an account that is not confirmed, and the same address can have a new one.
 #[test]
 fn a_new_account_with_the_address_of_a_deleted_one_gets_everything_again() {
-    // The pretend one takes these for two accounts, and Forgaya for the same address.
-    const AGAIN: &str = "Viewer@example.com";
     let viewer = Viewer::new();
     viewer.mark(true);
     let (account, screens) = viewer.signed_in();
     assert!(viewer.is_watched_there());
-    viewer.site.end_sign_ins();
+    viewer.site.delete_account(VIEWER);
     account.sync_now();
     screens.wait_for_state("signedOut");
 
-    account.sign_up(AGAIN, PASSWORD).unwrap();
+    account.sign_up(VIEWER, PASSWORD).unwrap();
     account.finish();
 
-    let boats = viewer.site.title(AGAIN, BOATS);
+    let boats = viewer.site.title(VIEWER, BOATS);
     assert!(boats.is_some_and(|boats| boats.watched.contains(&None)));
 }
 

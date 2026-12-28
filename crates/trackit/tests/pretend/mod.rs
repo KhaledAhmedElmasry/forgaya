@@ -126,6 +126,12 @@ impl PretendTrackIt {
         self.site().accounts.insert(email.to_owned(), account);
     }
 
+    /// As TrackIt does it with an account that was not confirmed for 7 days.
+    pub fn delete_account(&self, email: &str) {
+        self.site().accounts.remove(email);
+        self.end_sign_ins();
+    }
+
     pub fn be_in(&self, trouble: Trouble) {
         self.site().trouble = trouble;
         self.shared.released.notify_all();
