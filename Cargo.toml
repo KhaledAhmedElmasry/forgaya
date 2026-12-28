@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*", "src-tauri", "tools/*"]
 
 [workspace.package]
-version = "0.5.0"
+version = "0.6.0"
 edition = "2024"
 rust-version = "1.100"
 authors = ["Khaled Elmasry"]
@@ -16,6 +16,7 @@ forgaya-actions = { path = "crates/actions" }
 forgaya-folders = { path = "crates/folders" }
 forgaya-store = { path = "crates/store" }
 forgaya-tmdb = { path = "crates/tmdb" }
+forgaya-trackit = { path = "crates/trackit" }
 forgaya-vault = { path = "crates/vault" }
 forgaya-vlc = { path = "crates/vlc" }
 rusqlite = { version = "0.44", features = ["bundled", "fallible_uint"] }

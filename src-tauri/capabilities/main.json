@@ -19,6 +19,13 @@
     "allow-pick-title",
     "allow-keep-name",
     "allow-play-video",
-    "allow-set-watched"
+    "allow-set-watched",
+    "allow-follow-account",
+    "allow-sign-in",
+    "allow-sign-up",
+    "allow-answer-joining",
+    "allow-sign-out",
+    "allow-sync-now",
+    "allow-open-trackit-page"
   ]
 }

@@ -20,6 +20,8 @@ type Play = {
   question: ReactNode;
 };
 
+type Asked = Omit<Playable, 'watch'> & { fromStart: boolean };
+
 /**
  * Opens a video in VLC, where the viewer stopped. When there are several copies, it asks
  * which one first. Only going on opens the copy that was used before without asking.
@@ -27,8 +29,11 @@ type Play = {
 export function usePlay({ video, watch, versions }: Playable): Play {
   const { play } = usePlayingStore();
   const isOpen = useIsOpen(video);
-  /** What to play once a copy is chosen, or `null` when nothing is asked. */
-  const [asked, setAsked] = useState<{ fromStart: boolean } | null>(null);
+  /**
+   * What to play once a copy is chosen, or `null` when nothing is asked. A sync can give
+   * the button another video meanwhile, and the question is still about this one.
+   */
+  const [asked, setAsked] = useState<Asked | null>(null);
   const isStarted = watch.position !== null;
 
   const start = ({ fromStart } = { fromStart: false }) => {
@@ -41,17 +46,17 @@ export function usePlay({ video, watch, versions }: Playable): Play {
     } else if (isStarted && !fromStart && used !== undefined) {
       play({ video, version: used.path, fromStart });
     } else {
-      setAsked({ fromStart });
+      setAsked({ video, versions, fromStart });
     }
   };
 
   const question = asked && (
     <CopyChoice
-      versions={versions}
+      versions={asked.versions}
       onClose={() => setAsked(null)}
       onChoose={({ path }) => {
         setAsked(null);
-        play({ video, version: path, ...asked });
+        play({ video: asked.video, version: path, fromStart: asked.fromStart });
       }}
     />
   );

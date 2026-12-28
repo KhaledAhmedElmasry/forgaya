@@ -1,0 +1,464 @@
+{
+  "titles": {
+    "movie": {
+      "tmdbId": 101,
+      "mediaType": "movie",
+      "title": "Paper Boats",
+      "posterPath": "/boats.jpg",
+      "yearRange": "2014",
+      "videos": [{ "at": 1000, "watched": true }]
+    },
+    "tv": {
+      "tmdbId": 202,
+      "mediaType": "tv",
+      "title": "Northern Lights",
+      "posterPath": "/aurora.jpg",
+      "yearRange": "2015 - 2019",
+      "videos": [{ "at": 1000, "watched": true }]
+    }
+  },
+  "refused": {
+    "no number": [{ "without": ["tmdbId"] }],
+    "the number 0": [{ "tmdbId": 0 }],
+    "half a number": [{ "tmdbId": 1.5 }],
+    "a number in words": [{ "tmdbId": "101" }],
+    "neither a movie nor a series": [{ "mediaType": "movies" }],
+    "no name": [{ "without": ["title"] }],
+    "null for a name": [{ "title": null }],
+    "a name of spaces": [{ "title": "  " }],
+    "a name of 501 letters": [
+      {
+        "title": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    ],
+    "a poster of 201 letters": [
+      {
+        "posterPath": "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    ],
+    "null for the years": [{ "yearRange": null }],
+    "years of 51 letters": [
+      { "yearRange": "222222222222222222222222222222222222222222222222222" }
+    ],
+    "no videos": [{ "videos": [] }],
+    "a movie with two videos": [
+      { "videos": [{ "at": 1000, "watched": true }, { "at": 1000, "watched": true }] }
+    ],
+    "a movie with an episode": [
+      { "videos": [{ "at": 1000, "watched": true, "season": 1, "episode": 1 }] }
+    ],
+    "a movie with null for a season": [
+      { "videos": [{ "at": 1000, "watched": true, "season": null }] }
+    ],
+    "a series without episodes": [{ "mediaType": "tv" }],
+    "a series without the number of an episode": [
+      { "mediaType": "tv", "videos": [{ "season": 1, "at": 1000, "watched": true }] }
+    ],
+    "a season below 0": [
+      {
+        "mediaType": "tv",
+        "videos": [{ "season": -1, "at": 1000, "episode": 1, "watched": true }]
+      }
+    ],
+    "half an episode": [
+      {
+        "mediaType": "tv",
+        "videos": [{ "season": 1, "at": 1000, "episode": 1.5, "watched": true }]
+      }
+    ],
+    "no time": [{ "videos": [{ "watched": true }] }],
+    "a time below 0": [{ "videos": [{ "at": -1, "watched": true }] }],
+    "half a second": [{ "videos": [{ "at": 1000.5, "watched": true }] }],
+    "null for watched": [{ "videos": [{ "at": 1000, "watched": null }] }],
+    "a place without a length": [
+      { "videos": [{ "at": 1000, "position": { "seconds": 40 } }] }
+    ],
+    "a place in a video without a length": [
+      { "videos": [{ "at": 1000, "position": { "seconds": 0, "length": 0 } }] }
+    ],
+    "half a second in a place": [
+      { "videos": [{ "at": 1000, "position": { "seconds": 40.5, "length": 100 } }] }
+    ],
+    "one wrong title among good ones": [
+      {},
+      {
+        "mediaType": "tv",
+        "videos": [{ "season": 1, "at": 1000, "episode": -1, "watched": true }]
+      }
+    ]
+  },
+  "kept": {
+    "an empty list": { "send": [[]], "items": [] },
+    "a name of 500 letters": {
+      "send": [
+        [
+          {
+            "title": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      ],
+      "items": [
+        {
+          "tmdbId": 101,
+          "mediaType": "movie",
+          "watched": true,
+          "watchedEpisodes": [],
+          "positions": []
+        }
+      ]
+    },
+    "no poster and no years": {
+      "send": [[{ "without": ["posterPath", "yearRange"] }]],
+      "items": [
+        {
+          "tmdbId": 101,
+          "mediaType": "movie",
+          "watched": true,
+          "watchedEpisodes": [],
+          "positions": []
+        }
+      ]
+    },
+    "null for a poster, and empty years": {
+      "send": [[{ "posterPath": null, "yearRange": "" }]],
+      "items": [
+        {
+          "tmdbId": 101,
+          "mediaType": "movie",
+          "watched": true,
+          "watchedEpisodes": [],
+          "positions": []
+        }
+      ]
+    },
+    "something that TrackIt does not know": {
+      "send": [
+        [
+          {
+            "videos": [{ "at": 1000, "watched": true, "mood": "good" }],
+            "studio": "None"
+          }
+        ]
+      ],
+      "items": [
+        {
+          "tmdbId": 101,
+          "mediaType": "movie",
+          "watched": true,
+          "watchedEpisodes": [],
+          "positions": []
+        }
+      ]
+    },
+    "a place": {
+      "send": [
+        [{ "videos": [{ "at": 1000, "position": { "seconds": 40, "length": 100 } }] }]
+      ],
+      "items": [
+        {
+          "tmdbId": 101,
+          "mediaType": "movie",
+          "watched": false,
+          "watchedEpisodes": [],
+          "positions": [{ "seconds": 40, "length": 100, "at": 1000 }]
+        }
+      ]
+    },
+    "a place after the end": {
+      "send": [
+        [{ "videos": [{ "at": 1000, "position": { "seconds": 400, "length": 100 } }] }]
+      ],
+      "items": [
+        {
+          "tmdbId": 101,
+          "mediaType": "movie",
+          "watched": false,
+          "watchedEpisodes": [],
+          "positions": [{ "seconds": 400, "length": 100, "at": 1000 }]
+        }
+      ]
+    },
+    "a place in a video that becomes watched goes": {
+      "send": [
+        [{ "videos": [{ "at": 1000, "position": { "seconds": 40, "length": 100 } }] }],
+        [{ "videos": [{ "at": 900, "watched": true }] }]
+      ],
+      "items": [
+        {
+          "tmdbId": 101,
+          "mediaType": "movie",
+          "watched": true,
+          "watchedEpisodes": [],
+          "positions": []
+        }
+      ]
+    },
+    "a place that comes with the mark stays": {
+      "send": [
+        [{ "videos": [{ "at": 1000, "position": { "seconds": 40, "length": 100 } }] }],
+        [
+          {
+            "videos": [
+              {
+                "at": 1100,
+                "watched": true,
+                "position": { "seconds": 40, "length": 100 }
+              }
+            ]
+          }
+        ]
+      ],
+      "items": [
+        {
+          "tmdbId": 101,
+          "mediaType": "movie",
+          "watched": true,
+          "watchedEpisodes": [],
+          "positions": [{ "seconds": 40, "length": 100, "at": 1100 }]
+        }
+      ]
+    },
+    "a place in a video that is watched again stays": {
+      "send": [
+        [{}],
+        [{ "videos": [{ "at": 1100, "position": { "seconds": 40, "length": 100 } }] }],
+        [{ "videos": [{ "at": 1200, "watched": true }] }]
+      ],
+      "items": [
+        {
+          "tmdbId": 101,
+          "mediaType": "movie",
+          "watched": true,
+          "watchedEpisodes": [],
+          "positions": [{ "seconds": 40, "length": 100, "at": 1100 }]
+        }
+      ]
+    },
+    "a place stays when the mark is taken away": {
+      "send": [
+        [
+          {
+            "videos": [
+              {
+                "at": 1000,
+                "watched": true,
+                "position": { "seconds": 40, "length": 100 }
+              }
+            ]
+          }
+        ],
+        [{ "videos": [{ "at": 1100, "watched": false }] }]
+      ],
+      "items": [
+        {
+          "tmdbId": 101,
+          "mediaType": "movie",
+          "watched": false,
+          "watchedEpisodes": [],
+          "positions": [{ "seconds": 40, "length": 100, "at": 1000 }]
+        }
+      ]
+    },
+    "an older place is ignored": {
+      "send": [
+        [{ "videos": [{ "at": 1000, "position": { "seconds": 40, "length": 100 } }] }],
+        [{ "videos": [{ "at": 999, "position": { "seconds": 9, "length": 100 } }] }],
+        [{ "videos": [{ "at": 999, "position": null }] }]
+      ],
+      "items": [
+        {
+          "tmdbId": 101,
+          "mediaType": "movie",
+          "watched": false,
+          "watchedEpisodes": [],
+          "positions": [{ "seconds": 40, "length": 100, "at": 1000 }]
+        }
+      ]
+    },
+    "a place of the same second wins": {
+      "send": [
+        [{ "videos": [{ "at": 1000, "position": { "seconds": 40, "length": 100 } }] }],
+        [{ "videos": [{ "at": 1000, "position": { "seconds": 9, "length": 100 } }] }]
+      ],
+      "items": [
+        {
+          "tmdbId": 101,
+          "mediaType": "movie",
+          "watched": false,
+          "watchedEpisodes": [],
+          "positions": [{ "seconds": 9, "length": 100, "at": 1000 }]
+        }
+      ]
+    },
+    "no place, in the same second, takes it away": {
+      "send": [
+        [{ "videos": [{ "at": 1000, "position": { "seconds": 40, "length": 100 } }] }],
+        [{ "videos": [{ "at": 1000, "position": null }] }]
+      ],
+      "items": [
+        {
+          "tmdbId": 101,
+          "mediaType": "movie",
+          "watched": false,
+          "watchedEpisodes": [],
+          "positions": []
+        }
+      ]
+    },
+    "a title that is only not watched is not added": {
+      "send": [
+        [
+          { "videos": [{ "at": 1000, "watched": false, "position": null }] },
+          {
+            "mediaType": "tv",
+            "videos": [{ "season": 1, "at": 1000, "episode": 1, "watched": false }]
+          }
+        ]
+      ],
+      "items": []
+    },
+    "a mark that is taken away in the same call is not added": {
+      "send": [
+        [
+          {
+            "mediaType": "tv",
+            "videos": [
+              { "season": 1, "at": 1000, "episode": 1, "watched": true },
+              { "season": 1, "at": 1000, "episode": 1, "watched": false }
+            ]
+          }
+        ]
+      ],
+      "items": []
+    },
+    "a title that is not watched any more stays": {
+      "send": [[{}], [{ "videos": [{ "at": 1100, "watched": false }] }]],
+      "items": [
+        {
+          "tmdbId": 101,
+          "mediaType": "movie",
+          "watched": false,
+          "watchedEpisodes": [],
+          "positions": []
+        }
+      ]
+    },
+    "the same title twice in one call": {
+      "send": [
+        [
+          {
+            "mediaType": "tv",
+            "videos": [{ "season": 1, "at": 1000, "episode": 1, "watched": true }]
+          },
+          {
+            "mediaType": "tv",
+            "videos": [{ "season": 1, "at": 1000, "episode": 2, "watched": true }]
+          }
+        ]
+      ],
+      "items": [
+        {
+          "tmdbId": 202,
+          "mediaType": "tv",
+          "watched": false,
+          "watchedEpisodes": [{ "season": 1, "ranges": [[1, 2]] }],
+          "positions": []
+        }
+      ]
+    },
+    "a movie and a series with the same number": {
+      "send": [
+        [
+          {},
+          {
+            "mediaType": "tv",
+            "tmdbId": 101,
+            "videos": [{ "season": 1, "at": 1000, "episode": 1, "watched": true }]
+          }
+        ]
+      ],
+      "items": [
+        {
+          "tmdbId": 101,
+          "mediaType": "movie",
+          "watched": true,
+          "watchedEpisodes": [],
+          "positions": []
+        },
+        {
+          "tmdbId": 101,
+          "mediaType": "tv",
+          "watched": false,
+          "watchedEpisodes": [{ "season": 1, "ranges": [[1, 1]] }],
+          "positions": []
+        }
+      ]
+    },
+    "episodes as ranges, with specials and an episode 0": {
+      "send": [
+        [
+          {
+            "mediaType": "tv",
+            "videos": [
+              { "season": 0, "at": 1000, "episode": 2, "watched": true },
+              { "season": 1, "at": 1000, "episode": 0, "watched": true },
+              { "season": 1, "at": 1000, "episode": 1, "watched": true },
+              { "season": 1, "at": 1000, "episode": 2, "watched": true },
+              { "season": 1, "at": 1000, "episode": 3, "watched": true },
+              { "season": 1, "at": 1000, "episode": 7, "watched": true },
+              {
+                "season": 1,
+                "at": 1000,
+                "episode": 8,
+                "position": { "seconds": 40, "length": 100 }
+              }
+            ]
+          }
+        ]
+      ],
+      "items": [
+        {
+          "tmdbId": 202,
+          "mediaType": "tv",
+          "watched": false,
+          "watchedEpisodes": [
+            { "season": 0, "ranges": [[2, 2]] },
+            { "season": 1, "ranges": [[0, 3], [7, 7]] }
+          ],
+          "positions": [
+            { "season": 1, "episode": 8, "seconds": 40, "length": 100, "at": 1000 }
+          ]
+        }
+      ]
+    },
+    "one episode less in the middle": {
+      "send": [
+        [
+          {
+            "mediaType": "tv",
+            "videos": [
+              { "season": 1, "at": 1000, "episode": 1, "watched": true },
+              { "season": 1, "at": 1000, "episode": 2, "watched": true },
+              { "season": 1, "at": 1000, "episode": 3, "watched": true }
+            ]
+          }
+        ],
+        [
+          {
+            "mediaType": "tv",
+            "videos": [{ "season": 1, "at": 1000, "episode": 2, "watched": false }]
+          }
+        ]
+      ],
+      "items": [
+        {
+          "tmdbId": 202,
+          "mediaType": "tv",
+          "watched": false,
+          "watchedEpisodes": [{ "season": 1, "ranges": [[1, 1], [3, 3]] }],
+          "positions": []
+        }
+      ]
+    }
+  }
+}

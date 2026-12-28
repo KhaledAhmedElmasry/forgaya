@@ -46,7 +46,7 @@ Version 1 is built in seven phases. Only the ticked lines exist today.
 - [x] Plays in VLC, goes on where you stopped, and marks a title watched at 90%
 - [x] “Continue watching”, and the next episode when one ends
 - [x] Asks which copy to play when you have two
-- [ ] Optional account, in sync with TrackIt
+- [x] Optional account, in sync with TrackIt, once TrackIt has its part
 - [ ] Updates itself, after asking
 
 [PROGRESS.md](PROGRESS.md) says what is done, what is proven and what comes next.
@@ -69,6 +69,13 @@ Forgaya shows the names of your files.
 
 Install [VLC](https://www.videolan.org/vlc/) once. Forgaya opens every video in it, at the minute
 where you stopped, and closes it when the video ends. The minute is saved every 5 seconds.
+
+## Your account
+
+It is optional, and without one everything stays on your computer. In **Settings**, sign in with
+your [TrackIt](https://track-itt.vercel.app) account or make one. What you watch is then the same on
+both sides, with the minute where you stopped. Forgaya sends the names and numbers of titles, never
+the paths of your files or your TMDB key.
 
 ## Pictures
 
@@ -94,6 +101,10 @@ The app today, with made-up titles:
 | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | <img src="docs/assets/app-folders.png" alt="Choosing which folder holds the movies and which the series" /> | <img src="docs/assets/app-settings.png" alt="The Settings page, with the folders and the TMDB key" /> |
 
+| Your account                                                                                               |
+| ---------------------------------------------------------------------------------------------------------- |
+| <img src="docs/assets/app-account.png" alt="The TrackIt account in Settings, signed in and just synced" /> |
+
 ## Built with
 
 | Part        | Choice                                                                                                            |
@@ -103,6 +114,7 @@ The app today, with made-up titles:
 | The screens | [React](https://react.dev), [TypeScript](https://www.typescriptlang.org), [Tailwind CSS](https://tailwindcss.com) |
 | The names   | [TMDB](https://www.themoviedb.org)                                                                                |
 | Saved data  | [SQLite](https://www.sqlite.org)                                                                                  |
+| The account | [TrackIt](https://track-itt.vercel.app)                                                                           |
 | The player  | [VLC](https://www.videolan.org)                                                                                   |
 
 ## How it is put together
@@ -116,17 +128,19 @@ crates/actions    what the app can do, and the ports it needs
 crates/folders    lists the files on the disk
 crates/store      the saved data, in SQLite, and the posters
 crates/tmdb       the TMDB part
-crates/vault      keeps the TMDB key in the password store
+crates/trackit    the TrackIt part
+crates/vault      keeps the TMDB key and the sign-in in the password store
 crates/vlc        the VLC part
 src-tauri         the Windows app, which joins everything
 src               the screens
 tools/vlc-trial   the VLC trial
 tools/speed       measures the speed with a large made-up library
-docs              architecture, TMDB, design, development, CI/CD
+docs              architecture, TMDB, TrackIt, design, development, CI/CD
 ```
 
 [docs/architecture.md](docs/architecture.md) explains the parts and the reasons.
 [docs/tmdb.md](docs/tmdb.md) says how a title is matched, and which rules of TMDB are followed.
+[docs/trackit.md](docs/trackit.md) says what is sent to TrackIt, and how both sides stay the same.
 [docs/development.md](docs/development.md) has the commands to build and test it.
 
 ## Credit

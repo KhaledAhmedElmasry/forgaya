@@ -3,6 +3,7 @@
 // Without this, Windows opens a black console window behind the app.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod app_account;
 mod app_library;
 mod commands;
 #[cfg(debug_assertions)]
@@ -13,8 +14,10 @@ mod only_one;
 use std::path::PathBuf;
 use std::thread;
 
-use app_library::{AppLibrary, AppParts, FindPlayer, posters_folder};
+use app_account::{AccountParts, AppAccount, Pace};
+use app_library::{AppLibrary, AppParts, FindPlayer, posters_folder, saved_data};
 use forgaya_tmdb::Addresses;
+use forgaya_trackit::ADDRESS as TRACKIT;
 use forgaya_vault::SystemVault;
 use forgaya_vlc::{VlcPlayer, find_vlc};
 use only_one::Start;
@@ -25,7 +28,7 @@ fn main() -> tauri::Result<()> {
         .plugin(tauri_plugin_dialog::init())
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event
-                && hide_until_the_video_ends(window)
+                && hide_until_all_is_done(window)
             {
                 api.prevent_close();
             }
@@ -46,10 +49,17 @@ fn main() -> tauri::Result<()> {
             commands::keep_name,
             commands::play_video,
             commands::set_watched,
+            commands::follow_account,
+            commands::sign_in,
+            commands::sign_up,
+            commands::answer_joining,
+            commands::sign_out,
+            commands::sync_now,
+            commands::open_trackit_page,
         ])
         .build(tauri::generate_context!())?;
 
-    let parts = match test_parts() {
+    let (parts, account) = match test_parts() {
         Some(parts) => parts,
         None => real_parts(&app)?,
     };
@@ -61,6 +71,9 @@ fn main() -> tauri::Result<()> {
     app.asset_protocol_scope()
         .allow_directory(posters_folder(&parts.data), false)?;
     app.manage(AppLibrary::new(parts));
+    let account = AppAccount::new(account);
+    account.start();
+    app.manage(account);
     sort_early(app.handle().clone());
     if let Some(only_one) = only_one {
         let app = app.handle().clone();
@@ -78,12 +91,27 @@ fn sort_early(app: AppHandle) {
 }
 
 /// While a video plays, closing the window only hides it, because the minutes still
-/// have to be saved. The app ends with the video.
-fn hide_until_the_video_ends(window: &Window) -> bool {
-    let app = window.app_handle().clone();
-    let library = window.state::<AppLibrary>();
+/// have to be saved. The app ends with the video, once that is synced too. The answer is
+/// `false` when the window can close now.
+fn hide_until_all_is_done(window: &Window) -> bool {
+    let leave = || {
+        let app = window.app_handle().clone();
+        move || {
+            app.state::<AppAccount>().finish();
+            app.exit(0);
+        }
+    };
+    if window.state::<AppLibrary>().leave_after_video(leave()) {
+        return window.hide().is_ok();
+    }
 
-    library.leave_after_video(move || app.exit(0)) && window.hide().is_ok()
+    // Most of the time nothing is left to sync. If something is, waiting for it here would
+    // keep the window from going away.
+    let is_hidden = window.state::<AppAccount>().is_busy() && window.hide().is_ok();
+    if is_hidden {
+        thread::spawn(leave());
+    }
+    is_hidden
 }
 
 /// The answer is `false` when there is no window any more.
@@ -99,30 +127,44 @@ fn show_window(app: &AppHandle) -> bool {
     }
 }
 
-fn real_parts(app: &App) -> tauri::Result<AppParts> {
-    Ok(AppParts {
-        data: app.path().app_local_data_dir()?,
-        vault: Box::new(SystemVault::new("Forgaya")),
+fn real_parts(app: &App) -> tauri::Result<(AppParts, AccountParts)> {
+    let data = app.path().app_local_data_dir()?;
+    let account = AccountParts {
+        saved_in: saved_data(&data),
+        vault: Box::new(SystemVault::new("Forgaya", "TrackIt sign-in")),
+        address: TRACKIT.to_owned(),
+        pace: Pace::default(),
+    };
+    let library = AppParts {
+        data,
+        vault: Box::new(SystemVault::new("Forgaya", "TMDB key")),
         tmdb: Addresses::default(),
         // It is looked for each time, so it can be installed while Forgaya is open.
         find_player: vlc_at(find_vlc),
-    })
+    };
+    Ok((library, account))
 }
 
 fn vlc_at(find: impl Fn() -> Option<PathBuf> + Send + Sync + 'static) -> FindPlayer {
     Box::new(move || Some(Box::new(VlcPlayer::new(find()?))))
 }
 
-/// The tests of the window keep their data in a folder of their own, their key in
-/// memory, and ask their own small server instead of TMDB. In place of VLC they can name
-/// another program, and without one there is no VLC. So they never touch a real library
-/// or a real key. An installed app does not have this.
+/// The tests of the window keep their data in a folder of their own, their passwords in
+/// memory, and ask their own small servers instead of TMDB and TrackIt. In place of VLC they can name
+/// another program, and without one there is no VLC. So they never touch a real library,
+/// a real key or a real account. An installed app does not have this.
 #[cfg(debug_assertions)]
-fn test_parts() -> Option<AppParts> {
+fn test_parts() -> Option<(AppParts, AccountParts)> {
     let data = PathBuf::from(std::env::var_os("FORGAYA_TEST_DATA")?);
     let vlc = std::env::var_os("FORGAYA_TEST_VLC").map(PathBuf::from);
     let tmdb = std::env::var("FORGAYA_TEST_TMDB").unwrap_or("http://127.0.0.1:1".to_owned());
-    Some(AppParts {
+    let account = AccountParts {
+        saved_in: saved_data(&data),
+        vault: Box::<memory_vault::MemoryVault>::default(),
+        address: std::env::var("FORGAYA_TEST_TRACKIT").unwrap_or("http://127.0.0.1:1".to_owned()),
+        pace: Pace::default(),
+    };
+    let library = AppParts {
         data,
         vault: Box::<memory_vault::MemoryVault>::default(),
         tmdb: Addresses {
@@ -130,10 +172,11 @@ fn test_parts() -> Option<AppParts> {
             pictures: format!("{tmdb}/t/p"),
         },
         find_player: vlc_at(move || vlc.clone().filter(|vlc| vlc.is_file())),
-    })
+    };
+    Some((library, account))
 }
 
 #[cfg(not(debug_assertions))]
-fn test_parts() -> Option<AppParts> {
+fn test_parts() -> Option<(AppParts, AccountParts)> {
     None
 }

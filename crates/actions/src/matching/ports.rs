@@ -197,7 +197,8 @@ pub trait MatchStore: Send {
 #[error("the password store of the system can not be used: {0}")]
 pub struct VaultError(#[source] pub Box<dyn std::error::Error + Send + Sync>);
 
-/// Keeps the key of the viewer where only their own account can read it.
+/// Keeps the key of the viewer, or another password, where only their own account can read
+/// it.
 pub trait KeyVault: Send + Sync {
     fn key(&self) -> Result<Option<String>, VaultError>;
 

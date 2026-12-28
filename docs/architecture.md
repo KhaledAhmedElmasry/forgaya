@@ -9,7 +9,8 @@ flowchart TD
     app --> folders["Folders<br/>crates/folders"]
     app --> store["Saved data<br/>crates/store"]
     app --> tmdb["TMDB<br/>crates/tmdb"]
-    app --> vault["The key<br/>crates/vault"]
+    app --> trackit["TrackIt<br/>crates/trackit"]
+    app --> vault["Passwords<br/>crates/vault"]
     app --> vlc["VLC<br/>crates/vlc"]
     vlc --> actions
     trial["VLC trial<br/>tools/vlc-trial"] --> actions
@@ -17,19 +18,20 @@ flowchart TD
     folders --> actions
     store --> actions
     tmdb --> actions
+    trackit --> actions
     vault --> actions
     actions --> core["Core rules<br/>crates/core"]
 ```
 
 ## The layers
 
-| Layer       | Folder                                                                                       | Holds                                                                                                         | May use                                   |
-| ----------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| Core rules  | `crates/core`                                                                                | Positions, the 90% rule, the next episode, reading file names, sorting a library, matching titles, movie sets | Nothing else in the project               |
-| Actions     | `crates/actions`                                                                             | What the app can do, and the **ports** it needs                                                               | Core                                      |
-| Connections | `crates/vlc`, `crates/folders`, `crates/store`, `crates/tmdb`, `crates/vault`, later TrackIt | The real parts behind the ports                                                                               | Actions, core                             |
-| App         | `src-tauri`                                                                                  | The window, and the choice of which part sits behind which port                                               | Everything in Rust                        |
-| Screens     | `src`                                                                                        | What the viewer sees                                                                                          | The app, only through `src/shared/bridge` |
+| Layer       | Folder                                                                                          | Holds                                                                                                                                           | May use                                   |
+| ----------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Core rules  | `crates/core`                                                                                   | Positions, the 90% rule, the next episode, reading file names, sorting a library, matching titles, movie sets, joining both sides of an account | Nothing else in the project               |
+| Actions     | `crates/actions`                                                                                | What the app can do, and the **ports** it needs                                                                                                 | Core                                      |
+| Connections | `crates/vlc`, `crates/folders`, `crates/store`, `crates/tmdb`, `crates/trackit`, `crates/vault` | The real parts behind the ports                                                                                                                 | Actions, core                             |
+| App         | `src-tauri`                                                                                     | The window, and the choice of which part sits behind which port                                                                                 | Everything in Rust                        |
+| Screens     | `src`                                                                                           | What the viewer sees                                                                                                                            | The app, only through `src/shared/bridge` |
 
 A **port** is a Rust trait, such as `Player`. A **connection** is the real thing behind it, such as
 `VlcPlayer`. To add another player, write one new crate that implements `Player`. Nothing else
@@ -44,7 +46,9 @@ changes.
 | `MatchStore`    | Saves which title is which, and what TMDB said about it              | `SqliteStore` in `crates/store`   |
 | `PosterFolder`  | Keeps the pictures on the disk                                       | `PosterFiles` in `crates/store`   |
 | `ProgressStore` | Saves what was watched, and where the viewer stopped                 | `SqliteStore` in `crates/store`   |
-| `KeyVault`      | Keeps the TMDB key                                                   | `SystemVault` in `crates/vault`   |
+| `KeyVault`      | Keeps one password: the TMDB key, or the sign-in to TrackIt          | `SystemVault` in `crates/vault`   |
+| `Account`       | Signs in and out, says what the account knows, and takes what is new | `TrackIt` in `crates/trackit`     |
+| `AccountStore`  | Saves who is signed in, and what the account said last               | `SqliteStore` in `crates/store`   |
 
 Cargo enforces the layers: a crate can only use what its `Cargo.toml` lists. Never add a connection
 to `core` or `actions`.
@@ -231,6 +235,100 @@ opened again before that, the first one shows its window and the second one ends
 - If the first one does not answer for 15 seconds, the second one opens all the same. Both can then
   write to the saved data without losing anything.
 
+## How the account stays the same
+
+An account is optional. [trackit.md](trackit.md) has the calls, and what is sent. The screens only
+start things and hear how it goes: nothing waits for a sync.
+
+1. **When.** `src-tauri/src/app_account` has one thread for it. It syncs when Forgaya opens, every 5
+   minutes, every minute while a video plays, when VLC closes, 3 seconds after a mark or a match,
+   and by hand. One sync runs at a time. One that is asked for meanwhile runs after it.
+2. **Ask.** `sync` in `crates/actions` asks the account for everything it knows.
+3. **Join.** It takes the titles that have a match that is sure or picked, by their numbers in TMDB.
+   `join_title` in `crates/core` says for each what is new here and what is new there.
+4. **Save.** What is new here and what the account said are saved in one step. If the viewer watched
+   or marked one of these videos in between, nothing is saved and step 3 begins again.
+5. **Send.** What is new for the account goes to it, and its answer is joined in the same way.
+
+It can stop between any two of these, also when Forgaya is killed, and the next sync ends in the
+same place.
+
+### Whose change it is
+
+The tables `account_titles` and `account_videos` hold what the account said last. What is different
+from that here was changed here, and what is different there was changed there.
+
+- **A missing mark is not an unwatched video.** It can also be missing because a match was corrected
+  or because the TMDB key was removed. So `progress` holds when the viewer took a mark away, in
+  `unmarked_at`, and only that is sent.
+- **A mark is noted before it is sent.** If the answer is lost, the next sync still knows that it
+  was sent, and what the viewer did after that counts.
+- **What the viewer does here** gets a time after all others, as before. What the account brings
+  keeps the time that it has there, but is never later than now.
+- **The account says only when a title changed**, and not when each episode was watched. If a place
+  was saved in the title within the 5 minutes before that, the marks count as older than the place.
+  So Continue goes on in the right episode.
+- **A title that was removed in TrackIt** is remembered as removed. Only something that is watched
+  after that sends it back, with all its marks.
+- **A title that was removed and added again** has a later `addedAt`. What the account said before
+  is then gone, so the marks here are kept, and both sides are joined as for the first time.
+- **A mark takes the minute away** in TrackIt. So when a video that is being watched again gets its
+  mark, its minute goes along.
+
+### More than one account on one computer
+
+What is remembered belongs to one account. When another one signs in, nothing is synced until the
+viewer answers. Then the memory starts anew. If they do not add what was watched here,
+`account.starts_at` holds the last change until then, and nothing up to there is sent.
+
+After signing out, the memory stays. So when the same account signs in again, it goes on where it
+was. Only a new account that is made here with the same address starts anew: TrackIt deletes one
+that is not confirmed, and what the old one said is not about the new one.
+
+### Where the sign-in is
+
+The sign-in is in Windows Credential Manager, as “TrackIt sign-in”. Like the TMDB key, no command
+gives it back to the screens. The password is sent to TrackIt once and not kept. Neither is in an
+error or in a log. Redirects are not followed, so they only go to TrackIt’s own address. The window
+does not remember what is typed in its boxes, because `generalAutofillEnabled` is off.
+
+Only a 401 with the code `UNAUTHORIZED` ends a sign-in. A page that a hotel or a proxy puts in the
+way does not.
+
+### How it is tested
+
+`crates/trackit/tests/pretend` is a small TrackIt that does what trackit.md says. A table of calls
+that the real code of TrackIt was asked too holds it to that. The tests play stories between two
+computers and the website with it, and random ones, until all are quiet. Then all have to agree, and
+nothing that was watched may be lost. `crates/core/tests/account` does the same with thousands of
+stories and the rules alone.
+
+### When Forgaya closes
+
+After the last video, or when a mark still waits, the window is hidden and Forgaya syncs once more,
+for 10 seconds at most. What did not arrive goes the next time that it is open. If Forgaya is opened
+again meanwhile, the new one waits until the old one has ended, and then opens its window.
+
+Known limits:
+
+- With a TrackIt that does not say `addedAt`, a title that is removed and added again between two
+  syncs looks like one whose marks were all taken away. So they are taken away here too.
+- If an account is deleted and made again on the website with the same address, Forgaya takes it for
+  the old one with all titles removed. Then only what is watched after that goes to it.
+- If two Forgayas are open at once, which is rare, and another account signs in in one of them, the
+  other one can go on with the sign-in of the first account until it is closed.
+- After a match is corrected, the marks that went to the wrong title stay in the account.
+- With “only what is watched from now on”, a video that was watched before and is played again is
+  sent with its old mark.
+- The minute of a file with two episodes goes to the first of them. A minute that the account has in
+  the second one is left alone, and is not used for that file.
+- What was watched of a file with two episodes counts for the first one only, if the file is deleted
+  before it was synced.
+- With a wrong clock on one of the computers, the wrong minute can win when both went on. Marks do
+  not depend on clocks.
+- Signing out without the internet leaves the sign-in open on TrackIt until it runs out. Nobody has
+  it then.
+
 ## How Forgaya follows VLC
 
 1. It opens VLC with a web interface that answers only this computer, on a free port, with a new
@@ -286,6 +384,7 @@ Known limits:
 | Forgaya keeps itself to one window with a lock and a port | The plugin of Tauri for it brings a library with a known weakness on Linux                                                                                                 |
 | Matches are saved by name and year, not by path           | They stay when a file moves, and when its folder is chosen again                                                                                                           |
 | TMDB is asked with the certificates of Windows itself     | Windows keeps them up to date                                                                                                                                              |
+| The account sends and gets marks, and never whole lists   | So two computers can change the same title at once and both changes stay                                                                                                   |
 | Tauri stays on version 2                                  | Version 3 is still an alpha                                                                                                                                                |
 | Biome checks and formats the screens                      | One fast tool in place of two                                                                                                                                              |
 | Installers made in the cloud use `x86_64-pc-windows-gnu`  | It builds on Linux with open source tools. The Microsoft route needs Microsoft’s license terms accepted first. Release builds run on Windows with the normal `msvc` target |

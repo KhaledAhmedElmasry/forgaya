@@ -1,5 +1,6 @@
 //! The saved data of Forgaya, in one SQLite file.
 
+mod account;
 mod catalog;
 mod episodes;
 mod posters;

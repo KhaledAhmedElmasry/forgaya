@@ -8,26 +8,29 @@ use windows_native_keyring_store::Store;
 /// One password of Forgaya in Windows Credential Manager.
 pub struct SystemVault {
     app: String,
+    name: String,
     /// What was read or written last. Windows may answer a question from another
     /// thread as it was before a change, so a change is never read back.
     last: Mutex<Option<Last>>,
 }
 
-/// The key, or that there is none.
+/// The password, or that there is none.
 type Last = Option<String>;
 
 impl SystemVault {
-    /// `app` is the name that Windows shows beside the password.
+    /// Windows shows both names beside the password. `name` tells the passwords of one app
+    /// apart.
     #[must_use]
-    pub fn new(app: &str) -> Self {
+    pub fn new(app: &str, name: &str) -> Self {
         Self {
             app: app.to_owned(),
+            name: name.to_owned(),
             last: Mutex::default(),
         }
     }
 
     fn entry(&self) -> Result<Entry, Error> {
-        Store::new()?.build(&self.app, "TMDB key", None)
+        Store::new()?.build(&self.app, &self.name, None)
     }
 
     fn last(&self) -> MutexGuard<'_, Option<Last>> {

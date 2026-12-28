@@ -1,0 +1,500 @@
+import { randomBytes } from 'node:crypto';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import type { AddressInfo } from 'node:net';
+
+// What docs/trackit.md says about the calls, without the real TrackIt. A table of calls,
+// which the real code of TrackIt was asked too, holds this one to it. See
+// docs/development.md.
+
+type MediaType = 'movie' | 'tv';
+type Episode = { season: number; episode: number };
+type Position = { seconds: number; length: number; at: number };
+
+type Video = Partial<Episode> & {
+  at: number;
+  watched?: boolean;
+  position?: Omit<Position, 'at'> | null;
+};
+
+export type Change = {
+  tmdbId: number;
+  mediaType: MediaType;
+  title: string;
+  posterPath: string | null;
+  yearRange: string;
+  videos: Video[];
+};
+
+/** A title in an account. A test may change it. */
+type Item = Omit<Change, 'videos'> & {
+  addedAt: number;
+  changedAt: number;
+  /** The videos that are watched, by `season:episode`. A movie has one, by `''`. */
+  watched: Set<string>;
+  places: Map<string, Position>;
+};
+
+type SignIn = { value: string; endsAt: number };
+
+type User = {
+  email: string;
+  password: string;
+  isVerified: boolean;
+  signIns: SignIn[];
+  items: Map<string, Item>;
+};
+
+type ItemState = 'watched' | 'currentlyWatching' | 'wantToWatch';
+
+/** One account, for a test to look at and to change as the website would. */
+export type WebAccount = ReturnType<typeof webAccount>;
+
+/** `noSync` is a TrackIt from before these calls were there. */
+type Trouble = 'database' | 'tries' | 'noSync';
+
+type Asked = { method: string; path: string; changes: Change[] };
+
+export type FakeTrackIt = {
+  address: string;
+  /** Every call, without its password and its sign-in. */
+  asked: Asked[];
+  /** Makes an account, as if it was made on the website. Its email is confirmed. */
+  addAccount: (email: string, password: string) => void;
+  account: (email: string) => WebAccount;
+  /** Answers with this problem from now on, or with none. */
+  trouble: (trouble: Trouble | null) => void;
+  /** Nobody answers at the address any more. The accounts stay. */
+  goDown: () => Promise<void>;
+  comeBack: () => Promise<void>;
+  stop: () => Promise<void>;
+};
+
+const COOKIE = 'wt_session';
+const DAY = 24 * 60 * 60;
+const SIGN_IN_LASTS = 30 * DAY;
+const RENEWED_UNDER = 15 * DAY;
+const MOST_TITLES = 100;
+const MOST_VIDEOS = 2000;
+
+const now = () => Math.floor(Date.now() / 1000);
+
+/** Starts a small web server on this computer that stands in for TrackIt. */
+export async function startFakeTrackIt(): Promise<FakeTrackIt> {
+  const users = new Map<string, User>();
+  const asked: Asked[] = [];
+  let trouble: Trouble | null = null;
+
+  const answer = async (request: IncomingMessage): Promise<Answer> => {
+    const { method = '', url: path = '' } = request;
+    const body = await bodyOf(request);
+    const changes = (body as { changes?: unknown }).changes;
+    asked.push({ method, path, changes: Array.isArray(changes) ? changes : [] });
+
+    if (trouble === 'database') {
+      return refusal(503, 'SERVICE_UNAVAILABLE', 'The database can not be reached.');
+    }
+    if (trouble === 'tries') {
+      return refusal(429, 'RATE_LIMIT_EXCEEDED', 'Too many tries. Try again later.');
+    }
+    if (trouble === 'noSync' && path === '/api/sync') {
+      return NOT_THERE;
+    }
+    const cookie = cookieOf(request);
+    switch (`${method} ${path}`) {
+      case 'POST /api/auth/signup':
+        return signUp(users, body);
+      case 'POST /api/auth/login':
+        return logIn(users, body);
+      case 'POST /api/auth/logout':
+        return logOut(users, cookie);
+      case 'GET /api/sync':
+        return withUser(users, cookie, everything);
+      case 'POST /api/sync':
+        return withUser(users, cookie, (user) => save(user, changes));
+      default:
+        return NOT_THERE;
+    }
+  };
+
+  const listen = async (port: number) => {
+    const server = createServer(async (request, response) => {
+      send(response, await answer(request));
+    });
+    await new Promise<void>((ready) => server.listen(port, '127.0.0.1', ready));
+    return server;
+  };
+  let server = await listen(0);
+  const { port } = server.address() as AddressInfo;
+  const goDown = async () => {
+    if (server.listening) {
+      server.closeAllConnections();
+      await new Promise((stopped) => server.close(stopped));
+    }
+  };
+
+  return {
+    address: `http://127.0.0.1:${port}`,
+    asked,
+    addAccount: (email, password) => {
+      users.set(email, newUser(email, password, true));
+    },
+    account: (email) => {
+      const user = users.get(email);
+      if (user === undefined) {
+        throw new Error(`Nobody has the address ${email}`);
+      }
+      return webAccount(user);
+    },
+    trouble: (next) => {
+      trouble = next;
+    },
+    goDown,
+    comeBack: async () => {
+      server = await listen(port);
+    },
+    stop: goDown,
+  };
+}
+
+type Answer = { status: number; body: object | string; signIn?: SignIn | null };
+
+const NOT_THERE: Answer = { status: 404, body: '<h1>This page could not be found.</h1>' };
+
+const success = (data: object, signIn?: SignIn | null): Answer => ({
+  status: 200,
+  body: { success: true, data },
+  signIn,
+});
+
+const refusal = (status: number, code: string, message: string): Answer => ({
+  status,
+  body: { success: false, error: { code, message } },
+});
+
+const invalid = (message: string) => refusal(400, 'VALIDATION_ERROR', message);
+
+const signedOut = () => refusal(401, 'UNAUTHORIZED', 'Sign in first.');
+
+function send(response: ServerResponse, { status, body, signIn }: Answer) {
+  const isPage = typeof body === 'string';
+  response.setHeader('Content-Type', isPage ? 'text/html' : 'application/json');
+  if (signIn !== undefined) {
+    const lasts = signIn ? signIn.endsAt - now() : 0;
+    response.setHeader(
+      'Set-Cookie',
+      `${COOKIE}=${signIn?.value ?? ''}; Path=/; Max-Age=${lasts}; HttpOnly; SameSite=Lax`,
+    );
+  }
+  response.writeHead(status);
+  response.end(isPage ? body : JSON.stringify(body));
+}
+
+async function bodyOf(request: IncomingMessage): Promise<object> {
+  let text = '';
+  for await (const part of request.setEncoding('utf8')) {
+    text += part;
+  }
+  try {
+    return JSON.parse(text) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+const cookieOf = ({ headers }: IncomingMessage) =>
+  (headers.cookie ?? '')
+    .split(/;\s*/)
+    .find((cookie) => cookie.startsWith(`${COOKIE}=`))
+    ?.slice(COOKIE.length + 1);
+
+const newUser = (email: string, password: string, isVerified: boolean): User => ({
+  ...{ email, password, isVerified },
+  signIns: [],
+  items: new Map(),
+});
+
+function newSignIn(user: User) {
+  const signIn = {
+    value: randomBytes(24).toString('hex'),
+    endsAt: now() + SIGN_IN_LASTS,
+  };
+  user.signIns.push(signIn);
+  return signIn;
+}
+
+type Form = { email?: unknown; password?: unknown };
+
+const addressIn = ({ email }: Form) => String(email).trim().toLowerCase();
+const isAddress = (email: string) => /^\S+@\S+\.\S+$/.test(email);
+const NO_ADDRESS = 'Please provide a valid email address';
+
+function problemWithPassword(password: unknown) {
+  if (typeof password !== 'string' || password.length < 8) {
+    return 'Password must be at least 8 characters long';
+  }
+  if (password.length > 128) {
+    return 'Password must not exceed 128 characters';
+  }
+  if (!/[a-z]/i.test(password)) {
+    return 'Password must contain at least one letter';
+  }
+  return /\d/.test(password) ? null : 'Password must contain at least one number';
+}
+
+function signUp(users: Map<string, User>, form: Form) {
+  const email = addressIn(form);
+  if (!isAddress(email)) {
+    return invalid(NO_ADDRESS);
+  }
+  const problem = problemWithPassword(form.password);
+  if (problem !== null) {
+    return invalid(problem);
+  }
+  if (users.has(email)) {
+    return refusal(409, 'CONFLICT', 'An account with this email address already exists.');
+  }
+  const user = newUser(email, String(form.password), false);
+  users.set(email, user);
+  const recoveryCodes = Array.from({ length: 10 }, () => randomBytes(5).toString('hex'));
+  return { ...success({ recoveryCodes }, newSignIn(user)), status: 201 };
+}
+
+function logIn(users: Map<string, User>, form: Form) {
+  const email = addressIn(form);
+  if (!isAddress(email)) {
+    return invalid(NO_ADDRESS);
+  }
+  const user = users.get(email);
+  return user && user.password === form.password
+    ? success({}, newSignIn(user))
+    : refusal(401, 'UNAUTHORIZED', 'Invalid email or password');
+}
+
+function logOut(users: Map<string, User>, value: string | undefined) {
+  for (const user of users.values()) {
+    user.signIns = user.signIns.filter((signIn) => signIn.value !== value);
+  }
+  return success({}, null);
+}
+
+function withUser(
+  users: Map<string, User>,
+  value: string | undefined,
+  act: (user: User) => Answer,
+): Answer {
+  for (const user of users.values()) {
+    const signIn = user.signIns.find((one) => one.value === value);
+    if (signIn && signIn.endsAt > now()) {
+      const isRenewed = signIn.endsAt - now() < RENEWED_UNDER;
+      if (isRenewed) {
+        signIn.endsAt = now() + SIGN_IN_LASTS;
+      }
+      return { ...act(user), ...(isRenewed ? { signIn } : {}) };
+    }
+  }
+  return signedOut();
+}
+
+const everything = ({ email, isVerified, items }: User) =>
+  success({ user: { email, isVerified }, items: [...items.values()].map(itemForApp) });
+
+const idOf = (mediaType: MediaType, tmdbId: number) => `${mediaType} ${tmdbId}`;
+
+const videoId = ({ season, episode }: Partial<Episode>) =>
+  season === undefined ? '' : `${season}:${episode}`;
+
+function episodeOf(id: string): Partial<Episode> {
+  const [season, episode] = id.split(':').map(Number);
+  return id === '' ? {} : { season, episode };
+}
+
+function itemForApp(item: Item) {
+  const { tmdbId, mediaType, addedAt, changedAt, watched, places } = item;
+  const seasons = new Map<number, number[]>();
+  for (const id of watched) {
+    const { season, episode } = episodeOf(id);
+    if (season !== undefined && episode !== undefined) {
+      seasons.set(season, [...(seasons.get(season) ?? []), episode]);
+    }
+  }
+  return {
+    tmdbId,
+    mediaType,
+    addedAt,
+    changedAt,
+    watched: watched.has(''),
+    watchedEpisodes: [...seasons]
+      .sort(([one], [other]) => one - other)
+      .map(([season, episodes]) => ({ season, ranges: rangesOf(episodes) })),
+    positions: [...places].map(([id, place]) => ({ ...episodeOf(id), ...place })),
+  };
+}
+
+/** `[1, 2, 3, 5]` becomes `[[1, 3], [5, 5]]`. */
+function rangesOf(numbers: number[]) {
+  const ranges: [number, number][] = [];
+  for (const number of numbers.toSorted((one, other) => one - other)) {
+    const last = ranges.at(-1);
+    if (last && last[1] === number - 1) {
+      last[1] = number;
+    } else {
+      ranges.push([number, number]);
+    }
+  }
+  return ranges;
+}
+
+function save(user: User, changes: unknown): Answer {
+  if (!Array.isArray(changes) || changes.length > MOST_TITLES) {
+    return invalid(`Send at most ${MOST_TITLES} titles.`);
+  }
+  const strange = changes.find((change) => !isChange(change));
+  if (strange !== undefined) {
+    return invalid(`This makes no sense: ${JSON.stringify(strange)}`);
+  }
+  const known = changes as Change[];
+  if (known.reduce((sum, { videos }) => sum + videos.length, 0) > MOST_VIDEOS) {
+    return invalid(`Send at most ${MOST_VIDEOS} videos.`);
+  }
+
+  // A title can be in it twice, and is given back once.
+  const saved = new Set(known.map((change) => saveTitle(user, change)));
+  const items = [...saved].filter((item) => item !== null);
+  return success({ items: items.map(itemForApp) });
+}
+
+const isWhole = (value: unknown, least: number) =>
+  Number.isSafeInteger(value) && (value as number) >= least;
+const isText = (value: unknown, least: number, most: number) =>
+  typeof value === 'string' && value.length <= most && value.trim().length >= least;
+
+function isChange(value: unknown): value is Change {
+  const { tmdbId, mediaType, title, posterPath, yearRange, videos } = (value ??
+    {}) as Partial<Change>;
+  return (
+    isWhole(tmdbId, 1) &&
+    (mediaType === 'movie' || mediaType === 'tv') &&
+    isText(title, 1, 500) &&
+    (posterPath == null || isText(posterPath, 0, 200)) &&
+    (yearRange === undefined || isText(yearRange, 0, 50)) &&
+    Array.isArray(videos) &&
+    videos.length >= 1 &&
+    (mediaType === 'tv' || videos.length === 1) &&
+    videos.every((video) => isVideo(video, mediaType))
+  );
+}
+
+function isVideo(value: unknown, mediaType: MediaType) {
+  const { season, episode, at, watched, position } = (value ?? {}) as Partial<Video>;
+  const isPlaced =
+    mediaType === 'movie'
+      ? season === undefined && episode === undefined
+      : isWhole(season, 0) && isWhole(episode, 0);
+  return (
+    isPlaced &&
+    isWhole(at, 0) &&
+    (watched === undefined || typeof watched === 'boolean') &&
+    (position == null || (isWhole(position.seconds, 0) && isWhole(position.length, 1)))
+  );
+}
+
+function saveTitle(user: User, { videos, ...title }: Change): Item | null {
+  const id = idOf(title.mediaType, title.tmdbId);
+  const item = user.items.get(id) ?? newItem(title);
+  const before = JSON.stringify(itemForApp(item));
+  for (const video of videos) {
+    saveVideo(item, video);
+  }
+  if (!user.items.has(id) && item.watched.size + item.places.size === 0) {
+    return null;
+  }
+  if (JSON.stringify(itemForApp(item)) !== before) {
+    item.changedAt = now();
+  }
+  user.items.set(id, item);
+  return item;
+}
+
+const newItem = (title: Omit<Change, 'videos'>): Item => ({
+  ...title,
+  addedAt: now(),
+  changedAt: now(),
+  watched: new Set(),
+  places: new Map(),
+});
+
+function saveVideo({ watched, places }: Item, video: Video) {
+  const id = videoId(video);
+  const isNewMark = video.watched === true && !watched.has(id);
+  if (video.watched === true) {
+    watched.add(id);
+  } else if (video.watched === false) {
+    watched.delete(id);
+  }
+
+  const isOlder = (places.get(id)?.at ?? 0) > video.at;
+  if (video.position === undefined ? isNewMark : video.position === null && !isOlder) {
+    places.delete(id);
+  } else if (video.position && !isOlder) {
+    const { seconds, length } = video.position;
+    places.set(id, { seconds, length, at: video.at });
+  }
+}
+
+/** The real TrackIt knows how many episodes a series has, and this one does not. */
+function stateOf({ mediaType, watched, places }: Item): ItemState {
+  if (mediaType === 'movie' && watched.has('')) {
+    return 'watched';
+  }
+  const hasEpisode = [...watched].some((id) => id !== '' && !id.startsWith('0:'));
+  const isStarted = [...places.keys()].some((id) => !watched.has(id));
+  return hasEpisode || isStarted ? 'currentlyWatching' : 'wantToWatch';
+}
+
+function webAccount(user: User) {
+  const find = (mediaType: MediaType, tmdbId: number) =>
+    user.items.get(idOf(mediaType, tmdbId));
+
+  return {
+    /** The names of the titles in the account. */
+    titles: () => [...user.items.values()].map(({ title }) => title),
+    find,
+    state: (mediaType: MediaType, tmdbId: number) => {
+      const item = find(mediaType, tmdbId);
+      return item && stateOf(item);
+    },
+    isWatched: (mediaType: MediaType, tmdbId: number, episode: Partial<Episode> = {}) =>
+      find(mediaType, tmdbId)?.watched.has(videoId(episode)) ?? false,
+    /** The minute of a video, or `undefined` if there is none. */
+    place: (mediaType: MediaType, tmdbId: number, episode: Partial<Episode> = {}) =>
+      find(mediaType, tmdbId)?.places.get(videoId(episode)),
+
+    /** The viewer marks a video on the website. The title is added if it is new. */
+    setWatched: (
+      title: Pick<Change, 'mediaType' | 'tmdbId'>,
+      watched: boolean,
+      episode: Partial<Episode> = {},
+    ) => {
+      const id = idOf(title.mediaType, title.tmdbId);
+      const item =
+        user.items.get(id) ??
+        newItem({ title: id, posterPath: null, yearRange: '', ...title });
+      saveVideo(item, { ...episode, at: now(), watched });
+      item.changedAt = now();
+      user.items.set(id, item);
+    },
+    remove: (mediaType: MediaType, tmdbId: number) => {
+      user.items.delete(idOf(mediaType, tmdbId));
+    },
+    confirmEmail: () => {
+      user.isVerified = true;
+    },
+
+    /** The sign-ins that are open, for a test to make one older. */
+    signIns: () => user.signIns,
+    /** As when the viewer signs out everywhere. */
+    endSignIns: () => {
+      user.signIns = [];
+    },
+  };
+}

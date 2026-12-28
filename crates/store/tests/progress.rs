@@ -38,6 +38,7 @@ fn halfway() -> Watch {
         ),
         version: Some("قوارب/Paper Boats.mkv".to_owned()),
         changed_at: 1_800_000_000,
+        unmarked_at: Some(1_790_000_000),
     }
 }
 
@@ -96,6 +97,26 @@ fn other_folders_and_a_removed_key_leave_it_alone() {
 }
 
 #[test]
+fn what_version_0_5_saved_stays() {
+    let disk = tempfile::tempdir().unwrap();
+    let old = rusqlite::Connection::open(disk.path().join("forgaya.db")).unwrap();
+    old.execute_batch(include_str!("version_0_5.sql")).unwrap();
+    drop(old);
+
+    let progress = open(disk.path()).progress().unwrap();
+
+    let left = Watch {
+        version: Some("Paper Boats (2011).mkv".to_owned()),
+        changed_at: 1_790_000_000,
+        unmarked_at: None,
+        ..halfway()
+    };
+    assert_eq!(progress.about(&boats(Some(2011))), left);
+    let watched = Watch::default().marked(true, 1_790_000_001);
+    assert_eq!(progress.about(&tide(1, 2)), watched);
+}
+
+#[test]
 fn a_change_starts_from_what_is_saved() {
     let disk = tempfile::tempdir().unwrap();
     let mut store = open(disk.path());
@@ -114,6 +135,7 @@ fn a_change_starts_from_what_is_saved() {
             watched: true,
             position: None,
             changed_at: NOW,
+            unmarked_at: None,
             ..halfway()
         }
     );

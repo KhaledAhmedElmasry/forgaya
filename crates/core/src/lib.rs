@@ -3,6 +3,7 @@
 //! Nothing in this crate knows about VLC, TMDB, TrackIt, SQLite or Tauri. It
 //! also never touches a disk: it is given the names of files and sorts them.
 
+mod account;
 mod library;
 mod matching;
 mod names;
@@ -12,6 +13,10 @@ mod shelf;
 mod subtitles;
 mod watching;
 
+pub use account::{
+    AccountPlace, AccountTitle, AccountVideo, JoinedTitle, Moment, PlaceToSend, RememberedTitle,
+    RememberedVideo, SentMark, Standing, TitleHere, VideoHere, VideoToSend, join_title,
+};
 pub use library::{
     Episode, FileKind, FoundFile, Library, Movie, Season, Series, Unclear, UnclearReason,
     VideoFile, sort_library,

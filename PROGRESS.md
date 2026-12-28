@@ -1,23 +1,62 @@
 # Progress
 
-Last updated: 27 December 2026
+Last updated: 28 December 2026
 
-**Now:** phases 4 and 5 are built together, as version 0.5.0, and wait for the owner to try them on
-their PC. **Next:** phase 6, on the owner’s word.
+**Now:** phase 6 is built on Forgaya’s side, as version 0.6.0. The changes that TrackIt needs are
+written too, and wait for the owner to review and merge them there. Until those are live, everything
+in 0.6.0 works but the syncing. **Next:** the owner’s try, and then phase 7 on their word.
 
 ## Phases
 
-| #   | Phase      | What it brings                                                                                                       | State                       |
-| --- | ---------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| 1   | Foundation | The repo, the docs, the CI/CD files, an empty app in the approved design, the VLC trial                              | Done, 27 December 2026      |
-| 2   | Scanning   | Choosing folders, then finding movies, series, seasons, episodes and subtitles                                       | Done, 27 December 2026      |
-| 3   | Matching   | TMDB names and posters, the missing parts of movie sets, saved data, the “Needs your help” list                      | Done, 27 December 2026      |
-| 4   | Library    | The home, movies, series, search and settings screens, with the names, pictures and descriptions of episodes         | Waiting for the owner’s try |
-| 5   | Playing    | VLC, saved minutes, resume, Continue watching                                                                        | Waiting for the owner’s try |
-| 6   | TrackIt    | The TrackIt pull request, accounts and sync                                                                          | Not started                 |
-| 7   | Version 1  | A full check of every feature and button, CI/CD switched on, automatic updates, the installer, the merge into `main` | Not started                 |
+| #   | Phase      | What it brings                                                                                                       | State                  |
+| --- | ---------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| 1   | Foundation | The repo, the docs, the CI/CD files, an empty app in the approved design, the VLC trial                              | Done, 27 December 2026 |
+| 2   | Scanning   | Choosing folders, then finding movies, series, seasons, episodes and subtitles                                       | Done, 27 December 2026 |
+| 3   | Matching   | TMDB names and posters, the missing parts of movie sets, saved data, the “Needs your help” list                      | Done, 27 December 2026 |
+| 4   | Library    | The home, movies, series, search and settings screens, with the names, pictures and descriptions of episodes         | Done, 27 December 2026 |
+| 5   | Playing    | VLC, saved minutes, resume, Continue watching                                                                        | Done, 27 December 2026 |
+| 6   | TrackIt    | The TrackIt pull request, accounts and sync                                                                          | Waiting for TrackIt    |
+| 7   | Version 1  | A full check of every feature and button, CI/CD switched on, automatic updates, the installer, the merge into `main` | Not started            |
 
 A phase is finished when its tests pass **and** it works when the owner tries it on their PC.
+
+## Phase 6
+
+The calls, and how both sides become the same, are in [docs/trackit.md](docs/trackit.md).
+
+| Piece                                                           | State                                                                                                                                                                                                                                |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Signing in, signing up with the ten recovery codes, signing out | Tested, also in the real window on Linux                                                                                                                                                                                             |
+| Watched marks and minutes, both ways                            | Tested against a pretend TrackIt, and **against the real new code of TrackIt on a test computer**, with a real MongoDB: marks from the buttons of the website, minutes between two computers, thousands of marks, and random stories |
+| No internet, a slow TrackIt, its database away                  | Nobody is signed out, nothing waits, and both sides agree afterwards. Tested the same way                                                                                                                                            |
+| The sign-in in Windows Credential Manager                       | Tried under Wine only. **Not proven on Windows**                                                                                                                                                                                     |
+| The live TrackIt                                                | **Never contacted.** It does not have the new calls yet                                                                                                                                                                              |
+
+### Decided by the owner
+
+Ten choices, approved on 27 December 2026: “All ten are good”.
+
+1. At the first sign-in both lists join: watched on either side is watched on both.
+2. Something that was started shows in TrackIt under Currently watching, a movie too.
+3. A series that was started in Forgaya has its alerts for new episodes on.
+4. Marks from TrackIt arrive when Forgaya opens, and every 5 minutes while it is open.
+5. A title that is removed in TrackIt keeps its marks in Forgaya, and goes back only when it is
+   watched again.
+6. Signing out keeps the progress on the computer and in TrackIt.
+7. A second account on the same computer: Forgaya asks before it adds the progress to it.
+8. Signing in is in Settings only.
+9. TrackIt’s sign-in of 30 days is renewed while Forgaya is used.
+10. Signing up shows the recovery codes once, and reminds to confirm the email, because TrackIt
+    deletes an account that is not confirmed after 7 days.
+
+### Waiting for the owner
+
+- [ ] Review and merge the pull request in TrackIt. Every push to its `master` goes live
+- [ ] Install version 0.6.0 over the old one. Folders, key and progress should still be there
+- [ ] Try the new rows of episodes in a series
+- [ ] When TrackIt is live: sign in under Settings, and look at both sides after a minute
+- [ ] Mark something on each side, and see it on the other
+- [ ] Stop a movie in the middle, and see it in TrackIt under Watching
 
 ## Phases 4 and 5
 
@@ -61,6 +100,8 @@ None of these stops the work. Each has the smallest answer for now.
 | VLC asks its own question before a broken AVI. Should Forgaya have VLC repair the index by itself? | VLC asks                               |
 | Should a video that is marked as watched while it plays stay marked?                               | Its minute comes back at the next save |
 | When an earlier episode is marked by hand, should Continue go on from there?                       | Yes, because it was marked last        |
+| When a wrong match is corrected, should the mark on the wrong title go from TrackIt?               | It stays there                         |
+| Should Forgaya ask before it closes while new recovery codes are not saved yet?                    | It closes, and the codes are gone      |
 | Should there be a way to take a title out of Continue watching without marking it as watched?      | No                                     |
 | Should marking a whole series ask first? Taking the mark away does not bring the old marks back    | It does not ask                        |
 
@@ -222,11 +263,9 @@ The TMDB key and the login are kept in Windows’ own password store, never in a
 ## Notes for later phases
 
 - **Every phase:** the warning and danger colors are not approved yet, so ask before using them.
-  Phases 3, 4 and 5 did without them.
-- **Phase 6:** TrackIt is `KhaledAhmedElmasry/TrackIt`, a Next.js site with MongoDB Atlas. Its
-  “watched” call is a switch, so sending it twice marks a title unwatched. It needs a call that can
-  be repeated safely, a login for the app, a place for minutes, and a way to ask what changed. The
-  owner also wants to fix other problems in TrackIt then and give it this design: ask for that list.
+  Phases 3 to 6 did without them.
+- **TrackIt’s own problems and its new design** are a task of their own. The owner wants to fix them
+  and give it this design, and will send a list.
 - **Phase 7:** ask the owner what people may do with the installed app, because the code’s copyright
   allows no use at all. Ship the license texts of the libraries and the Inter font with the
   installer.

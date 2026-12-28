@@ -112,9 +112,12 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
     await app.see('//main//a[. = "Wrong title?" or . = "Needs your help"]');
   };
   const isShown = () => hasWindow(app.program);
-  /** The second that the bar shows. */
+  /**
+   * The second that the bar shows. Only its time is read, because the words of the whole
+   * bar can run together, and then `E2` and `0:21` look like `20:21`.
+   */
   const shownSecond = async () => {
-    const words = await app.text(BAR);
+    const words = await app.text(`${BAR}//span[contains(., " of ")]`);
     const [, minutes, seconds] = /(\d+):(\d\d) of/.exec(words) ?? [];
     return Number(minutes) * 60 + Number(seconds);
   };

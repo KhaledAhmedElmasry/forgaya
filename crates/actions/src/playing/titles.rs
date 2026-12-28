@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 use forgaya_core::{
     Episode, EpisodePlace, Library, Movie, SameTitles, Series, TitleKey, VideoFile, VideoKey,
@@ -6,7 +6,7 @@ use forgaya_core::{
 
 /// Finds the files behind what the screens show. Files with different names can be
 /// shown as one title, but what was watched is saved under the name of each file.
-pub(super) struct Titles<'a> {
+pub(crate) struct Titles<'a> {
     same: &'a SameTitles,
     movies: HashMap<TitleKey, Vec<&'a Movie>>,
     series: HashMap<TitleKey, Vec<&'a Series>>,
@@ -14,7 +14,7 @@ pub(super) struct Titles<'a> {
 
 impl<'a> Titles<'a> {
     /// `library` is as the folders are, before titles that are the same are joined.
-    pub(super) fn of(library: &'a Library, same: &'a SameTitles) -> Self {
+    pub(crate) fn of(library: &'a Library, same: &'a SameTitles) -> Self {
         Self {
             same,
             movies: by_title(&library.movies, same),
@@ -23,7 +23,7 @@ impl<'a> Titles<'a> {
     }
 
     /// The copies of a video, each with the name that it is saved under.
-    pub(super) fn copies(&self, video: &VideoKey) -> Vec<(VideoKey, &'a VideoFile)> {
+    pub(crate) fn copies(&self, video: &VideoKey) -> Vec<(VideoKey, &'a VideoFile)> {
         let shown = self.same.shown_as(&video.title);
         let named = |title: TitleKey, files: Vec<&'a VideoFile>| {
             let key = VideoKey {
@@ -52,6 +52,30 @@ impl<'a> Titles<'a> {
                 })
                 .collect(),
         }
+    }
+}
+
+impl Titles<'_> {
+    /// Whether there is a file of a title that is shown under this name.
+    pub(crate) fn has(&self, shown: &TitleKey) -> bool {
+        self.movies.contains_key(shown) || self.series.contains_key(shown)
+    }
+
+    /// The names that a change of this video has to go to, so it stays right if they turn
+    /// out to be two titles. `known` are the names that something is saved under.
+    pub(crate) fn names(
+        &self,
+        video: &VideoKey,
+        known: impl IntoIterator<Item = VideoKey>,
+    ) -> BTreeSet<VideoKey> {
+        let copies = self.copies(video).into_iter();
+        let mut names: BTreeSet<_> = copies.map(|(name, _)| name).collect();
+        if names.is_empty() {
+            // Its file is gone or was never here, but its name still counts.
+            names.insert(video.clone());
+        }
+        names.extend(known);
+        names
     }
 }
 

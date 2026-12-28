@@ -7,6 +7,8 @@ mod ports;
 mod set_watched;
 mod titles;
 
+pub(crate) use titles::Titles;
+
 pub use find_video::{VideoMissing, VideoToPlay, WantedVideo, find_video};
 pub use now_playing::{NowPlaying, Stopping};
 pub use play_video::{PlayError, PlayNews, Rhythm, SAVE_EVERY, play_video};

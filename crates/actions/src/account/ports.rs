@@ -1,0 +1,177 @@
+use std::collections::HashMap;
+use std::fmt;
+
+use forgaya_core::{AccountTitle, RememberedTitle, TitleKind, VideoKey, VideoToSend, Watch};
+use thiserror::Error;
+
+use crate::StoreError;
+
+/// The number of a title in the catalog.
+pub type TitleNumber = (TitleKind, u32);
+
+/// What an account gives after the password, so that Forgaya never keeps that.
+#[derive(Clone, PartialEq, Eq)]
+pub struct SignIn(String);
+
+impl SignIn {
+    #[must_use]
+    pub fn new(words: String) -> Self {
+        Self(words)
+    }
+
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// It opens the account, so it must never end up in a log.
+impl fmt::Debug for SignIn {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("SignIn(hidden)")
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+pub enum AccountError {
+    #[error("the email or the password is wrong")]
+    WrongPassword,
+    #[error("this email has an account already")]
+    EmailTaken,
+    /// It holds the words of the website, such as about a password that is too short.
+    #[error("the account was refused: {0}")]
+    Refused(String),
+    #[error("it was tried too often")]
+    TooManyTries,
+    /// The website ended the sign-in.
+    #[error("the sign-in has ended")]
+    Ended,
+    /// There is no internet, or the website or its database is down.
+    #[error("the account can not be reached")]
+    Unreachable,
+    /// The website does not have the calls that Forgaya needs.
+    #[error("the website is not ready for syncing")]
+    NotReady,
+    #[error("the website gave a strange answer: {0}")]
+    Strange(String),
+}
+
+/// An account that was just made.
+pub struct NewAccount {
+    pub sign_in: SignIn,
+    /// They open the account when the password is forgotten, and are given only once.
+    pub recovery_codes: Vec<String>,
+}
+
+/// An answer of the website, which may bring a new sign-in in place of an old one.
+#[derive(Debug)]
+pub struct Answer<T> {
+    pub value: T,
+    pub renewed: Option<SignIn>,
+}
+
+/// All that Forgaya has to know about an account.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Everything {
+    /// Whether the viewer confirmed their email.
+    pub is_verified: bool,
+    pub titles: HashMap<TitleNumber, AccountTitle>,
+}
+
+/// What was watched of a title, and what the website shows about it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TitleToSend {
+    pub number: TitleNumber,
+    pub title: String,
+    pub poster: Option<String>,
+    /// Such as `2015 - 2019`.
+    pub years: Option<String>,
+    pub videos: Vec<VideoToSend>,
+}
+
+/// A website that keeps what the viewer watched, such as TrackIt.
+pub trait Account: Send + Sync {
+    fn sign_in(&self, email: &str, password: &str) -> Result<SignIn, AccountError>;
+
+    fn sign_up(&self, email: &str, password: &str) -> Result<NewAccount, AccountError>;
+
+    fn sign_out(&self, sign_in: &SignIn) -> Result<(), AccountError>;
+
+    fn everything(&self, sign_in: &SignIn) -> Result<Answer<Everything>, AccountError>;
+
+    /// Sends at most 100 titles with 2,000 videos in all. The answer has those that are in
+    /// the account now. Doing it twice is the same as once.
+    fn send(
+        &self,
+        sign_in: &SignIn,
+        titles: &[TitleToSend],
+    ) -> Result<Answer<HashMap<TitleNumber, AccountTitle>>, AccountError>;
+}
+
+/// The account that this computer syncs with, or did last.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct SavedAccount {
+    /// What is remembered about titles is what this account said.
+    pub email: String,
+    /// Another account is signed in, and the viewer has not said yet whether it gets what
+    /// was watched here.
+    pub joining: Option<String>,
+    pub is_signed_in: bool,
+    /// The website ended the sign-in, and not the viewer.
+    pub has_ended: bool,
+    pub is_verified: bool,
+    /// The last sync that worked, in seconds since 1970.
+    pub synced_at: Option<i64>,
+    /// What was watched here until then is not for this account.
+    pub starts_at: i64,
+    /// Goes up with every sign-in and sign-out, so a sync that is late can not mix them.
+    pub visit: i64,
+}
+
+/// A change of one video under one name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WatchChange {
+    pub video: VideoKey,
+    pub before: Watch,
+    pub after: Watch,
+}
+
+/// What joining both sides gave, to be saved as a whole.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct JoinedChanges {
+    /// The visit that it is for.
+    pub visit: i64,
+    pub watches: Vec<WatchChange>,
+    pub remembered: Vec<(TitleNumber, RememberedTitle)>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Saving {
+    Done,
+    /// The viewer watched or marked one of the videos meanwhile, so nothing was saved.
+    ChangedMeanwhile,
+    /// The viewer signed out meanwhile, so nothing was saved.
+    SignedOut,
+}
+
+/// Remembers who is signed in, and what the account said last.
+pub trait AccountStore {
+    /// It is `None` until someone signs in for the first time.
+    fn account(&self) -> Result<Option<SavedAccount>, StoreError>;
+
+    /// Changes it, with nothing else in between, and gives it as it is then. When the
+    /// `email` becomes another one, all that is remembered about titles is forgotten.
+    fn change_account(
+        &mut self,
+        change: &dyn Fn(Option<SavedAccount>) -> SavedAccount,
+    ) -> Result<SavedAccount, StoreError>;
+
+    /// What the account said last, title by title.
+    fn remembered(&self) -> Result<HashMap<TitleNumber, RememberedTitle>, StoreError>;
+
+    /// Forgets what the account said about all titles.
+    fn forget_titles(&mut self) -> Result<(), StoreError>;
+
+    /// Saves all of it or nothing.
+    fn save_joined(&mut self, changes: &JoinedChanges) -> Result<Saving, StoreError>;
+}

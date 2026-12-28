@@ -21,6 +21,12 @@ export function useProblemWords() {
         return t('problems.vlcFailed', { details: problem.details });
       case 'videoMissing':
         return t('problems.videoMissing', { path: problem.path });
+      case 'accountRefused':
+        return problem.details === ''
+          ? t('problems.accountRefusedOnly')
+          : t('problems.accountRefused', { details: problem.details });
+      case 'trackitStrange':
+        return t('problems.trackitStrange', { details: problem.details });
       case 'fault':
         return t('problems.fault', { details: problem.details });
       default:
