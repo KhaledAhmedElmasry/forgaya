@@ -265,8 +265,8 @@ from that here was changed here, and what is different there was changed there.
   So Continue goes on in the right episode.
 - **A title that was removed in TrackIt** is remembered as removed. Only something that is watched
   after that sends it back, with all its marks.
-- **A title that was removed and added again** has a later `addedAt`. What the account said before is
-  then gone, so the marks here are kept, and both sides are joined as for the first time.
+- **A title that was removed and added again** has a later `addedAt`. What the account said before
+  is then gone, so the marks here are kept, and both sides are joined as for the first time.
 - **A mark takes the minute away** in TrackIt. So when a video that is being watched again gets its
   mark, its minute goes along.
 
@@ -290,10 +290,11 @@ way does not.
 
 ### How it is tested
 
-`crates/trackit/tests/pretend` is a small TrackIt that does what trackit.md says. The tests play
-stories between two computers and the website with it, and random ones, until all are quiet. Then
-all have to agree, and nothing that was watched may be lost. `crates/core/tests/account` does the
-same with thousands of stories and the rules alone.
+`crates/trackit/tests/pretend` is a small TrackIt that does what trackit.md says. A table of calls
+that the real code of TrackIt was asked too holds it to that. The tests play stories between two
+computers and the website with it, and random ones, until all are quiet. Then all have to agree, and
+nothing that was watched may be lost. `crates/core/tests/account` does the same with thousands of
+stories and the rules alone.
 
 ### When Forgaya closes
 
