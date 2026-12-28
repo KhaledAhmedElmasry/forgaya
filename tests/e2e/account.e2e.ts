@@ -1,7 +1,13 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { type AppWindow, makeTestFolder, openAppWindow } from './appWindow';
+import {
+  type AppWindow,
+  makeTestFolder,
+  NORMAL,
+  openAppWindow,
+  SMALLEST,
+} from './appWindow';
 import { type FakeTmdb, MADE_UP_KEY, startFakeTmdb } from './fakeTmdb';
 import { type FakeTrackIt, startFakeTrackIt } from './fakeTrackIt';
 import { fillInFolders, getNames } from './folders';
@@ -71,6 +77,22 @@ const SYNCED = `${CARD}//p[. = "Last synced just now."]`;
 const press = (name: string) => app.press(`${CARD}//button[. = "${name}"]`);
 const account = () => trackit.account(EMAIL);
 
+/** Both sizes, with the whole section in view. */
+async function takePictures(name: string) {
+  for (const [size, file] of [
+    [SMALLEST, `${name}-small`],
+    [NORMAL, name],
+  ] as const) {
+    await app.resize(size);
+    const section = await app.see(CARD);
+    await app.page.executeScript(
+      'arguments[0].scrollIntoView({ block: "center" })',
+      section,
+    );
+    await app.takePicture(file);
+  }
+}
+
 async function fillInForm(email: string, password: string) {
   await app.type(`${CARD}//input[@name = "email"]`, email);
   await app.type(`${CARD}//input[@name = "password"]`, password);
@@ -86,6 +108,7 @@ async function signOut() {
   await app.open('Settings');
   await press('Sign out');
   await app.see(`${CARD}//p[starts-with(., "What you watched stays on this computer")]`);
+  await takePictures('account-sign-out');
   await press('Sign out');
   await app.see(`${CARD}//input[@name = "email"]`);
 }
@@ -118,7 +141,7 @@ test('without an account nothing is sent, and Settings offers one', async () => 
 
   await app.open('Settings');
   await app.see(`${CARD}//p[starts-with(., "You do not need an account.")]`);
-  await app.takePictures('account-signed-out');
+  await takePictures('account-signed-out');
 
   expect(trackit.asked).toEqual([]);
 });
@@ -132,7 +155,7 @@ test('a password that TrackIt refuses is said in its own words', async () => {
   expect(await app.text(`${CARD}//p[@role = "alert"]`)).toMatch(
     /^TrackIt did not accept this\. It says: “.+”$/,
   );
-  await app.takePictures('account-refused');
+  await takePictures('account-refused');
 });
 
 test('a new account shows its codes until they are saved', async () => {
@@ -142,7 +165,7 @@ test('a new account shows its codes until they are saved', async () => {
   await app.see(`${CARD}//h3[. = "Your recovery codes"]`);
   const codes = await app.lines(`${CARD}//ul`);
   expect(codes).toHaveLength(10);
-  await app.takePictures('account-codes');
+  await takePictures('account-codes');
   await app.open('Home');
   await app.open('Settings');
   expect(await app.lines(`${CARD}//ul`)).toEqual(codes);
@@ -165,13 +188,13 @@ test('what was watched before there was an account is in it', async () => {
 
 test('the reminder to confirm the email goes away once that is done', async () => {
   await app.see(`${CARD}//p[contains(., "7 days")]`);
-  await app.takePictures('account-not-confirmed');
+  await takePictures('account-not-confirmed');
 
   account().confirmEmail();
   await syncNow();
 
   await expect.poll(app.words, SOON).not.toContain('7 days');
-  await app.takePictures('account-signed-in');
+  await takePictures('account-signed-in');
 });
 
 test('a mark made here is soon in the account, and so is taking it away', async () => {
@@ -235,6 +258,10 @@ test.skipIf(missing !== null)(
     expect(account().state('movie', KITES)).toBe('currentlyWatching');
 
     await viewer.goTo(50);
+    // Forgaya looks twice a second, and has to see it before VLC is gone.
+    await app.see(
+      '//section[@aria-label = "Playing in VLC"]//span[starts-with(., "0:5")]',
+    );
     const { time } = await viewer.status();
     await viewer.close();
     await expect
@@ -255,7 +282,7 @@ test('without TrackIt everything works, and what was missed is sent later', asyn
   await app.open('Settings');
   await press('Sync now');
   await app.see(`${CARD}//p[starts-with(., "TrackIt can not be reached.")]`);
-  await app.takePictures('account-unreachable');
+  await takePictures('account-unreachable');
   await app.open('Movies');
   await app.see('//a[@aria-label = "The Night Bakery 2023"]');
   expect(await app.words()).not.toContain('TrackIt');
@@ -275,7 +302,7 @@ test('a database that is away signs nobody out', async () => {
   trackit.trouble('noSync');
   await press('Sync now');
   await app.see(`${CARD}//p[starts-with(., "TrackIt is not ready for Forgaya yet.")]`);
-  await app.takePictures('account-not-ready');
+  await takePictures('account-not-ready');
 
   trackit.trouble(null);
   await syncNow();
@@ -287,7 +314,7 @@ test('a sign-in that ended asks for the password again, and the marks stay', asy
   await app.open('Settings');
   await press('Sync now');
   await app.see(`${CARD}//p[starts-with(., "TrackIt ended your sign-in.")]`);
-  await app.takePictures('account-ended');
+  await takePictures('account-ended');
   await openTitle('Movies', 'Foggy Harbor 2008');
   await app.see(UNMARK);
 
@@ -295,6 +322,7 @@ test('a sign-in that ended asks for the password again, and the marks stay', asy
   await fillInForm(EMAIL, 'madeup9999');
   await press('Sign in');
   await app.see(`${CARD}//p[. = "The email or the password is not right."]`);
+  await takePictures('account-wrong-password');
   await signIn(EMAIL);
 
   // The same account as before, so there is nothing to ask.
@@ -305,7 +333,7 @@ test('signing out ends the sign-in there too, and keeps the marks here', async (
   rememberSignIns();
   expect(account().signIns()).toHaveLength(1);
   await signOut();
-  await app.takePictures('account-signed-out-again');
+  await takePictures('account-signed-out-again');
 
   await expect.poll(() => account().signIns(), SOON).toEqual([]);
   await openTitle('Movies', 'Foggy Harbor 2008');
@@ -322,7 +350,7 @@ test('another account is asked about first, and gets only what comes after', asy
   const words = await app.text(CARD);
   expect(words).toContain(EMAIL);
   expect(words).toContain(OTHER);
-  await app.takePictures('account-joining');
+  await takePictures('account-joining');
   // Nothing goes there before the viewer has answered.
   expect(trackit.asked.slice(before).flatMap(({ changes }) => changes)).toEqual([]);
 
