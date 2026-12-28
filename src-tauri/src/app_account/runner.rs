@@ -1,3 +1,4 @@
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -62,12 +63,12 @@ impl Runner {
     }
 
     /// Calls `sync` whenever it is time, and never comes back. `tell` is called when one
-    /// begins and when it has ended.
+    /// begins and when it has ended. If `sync` panics, that is the end of that one only.
     pub(super) fn run(&self, sync: &dyn Fn(), tell: &dyn Fn()) -> ! {
         loop {
             self.wait_for_the_next();
             tell();
-            sync();
+            let _ = catch_unwind(AssertUnwindSafe(sync));
             {
                 let mut state = self.state();
                 state.is_running = false;
@@ -115,8 +116,10 @@ impl Runner {
         self.changed.notify_all();
     }
 
+    /// Whether one runs, or begins at this moment.
     pub(super) fn is_running(&self) -> bool {
-        self.state().is_running
+        let state = self.state();
+        state.is_running || state.next().is_some_and(|next| next <= Instant::now())
     }
 
     pub(super) fn is_busy(&self) -> bool {

@@ -13,7 +13,7 @@ mod playing;
 pub use account::{
     Account, AccountError, AccountStore, Answer, Everything, JoinedChanges, NewAccount,
     SavedAccount, Saving, SignIn, SyncEnd, SyncError, SyncStore, TitleNumber, TitleToSend,
-    WatchChange, answer_joining, end_sign_in, start_sign_in, sync,
+    WatchChange, answer_joining, end_sign_in, forget_deleted_account, start_sign_in, sync,
 };
 pub use follow_playback::follow_playback;
 pub use library::{

@@ -78,13 +78,14 @@ impl NowPlaying {
     }
 
     /// Calls `leave` when the video that plays now has ended. The answer is `false`
-    /// when nothing plays, and then `leave` is not called.
+    /// when nothing plays. Then `leave` is not called, and the app ends at once.
     pub fn leave_after(&self, leave: impl FnOnce() + Send + 'static) -> bool {
         let mut state = locked(&self.state);
         let is_playing = state.open > 0;
         if is_playing {
             state.leave = Some(Box::new(leave));
         }
+        state.has_left |= !is_playing;
         is_playing
     }
 

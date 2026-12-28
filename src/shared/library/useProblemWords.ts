@@ -22,7 +22,9 @@ export function useProblemWords() {
       case 'videoMissing':
         return t('problems.videoMissing', { path: problem.path });
       case 'accountRefused':
-        return t('problems.accountRefused', { details: problem.details });
+        return problem.details === ''
+          ? t('problems.accountRefusedOnly')
+          : t('problems.accountRefused', { details: problem.details });
       case 'trackitStrange':
         return t('problems.trackitStrange', { details: problem.details });
       case 'fault':

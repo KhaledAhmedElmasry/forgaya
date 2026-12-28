@@ -216,3 +216,37 @@ fn signing_out_before_the_answer_leaves_the_first_account_as_it_was() {
     assert_eq!(back.joining, None);
     assert_eq!(store.remembered().unwrap().len(), 3);
 }
+
+// One such number would otherwise stop every sync, because all is saved or nothing.
+#[test]
+fn a_place_that_no_video_has_is_saved_all_the_same() {
+    let disk = tempfile::tempdir().unwrap();
+    let mut store = open(disk.path());
+    let visit = start_sign_in(&mut store, EMAIL, true).unwrap().visit;
+    let endless = Duration::from_secs(u64::MAX);
+    let position = PlaybackPosition::new(endless, endless);
+    let mut remembered = remembered(Standing::There);
+    remembered.videos.get_mut(&None).unwrap().said.place = position.map(|position| AccountPlace {
+        position,
+        at: i64::MAX,
+    });
+    let changes = JoinedChanges {
+        visit,
+        watches: vec![WatchChange {
+            video: boats(),
+            before: Watch::default(),
+            after: Watch {
+                position,
+                changed_at: 5,
+                ..Watch::default()
+            },
+        }],
+        remembered: vec![((TitleKind::Movie, 5), remembered)],
+    };
+
+    assert_eq!(store.save_joined(&changes).unwrap(), Saving::Done);
+
+    assert_eq!(store.remembered().unwrap().len(), 1);
+    let saved = store.progress().unwrap().about(&boats()).position;
+    assert!(saved.unwrap().elapsed() > Duration::from_hours(1_000_000));
+}

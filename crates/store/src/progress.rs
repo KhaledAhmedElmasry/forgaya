@@ -171,6 +171,9 @@ pub(crate) fn episode_from(row: &Row, column: usize) -> rusqlite::Result<Option<
     }))
 }
 
+/// SQLite has no larger number than this one, and refuses to save it.
+const MOST: u64 = i64::MAX.unsigned_abs();
+
 pub(crate) fn milliseconds(time: Duration) -> u64 {
-    u64::try_from(time.as_millis()).unwrap_or(u64::MAX)
+    u64::try_from(time.as_millis()).map_or(MOST, |time| time.min(MOST))
 }

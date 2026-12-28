@@ -37,7 +37,8 @@ pub enum Problem {
     },
     WrongPassword,
     EmailTaken,
-    /// `details` are the words of TrackIt, such as about a password that is too short.
+    /// `details` are the words of TrackIt, such as about a password that is too short. They
+    /// can be empty.
     AccountRefused {
         details: String,
     },

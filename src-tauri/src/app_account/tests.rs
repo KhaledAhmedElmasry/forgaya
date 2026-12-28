@@ -3,6 +3,7 @@
 
 use std::fs;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver};
 use std::time::Instant;
 
@@ -36,19 +37,38 @@ const FAST: Pace = Pace {
 
 /// The passwords outlive the app, as they do in Windows.
 #[derive(Clone, Default)]
-struct SharedVault(Arc<MemoryVault>);
+struct SharedVault {
+    kept: Arc<MemoryVault>,
+    is_locked: Arc<AtomicBool>,
+}
+
+impl SharedVault {
+    /// From now on it can be read, but not changed.
+    fn lock(&self) {
+        self.is_locked.store(true, Ordering::SeqCst);
+    }
+
+    fn may_change(&self) -> Result<(), VaultError> {
+        if self.is_locked.load(Ordering::SeqCst) {
+            return Err(VaultError("it is locked".into()));
+        }
+        Ok(())
+    }
+}
 
 impl KeyVault for SharedVault {
     fn key(&self) -> Result<Option<String>, VaultError> {
-        self.0.key()
+        self.kept.key()
     }
 
     fn save_key(&self, key: &str) -> Result<(), VaultError> {
-        self.0.save_key(key)
+        self.may_change()?;
+        self.kept.save_key(key)
     }
 
     fn forget_key(&self) -> Result<(), VaultError> {
-        self.0.forget_key()
+        self.may_change()?;
+        self.kept.forget_key()
     }
 }
 
@@ -135,14 +155,24 @@ impl Viewer {
         store.save_title(TitleKind::Movie, &about).unwrap();
     }
 
+    fn saved_in(&self) -> PathBuf {
+        self.disk.path().join("forgaya.db")
+    }
+
     fn store(&self) -> SqliteStore {
-        SqliteStore::open(&self.disk.path().join("forgaya.db")).unwrap()
+        SqliteStore::open(&self.saved_in()).unwrap()
     }
 
     /// Opens Forgaya, and gives what the screens hear, the state now first.
     fn open(&self) -> (AppAccount, Value, Screens) {
+        let opened = self.open_without_syncing();
+        opened.0.start();
+        opened
+    }
+
+    fn open_without_syncing(&self) -> (AppAccount, Value, Screens) {
         let account = AppAccount::new(AccountParts {
-            saved_in: self.disk.path().join("forgaya.db"),
+            saved_in: self.saved_in(),
             vault: Box::new(self.vault.clone()),
             address: self.site.address.clone(),
             pace: FAST,
@@ -151,7 +181,6 @@ impl Viewer {
         let now = account
             .follow(move |event| tell.send(json_of(event)).is_ok())
             .unwrap();
-        account.start();
         (account, json_of(&now), Screens(told))
     }
 
@@ -188,6 +217,14 @@ impl Viewer {
 
 fn json_of(message: &impl serde::Serialize) -> Value {
     serde_json::to_value(message).unwrap()
+}
+
+fn wait_until(is_it: impl Fn() -> bool) {
+    let start = Instant::now();
+    while !is_it() {
+        assert!(start.elapsed() < Duration::from_secs(5));
+        thread::sleep(Duration::from_millis(10));
+    }
 }
 
 #[test]
@@ -249,6 +286,81 @@ fn a_new_account_gives_its_codes_once_and_asks_to_confirm_the_email() {
     let done = screens.wait_for_sync("done");
     assert_eq!(done["isVerified"], false);
     assert_eq!(done["email"], "new@example.com");
+}
+
+// They come only once, and there is an account by then.
+#[test]
+fn the_codes_of_a_new_account_come_also_when_the_sign_in_can_not_be_kept() {
+    let viewer = Viewer::new();
+    let (account, _, _screens) = viewer.open();
+    wait_until(|| !account.is_busy());
+    viewer.vault.lock();
+
+    let codes = account.sign_up("new@example.com", PASSWORD).unwrap();
+
+    assert_eq!(codes.len(), 10);
+    assert!(
+        !viewer
+            .store()
+            .account()
+            .unwrap()
+            .unwrap_or_default()
+            .is_signed_in
+    );
+}
+
+// TrackIt deletes an account that is not confirmed, and the same address can have a new one.
+#[test]
+fn a_new_account_with_the_address_of_a_deleted_one_gets_everything_again() {
+    // The pretend one takes these for two accounts, and Forgaya for the same address.
+    const AGAIN: &str = "Viewer@example.com";
+    let viewer = Viewer::new();
+    viewer.mark(true);
+    let (account, screens) = viewer.signed_in();
+    assert!(viewer.is_watched_there());
+    viewer.site.end_sign_ins();
+    account.sync_now();
+    screens.wait_for_state("signedOut");
+
+    account.sign_up(AGAIN, PASSWORD).unwrap();
+    account.finish();
+
+    let boats = viewer.site.title(AGAIN, BOATS);
+    assert!(boats.is_some_and(|boats| boats.watched.contains(&None)));
+}
+
+#[test]
+fn signing_in_again_says_at_once_that_it_syncs() {
+    let viewer = Viewer::new();
+    let (account, _screens) = viewer.signed_in();
+    account.sign_out().unwrap();
+    let (account, _, screens) = viewer.open_without_syncing();
+
+    account.sign_in(VIEWER, PASSWORD).unwrap();
+
+    let now = screens.wait_for_state("signedIn");
+    assert_eq!(now["sync"], json!({ "state": "running" }));
+}
+
+#[test]
+fn saved_data_that_can_not_be_read_for_a_while_does_not_end_the_syncing() {
+    let viewer = Viewer::new();
+    let (account, screens) = viewer.signed_in();
+    account.finish();
+    drop((account, screens));
+    viewer.mark(true);
+    let (account, _, _screens) = viewer.open_without_syncing();
+    let (saved, away) = (viewer.saved_in(), viewer.disk.path().join("away"));
+    fs::rename(&saved, &away).unwrap();
+    fs::write(&saved, "This is not what was saved. ".repeat(100)).unwrap();
+    account.start();
+    thread::sleep(Duration::from_millis(300));
+
+    fs::rename(&away, &saved).unwrap();
+    account.sync_now();
+    account.finish();
+
+    assert!(viewer.is_watched_there());
 }
 
 #[test]
@@ -377,11 +489,20 @@ fn signing_out_works_without_the_internet_and_keeps_the_marks() {
     assert!(viewer.is_watched());
     // TrackIt hears of it as soon as it can be reached.
     viewer.site.be_in(Trouble::None);
-    let start = Instant::now();
-    while viewer.site.sign_ins() > 0 {
-        assert!(start.elapsed() < Duration::from_secs(5));
-        thread::sleep(Duration::from_millis(10));
-    }
+    wait_until(|| viewer.site.sign_ins() == 0);
+}
+
+#[test]
+fn a_sign_in_that_can_not_be_removed_here_is_ended_there() {
+    let viewer = Viewer::new();
+    let (account, screens) = viewer.signed_in();
+    viewer.vault.lock();
+
+    let problem = account.sign_out().unwrap_err();
+
+    assert_eq!(json_of(&problem)["kind"], "keyStoreUnusable");
+    screens.wait_for_state("signedOut");
+    wait_until(|| viewer.site.sign_ins() == 0);
 }
 
 #[test]
@@ -454,17 +575,35 @@ fn closing_waits_only_for_a_while() {
 }
 
 #[test]
+fn a_sync_that_breaks_off_is_not_the_last_one() {
+    let runner = Arc::new(Runner::new(FAST));
+    let times = Arc::new(AtomicUsize::new(0));
+    let (running, counted) = (Arc::clone(&runner), Arc::clone(&times));
+    thread::spawn(move || {
+        running.run(
+            &|| {
+                let is_first = counted.fetch_add(1, Ordering::SeqCst) == 0;
+                assert!(!is_first, "this panic is part of the test");
+            },
+            &|| {},
+        );
+    });
+    runner.turn(true);
+    wait_until(|| times.load(Ordering::SeqCst) == 1 && !runner.is_busy());
+
+    runner.ask_within(Duration::ZERO);
+
+    wait_until(|| times.load(Ordering::SeqCst) == 2 && !runner.is_busy());
+}
+
+#[test]
 fn a_sign_in_that_nobody_uses_is_forgotten_at_the_next_start() {
     let viewer = Viewer::new();
     viewer.vault.save_key("left over").unwrap();
 
     let _open = viewer.open();
 
-    let start = Instant::now();
-    while viewer.vault.key().unwrap().is_some() {
-        assert!(start.elapsed() < Duration::from_secs(5));
-        thread::sleep(Duration::from_millis(10));
-    }
+    wait_until(|| viewer.vault.key().unwrap().is_none());
 }
 
 #[test]

@@ -202,3 +202,18 @@ test('a library that can not be loaded after a sync stays as it is, without a wo
   expect(asked.filter(({ command }) => command === 'library')).toHaveLength(2);
   expect(library.getState()).toEqual(before);
 });
+
+test('F5 asks before it takes away codes that are not saved', async () => {
+  const { store } = await openStore({
+    follow_account: () => SIGNED_OUT,
+    sign_up: () => CODES,
+  });
+  const leaves = () =>
+    window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+
+  await store.signUp(EMAIL, PASSWORD);
+  expect(leaves()).toBe(false);
+
+  store.codesAreSaved();
+  expect(leaves()).toBe(true);
+});

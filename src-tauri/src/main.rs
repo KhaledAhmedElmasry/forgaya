@@ -93,22 +93,24 @@ fn sort_early(app: AppHandle) {
 /// have to be saved. The app ends with the video, once that is synced too. The answer is
 /// `false` when the window can close now.
 fn hide_until_all_is_done(window: &Window) -> bool {
-    let app = window.app_handle().clone();
-    let library = window.state::<AppLibrary>();
-    let is_playing = library.leave_after_video(move || {
-        app.state::<AppAccount>().finish();
-        app.exit(0);
-    });
-    if is_playing {
+    let leave = || {
+        let app = window.app_handle().clone();
+        move || {
+            app.state::<AppAccount>().finish();
+            app.exit(0);
+        }
+    };
+    if window.state::<AppLibrary>().leave_after_video(leave()) {
         return window.hide().is_ok();
     }
 
-    // Most of the time nothing is left to sync, and then this takes no time.
-    let account = window.state::<AppAccount>();
-    if account.is_busy() && window.hide().is_ok() {
-        account.finish();
+    // Most of the time nothing is left to sync. If something is, waiting for it here would
+    // keep the window from going away.
+    let is_hidden = window.state::<AppAccount>().is_busy() && window.hide().is_ok();
+    if is_hidden {
+        thread::spawn(leave());
     }
-    false
+    is_hidden
 }
 
 /// The answer is `false` when there is no window any more.

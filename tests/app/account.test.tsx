@@ -114,6 +114,10 @@ const REFUSALS: [Problem, string][] = [
     'TrackIt did not accept this. It says: “Enter a valid email address.”',
   ],
   [
+    { kind: 'accountRefused', details: '' },
+    'TrackIt did not accept this. Check the email and the password.',
+  ],
+  [
     { kind: 'tooManyTries' },
     'There were too many tries. Wait a few minutes, then try again.',
   ],
@@ -232,6 +236,20 @@ test('the codes of a new account stay on every page until they are saved', async
   expect(account.getByText('Last synced just now.')).toBeVisible();
   expect(await hasFocusInside()).toBe(true);
   expect(document.body.innerHTML).not.toContain(CODES[0]);
+});
+
+test('the codes of an account that could not be signed in show too', async () => {
+  const { user } = openSettings(SIGNED_OUT, { sign_up: () => CODES });
+  await user.click(await button('Create an account'));
+  await fillIn(user);
+  await user.click(await button('Create account'));
+  expect(await screen.findByText(CODES[0] as string)).toBeVisible();
+
+  await user.click(await button('I saved them'));
+
+  const account = await section();
+  expect(await account.findByLabelText('Email')).toBeVisible();
+  expect(await button('Sign in')).toBeVisible();
 });
 
 async function openCodes() {

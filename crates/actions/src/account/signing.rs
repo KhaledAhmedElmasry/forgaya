@@ -14,7 +14,7 @@ pub fn start_sign_in(
             email: email.to_owned(),
             ..SavedAccount::default()
         });
-        let is_same = account.email.eq_ignore_ascii_case(email);
+        let is_same = is_same_address(&account.email, email);
         account.joining = (!is_same).then(|| email.to_owned());
         account.is_signed_in = true;
         account.has_ended = false;
@@ -22,6 +22,20 @@ pub fn start_sign_in(
         account.visit += 1;
         account
     })
+}
+
+/// A new account was made with this address. If one with the same address was used here, it
+/// was deleted, and what it said is not about the new one. Otherwise its titles would look
+/// like they were removed from the new one.
+pub fn forget_deleted_account(store: &mut dyn AccountStore, email: &str) -> Result<(), StoreError> {
+    match store.account()? {
+        Some(before) if is_same_address(&before.email, email.trim()) => store.forget_titles(),
+        _ => Ok(()),
+    }
+}
+
+fn is_same_address(one: &str, other: &str) -> bool {
+    one.eq_ignore_ascii_case(other)
 }
 
 /// The viewer says whether the other account gets what was watched here so far. What that

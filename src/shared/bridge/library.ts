@@ -167,7 +167,7 @@ export type Problem =
   | { kind: 'videoMissing'; path: string }
   | { kind: 'wrongPassword' }
   | { kind: 'emailTaken' }
-  /** In the words of TrackIt, such as about a password that is too short. */
+  /** In the words of TrackIt, such as about a short password. They can be empty. */
   | { kind: 'accountRefused'; details: string }
   | { kind: 'tooManyTries' }
   | { kind: 'trackitUnreachable' }

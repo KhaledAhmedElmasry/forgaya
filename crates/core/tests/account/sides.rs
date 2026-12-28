@@ -202,6 +202,15 @@ impl Account {
         title.changed_at = now;
     }
 
+    /// The website has this place, with a time that it made up.
+    pub fn place(&mut self, video: Video, to: u64, at: i64) {
+        let title = self.0.get_or_insert_default();
+        title.videos.entry(video).or_default().place = Some(AccountPlace {
+            position: second(to),
+            at,
+        });
+    }
+
     pub fn known(&self, video: Video) -> (bool, Option<u64>) {
         let title = self.0.as_ref().expect("the account has the title");
         let known = title.videos.get(&video).copied().unwrap_or_default();
