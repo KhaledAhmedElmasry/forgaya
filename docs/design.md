@@ -59,13 +59,14 @@ changed. See [tmdb.md](tmdb.md#tmdbs-rules).
 | Movies, Series    | Posters in a grid                                                                                                                             |
 | A movie, a series | The poster, the description, Play or Continue, “Mark as watched”. A series has [its seasons and episodes](#the-episodes-of-a-series) under it |
 | A set             | Its movies, and the parts that are missing                                                                                                    |
+| Settings          | The folders, the TMDB key, the TrackIt account and About                                                                                      |
 | Search            | Movies, sets and series, while the viewer types                                                                                               |
 | “Wrong title?”    | Picks another title of TMDB                                                                                                                   |
 
 ![The app with a video that plays](assets/app-playing.png)
 
-Two things were not on the approved pictures. They use the same colors and shapes, and wait for
-the owner’s word:
+Two things were not on the approved pictures. They use the same colors and shapes, and wait for the
+owner’s word:
 
 - **The bar “Playing in VLC”**, under the page while a video plays. Problems with playing show there
   too.
