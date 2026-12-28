@@ -4,11 +4,12 @@ use std::collections::{HashMap, HashSet};
 
 use forgaya_actions::{Dated, MatchStore, SavedCatalog, SavedMatch, StoreError};
 use forgaya_core::{
-    CatalogEpisode, CatalogTitle, Collection, CollectionPart, MatchState, TitleKey, TitleKind,
+    CatalogEpisode, CatalogTitle, Collection, CollectionPart, EpisodePlace, MatchState, TitleKey,
+    TitleKind,
 };
 use rusqlite::{Connection, params};
 
-use crate::episodes::{read_episodes, write_episodes};
+use crate::episodes::{read_episodes, read_overviews, write_episodes};
 use crate::{Failure, SqliteStore};
 
 impl MatchStore for SqliteStore {
@@ -20,6 +21,13 @@ impl MatchStore for SqliteStore {
             incomplete: read_incomplete(&self.connection)?,
             episodes: read_episodes(&self.connection)?,
         })
+    }
+
+    fn episode_overviews(
+        &self,
+        series: &TitleKey,
+    ) -> Result<Vec<(EpisodePlace, String)>, StoreError> {
+        Ok(read_overviews(&self.connection, series)?)
     }
 
     fn save_match(&mut self, key: &TitleKey, saved: SavedMatch) -> Result<(), StoreError> {

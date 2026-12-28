@@ -68,15 +68,11 @@ const ALL_PICTURES: [&str; 6] = [
     "wide5.jpg",
 ];
 
-fn saved_overview(disk: &TempDir, season: u16, number: u16) -> String {
-    Connection::open(disk.path().join("app data/forgaya.db"))
-        .unwrap()
-        .query_row(
-            "SELECT overview FROM catalog_episodes WHERE season = ?1 AND number = ?2",
-            [season, number],
-            |row| row.get(0),
-        )
-        .unwrap()
+/// What the page of the only series asks for when it opens.
+fn overviews(app: &AppLibrary) -> Value {
+    let key = library(app)["series"][0]["key"].take();
+    let key: KeyMessage = serde_json::from_value(key).unwrap();
+    json_of(&app.episode_overviews(&key).unwrap())
 }
 
 #[test]
@@ -101,9 +97,10 @@ fn descriptions_wide_pictures_and_episodes_are_on_the_screen_and_stay() {
         panic!("{series}")
     };
     assert_eq!(second["title"], "Watch 2");
-    // No page shows it, and it would be most of the message. It is saved all the same.
+    // It would be most of the message, so the page of the series asks for it.
     assert_eq!(second.get("overview"), None);
-    assert_eq!(saved_overview(&disk, 1, 2), "Something happens.");
+    let words = |season, episode| json!({ "season": season, "episode": episode, "overview": "Something happens." });
+    assert_eq!(overviews(&app), json!([words(0, 1), words(1, 2)]));
     assert_eq!(second["minutes"], 42);
     assert!(fs::exists(second["still"].as_str().unwrap()).unwrap());
     assert_eq!(unknown["title"], Value::Null);
@@ -131,6 +128,7 @@ fn nothing_of_the_details_is_left_without_a_key() {
     let series = &library(&app)["series"][0];
     assert_eq!(series["overview"], Value::Null);
     assert_eq!(series["seasons"][1]["episodes"][0]["title"], Value::Null);
+    assert_eq!(overviews(&app), json!([]));
 }
 
 #[test]

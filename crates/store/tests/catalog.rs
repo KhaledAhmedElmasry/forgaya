@@ -5,7 +5,8 @@ use std::thread;
 
 use forgaya_actions::{Dated, LibraryFolders, LibraryStore, MatchStore, SavedMatch};
 use forgaya_core::{
-    CatalogEpisode, CatalogTitle, Collection, CollectionPart, MatchState, TitleKey, TitleKind,
+    CatalogEpisode, CatalogTitle, Collection, CollectionPart, EpisodePlace, MatchState, TitleKey,
+    TitleKind,
 };
 use forgaya_store::SqliteStore;
 
@@ -106,6 +107,47 @@ fn the_episodes_of_a_series_come_back() {
     assert_eq!(known.len(), 2);
     assert_eq!(known[&5], read.value);
     assert_eq!(known[&6], [bare]);
+}
+
+#[test]
+fn the_descriptions_of_one_series_come_alone() {
+    let disk = tempfile::tempdir().unwrap();
+    let mut store = open(disk.path());
+    let series = |name: &str, year| TitleKey {
+        kind: TitleKind::Series,
+        name: name.to_owned(),
+        year,
+    };
+    // Two folders of the same series, a remake, and a movie with the name of the series.
+    let movie = TitleKey {
+        kind: TitleKind::Movie,
+        ..series("tide", None)
+    };
+    for (key, id) in [
+        (series("tide", None), 5),
+        (series("thetide", None), 5),
+        (series("tide", Some(2020)), 6),
+        (movie, 6),
+    ] {
+        store
+            .save_match(&key, saved(MatchState::Sure, Some(id)))
+            .unwrap();
+    }
+    let mut of_five = episodes(1, &[(2, 1), (1, 1), (1, 2)]);
+    of_five.value[2].overview = None;
+    store.save_episodes(5, &of_five).unwrap();
+    store.save_episodes(6, &episodes(1, &[(4, 7)])).unwrap();
+
+    let places = |key: &TitleKey| -> Vec<_> {
+        let found = store.episode_overviews(key).unwrap();
+        assert!(found.iter().all(|(_, words)| words == "Something happens."));
+        let place = |(place, _): &(EpisodePlace, String)| (place.season, place.episode);
+        found.iter().map(place).collect()
+    };
+    assert_eq!(places(&series("tide", None)), [(1, 1), (2, 1)]);
+    assert_eq!(places(&series("thetide", None)), [(1, 1), (2, 1)]);
+    assert_eq!(places(&series("tide", Some(2020))), [(4, 7)]);
+    assert_eq!(places(&series("harbor", None)), []);
 }
 
 #[test]

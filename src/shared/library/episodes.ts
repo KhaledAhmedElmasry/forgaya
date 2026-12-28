@@ -31,6 +31,10 @@ export const episodeAt = ({ seasons }: Series, place: EpisodePlace | null) =>
     .find(({ number }) => number === place?.season)
     ?.episodes.find(({ first }) => first === place?.episode);
 
+/** Whether TMDB said anything about it. If not, there is no description to wait for. */
+export const isKnown = ({ title, still, minutes }: Episode) =>
+  title !== null || still !== null || minutes !== null;
+
 /** The episode that Continue plays. */
 export const nextOf = (series: Series) => episodeAt(series, series.next);
 

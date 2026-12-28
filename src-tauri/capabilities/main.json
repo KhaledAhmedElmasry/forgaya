@@ -6,6 +6,7 @@
   "permissions": [
     "core:app:allow-version",
     "allow-library",
+    "allow-episode-overviews",
     "allow-pick-main-folder",
     "allow-choose-folders",
     "allow-check-library",

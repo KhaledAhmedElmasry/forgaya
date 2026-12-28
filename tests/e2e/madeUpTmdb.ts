@@ -253,13 +253,24 @@ function seriesWithSeasons(id: string, words: URLSearchParams) {
 
 const SCENES = ['mountains', 'columns', 'waves', 'rings'];
 
+/** What happens in the episodes: a line, more than two lines, or nothing at all. */
+const STORIES = [
+  'The new keeper counts the lights alone for the first time, and writes down one more than the book allows.',
+  'A storm takes the road, the radio and every window on the north side. Six people share one room, one stove and a list of who went out last, and nobody can agree on the last name. By the time the wind drops there are seven cups on the table.',
+  'Someone has left a lamp burning in the empty station across the bay.',
+  'It answers before anyone has asked.',
+  'The ice is ten centimeters thinner than the chart says.',
+  'It is three days on foot. On the second one they find their own tracks, going the other way, and decide not to talk about it until everyone is home.',
+  '',
+];
+
 const season = (number: number, names: string[]) => ({
   season_number: number,
   episodes: names.map((name, index) => ({
     season_number: number,
     episode_number: index + 1,
     name,
-    overview: `This is what happens in “${name}”.`,
+    overview: STORIES[index % STORIES.length],
     // Nobody has added a picture or the minutes of the fifth yet.
     runtime: index === 4 ? null : 42 + ((index * 5 + number) % 11),
     still_path: index === 4 ? null : `/${SCENES[index % 4]}-${number * 7 + index}.png`,

@@ -51,6 +51,8 @@ export type AppWindow = {
   /** The words of something that shows, line by line. */
   lines: (path: string) => Promise<string[]>;
   press: (path: string) => Promise<void>;
+  /** Moves the mouse over something, and with `press` it is pressed there too. */
+  pointAt: (path: string, how?: 'press') => Promise<void>;
   /** Replaces the words in a box. */
   type: (path: string, words: string) => Promise<void>;
   /** Opens a page from the sidebar. */
@@ -186,6 +188,15 @@ export async function openAppWindow(
       return text.split('\n').filter((line) => line.trim() !== '');
     },
     press,
+    pointAt: (path, how) =>
+      use(path, async (origin) => {
+        await page.executeScript(
+          'arguments[0].scrollIntoView({ block: "nearest" })',
+          origin,
+        );
+        const mouse = page.actions().move({ origin });
+        await (how === 'press' ? mouse.click() : mouse).perform();
+      }),
     type: (path, words) =>
       use(path, async (box) => {
         await box.clear();

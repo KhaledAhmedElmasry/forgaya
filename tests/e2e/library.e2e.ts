@@ -47,10 +47,11 @@ test('a series opens to show the episodes of the season that is chosen', async (
   await app.press('//a[starts-with(@aria-label, "Northern Lights")]');
   await app.see('//section[h2[. = "Season 1"]]//li[8]');
 
-  await app.press('//button[. = "Season 2"]');
+  await app.press('//button[@role = "combobox" and . = "Season 1"]');
+  await app.press('//li[@role = "option" and starts-with(., "Season 2")]');
 
   await app.see('//section[h2[. = "Season 2"]]//li[6]');
-  const names = [1, 2, 3, 4, 5, 6].flatMap((n) => [`${n}`, `Episode ${n}`, 'Play']);
+  const names = [1, 2, 3, 4, 5, 6].flatMap((n) => [`${n}`, `Episode ${n}`]);
   expect(await app.lines('//section[h2[. = "Season 2"]]/ol')).toEqual(names);
   await app.takePicture('series-found');
 });

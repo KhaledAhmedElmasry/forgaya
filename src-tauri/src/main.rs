@@ -32,6 +32,7 @@ fn main() -> tauri::Result<()> {
         })
         .invoke_handler(tauri::generate_handler![
             commands::library,
+            commands::episode_overviews,
             commands::pick_main_folder,
             commands::choose_folders,
             commands::check_library,
