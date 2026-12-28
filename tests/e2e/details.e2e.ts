@@ -9,7 +9,7 @@ import {
   SMALLEST,
 } from './appWindow';
 import { type FakeTmdb, startFakeTmdb } from './fakeTmdb';
-import { fillInFolders, getNames } from './folders';
+import { fillInFolders, getNames, ROWS } from './folders';
 import { makeMedia } from './madeUpMedia';
 
 const disk = makeTestFolder();
@@ -34,6 +34,9 @@ afterAll(async () => {
   disk.remove();
 });
 
+const SEASONS = '//button[@role = "combobox"]';
+const option = (season: string) =>
+  `//li[@role = "option" and starts-with(., "${season}")]`;
 const row = (name: string) => `//section[.//h2[. = "${name}"]]`;
 const labels = (path: string) =>
   app.page.executeScript<string[]>(
@@ -101,22 +104,90 @@ test('the page of a series has its facts, its story and its episodes', async () 
   expect(await app.lines(`${row('Season 1')}/ol/li[position() < 3]`)).toEqual([
     '1',
     'The First Watch',
+    'The new keeper counts the lights alone for the first time, and writes down one more than the book allows.',
     '43 min',
-    'Play',
   ]);
-  // The fifth has no picture and no minutes yet.
+  // The fifth has no picture and no minutes yet, and the seventh no description.
   expect(await app.lines(`${row('Season 1')}/ol/li[5]`)).toEqual([
     '5',
     'Thin Ice',
-    'Play',
+    'The ice is ten centimeters thinner than the chart says.',
+  ]);
+  expect(await app.lines(`${row('Season 1')}/ol/li[7]`)).toEqual([
+    '7',
+    'Two Suns',
+    '51 min',
   ]);
   expect(await widths(`${row('Season 1')}/ol//img`)).toEqual(Array(7).fill(300));
   await app.takePictures('series-page');
 
   await scrollTo(10_000);
   await app.takePictures('series-page-end');
-  await app.press('//button[. = "Season 2"]');
+  await app.press(SEASONS);
+  await app.press(option('Season 2'));
   await app.see('//li[contains(., "Slack Water")]');
+});
+
+/** How the rows look. A row stays lighter for the episode that comes next. */
+const looks = () =>
+  app.page.executeScript<{ button: string[]; lighter: string[]; next: string[] }>(ROWS);
+
+test('the mouse on a row shows its play button, and takes it along when it leaves', async () => {
+  await scrollTo(0);
+  await app.pointAt('//h1');
+  expect(await looks()).toEqual({ button: [], lighter: [], next: [] });
+
+  await app.pointAt(`${row('Season 2')}/ol/li[1]`);
+
+  expect(await looks()).toEqual({ button: ['1'], lighter: ['1'], next: [] });
+  await app.takePictures('series-row-mouse');
+  await app.pointAt('//h1');
+  expect(await looks()).toEqual({ button: [], lighter: [], next: [] });
+});
+
+test('the keyboard on a row shows its play button too, but not from the circle', async () => {
+  const type = (key: string) => app.page.switchTo().activeElement().sendKeys(key);
+  await app.pointAt('//h1');
+  await app.press(SEASONS);
+  await type(Key.ESCAPE);
+
+  await type(Key.TAB);
+  expect((await looks()).button).toEqual(['1']);
+  await app.takePictures('series-row-keyboard');
+  await type(Key.TAB);
+  expect((await looks()).button).toEqual([]);
+  await type(Key.TAB);
+  expect((await looks()).button).toEqual(['2']);
+});
+
+test('the list of seasons opens where it has room', async () => {
+  const boxes = () =>
+    app.page.executeScript<{ list: DOMRect; page: DOMRect; button: DOMRect }>(
+      `const box = (path) => document.querySelector(path).getBoundingClientRect().toJSON();
+       return { list: box('[role=listbox]'), page: box('main'), button: box('[role=combobox]') };`,
+    );
+  await scrollTo(0);
+  await app.press(SEASONS);
+  expect(await app.lines('//ul[@role = "listbox"]')).toEqual(
+    expect.arrayContaining(['Season 1', '8 episodes', 'Season 2', '6 episodes']),
+  );
+  const under = await boxes();
+  expect(under.list.top).toBeGreaterThan(under.button.bottom);
+  expect(under.list.bottom).toBeLessThan(under.page.bottom);
+  await app.takePictures('series-seasons');
+  await app.press(SEASONS);
+
+  // As when the bar of what plays takes the room under it.
+  await app.page.executeScript(
+    `document.querySelector('main').style.flex = '0 0 430px';`,
+  );
+  await app.press(SEASONS);
+  const over = await boxes();
+  expect(await scrolled()).toBe(0);
+  expect(over.list.bottom).toBeLessThan(over.button.top);
+  expect(over.list.top).toBeGreaterThan(over.page.top);
+  await app.takePicture('series-seasons-over');
+  await app.press(SEASONS);
 });
 
 test('an episode that TMDB does not know goes by its number', async () => {
@@ -124,11 +195,7 @@ test('an episode that TMDB does not know goes by its number', async () => {
   await app.press('//a[@aria-label = "The Clockmakers 2018"]');
 
   await app.see(`${row('Season 1')}/ol/li[9][contains(., "Tock")]`);
-  expect(await app.lines(`${row('Season 1')}/ol/li[10]`)).toEqual([
-    '10',
-    'Episode 10',
-    'Play',
-  ]);
+  expect(await app.lines(`${row('Season 1')}/ol/li[10]`)).toEqual(['10', 'Episode 10']);
 });
 
 test('an episode is marked as watched, and Continue goes on after it', async () => {

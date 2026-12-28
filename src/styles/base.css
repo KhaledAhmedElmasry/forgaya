@@ -22,6 +22,11 @@
     outline-offset: 2px;
   }
 
+  /* The window shows the focus after a dialog also to who uses the mouse. Not here. */
+  :root:not([data-keyboard]) :focus-visible:not(input) {
+    outline: none;
+  }
+
   /* A title gets the focus when its page opens, and there is nothing to press on it. */
   h1:focus {
     outline: none;

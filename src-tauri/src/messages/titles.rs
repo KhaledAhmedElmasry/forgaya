@@ -1,8 +1,10 @@
 use std::path::PathBuf;
 
 use forgaya_actions::{MatchProgress, SearchHit};
-use forgaya_core::{TitleKey, TitleKind};
+use forgaya_core::{EpisodePlace, TitleKey, TitleKind};
 use serde::{Deserialize, Serialize};
+
+use super::playing::PlaceMessage;
 
 /// How the screens say which title they mean.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -26,6 +28,14 @@ pub struct HitMessage {
     pub title: String,
     pub year: Option<u16>,
     pub poster: Option<PathBuf>,
+}
+
+/// What happens in one episode.
+#[derive(Debug, Serialize)]
+pub struct OverviewMessage {
+    #[serde(flatten)]
+    place: PlaceMessage,
+    overview: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -73,6 +83,15 @@ impl HitMessage {
             title: hit.candidate.title,
             year: hit.candidate.year,
             poster,
+        }
+    }
+}
+
+impl From<(EpisodePlace, String)> for OverviewMessage {
+    fn from((place, overview): (EpisodePlace, String)) -> Self {
+        Self {
+            place: place.into(),
+            overview,
         }
     }
 }

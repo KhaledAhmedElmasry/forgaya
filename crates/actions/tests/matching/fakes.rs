@@ -5,7 +5,9 @@ use forgaya_actions::{
     CatalogError, Dated, MatchStore, PictureKind, PosterError, PosterFolder, SavedCatalog,
     SavedMatch, SearchHit, SeriesDetails, StoreError, TitleCatalog, TitleDetails,
 };
-use forgaya_core::{Candidate, CatalogEpisode, CatalogTitle, Collection, TitleKey, TitleKind};
+use forgaya_core::{
+    Candidate, CatalogEpisode, CatalogTitle, Collection, EpisodePlace, TitleKey, TitleKind,
+};
 
 /// A catalog kept in memory. It writes down everything it is asked.
 #[derive(Default)]
@@ -188,6 +190,10 @@ pub struct FakeMatches(pub SavedCatalog);
 impl MatchStore for FakeMatches {
     fn catalog(&self) -> Result<SavedCatalog, StoreError> {
         Ok(self.0.clone())
+    }
+
+    fn episode_overviews(&self, _: &TitleKey) -> Result<Vec<(EpisodePlace, String)>, StoreError> {
+        unreachable!("matching never shows them")
     }
 
     fn save_match(&mut self, key: &TitleKey, saved: SavedMatch) -> Result<(), StoreError> {

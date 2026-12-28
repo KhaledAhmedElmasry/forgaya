@@ -66,6 +66,11 @@ src/styles    tokens.css (the palette), base.css
 - The library is loaded once, in `src/shared/library`, and all pages share it.
 - What plays in VLC is in `src/shared/playing`. The library shows its place at once, before Rust has
   saved it. A page is redrawn once a minute for that, and only the bar follows each second.
+- The library that Rust gives has no descriptions of episodes, because they would be most of it. The
+  page of a series shows at once, and asks for its own with `episode_overviews`.
+- `src/app/useKeyboardMark.ts` marks the page while the viewer uses the keyboard, and
+  `src/styles/base.css` shows the focus only then. The window alone would also show it to who uses
+  the mouse, when a dialog closes.
 - `src/shared/visits` remembers how far each page was scrolled, for when the viewer comes back.
 - Only `src/shared/bridge` calls Rust.
 - Every word comes from `src/shared/text/en.json`, so Arabic can be added as one more file.

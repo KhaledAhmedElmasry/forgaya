@@ -1,7 +1,8 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { expect, test } from 'vitest';
 import type { Series, Watch } from '@/shared/bridge/library';
+import type { PlayRequest } from '@/shared/bridge/playing';
 import {
   episode,
   madeUpLibrary,
@@ -68,7 +69,13 @@ function openPage(show: () => Series, answers: Parameters<typeof rustAnswers>[0]
 
 const rows = (name: string) =>
   within(screen.getByRole('region', { name })).getAllByRole('listitem');
-const pill = (name: string) => screen.getByRole('button', { name });
+const row = (episode: string) => screen.getByRole('button', { name: episode });
+/** The text of the season that is open, and the drop-down list that changes it. */
+const seasonButton = () => screen.getByRole('combobox', { name: 'Seasons' });
+async function chooseSeason(user: UserEvent, name: RegExp) {
+  await user.click(seasonButton());
+  await user.click(screen.getByRole('option', { name }));
+}
 
 test('Series shows its posters as cards, which open the page of the series', async () => {
   rustAnswers({
@@ -105,19 +112,11 @@ test.each([
   expect(await screen.findByText(says)).toBeVisible();
 });
 
-test('it opens on the season of the next episode, with the specials last', async () => {
+test('it opens on the season of the next episode', async () => {
   openPage(() => HARBOUR);
 
-  const seasons = await screen.findByRole('group', { name: 'Seasons' });
-  const pills = within(seasons).getAllByRole('button');
-  expect(pills.map((button) => button.textContent)).toEqual([
-    'Season 1',
-    'Season 2',
-    'Season 3',
-    'Specials',
-  ]);
-  expect(pill('Season 2')).toHaveAttribute('aria-pressed', 'true');
-  expect(pill('Season 1')).toHaveAttribute('aria-pressed', 'false');
+  await screen.findByRole('region', { name: 'Season 2' });
+  expect(seasonButton()).toHaveTextContent('Season 2');
 
   const [first, next, last] = rows('Season 2');
   expect(first).toHaveTextContent('1Slack Water46 min');
@@ -132,9 +131,9 @@ test('another season shows its own episodes, also two in one file', async () => 
   const user = userEvent.setup();
   await screen.findByRole('region', { name: 'Season 2' });
 
-  await user.click(pill('Season 1'));
+  await chooseSeason(user, /^Season 1/);
 
-  expect(pill('Season 1')).toHaveAttribute('aria-pressed', 'true');
+  expect(seasonButton()).toHaveTextContent('Season 1');
   expect(screen.queryByRole('region', { name: 'Season 2' })).not.toBeInTheDocument();
   expect(rows('Season 1')[1]).toHaveTextContent('2–3Episodes 2–3');
 });
@@ -144,7 +143,7 @@ test('a season that is only zips says to unzip it', async () => {
   const user = userEvent.setup();
   await screen.findByRole('region', { name: 'Season 2' });
 
-  await user.click(pill('Season 3'));
+  await chooseSeason(user, /^Season 3/);
 
   expect(screen.getByRole('region', { name: 'Season 3' })).toHaveTextContent(
     'This season is in 2 zip files. Unzip them to watch it here.',
@@ -227,36 +226,182 @@ test('a mark that can not be saved says why', async () => {
   expect(screen.getByRole('button', { name: 'Mark as watched' })).toBeEnabled();
 });
 
-test('any episode can be played from its row', async () => {
+const playedIn = (asked: ReturnType<typeof openPage>) =>
+  asked
+    .filter(({ command }) => command === 'play_video')
+    .map(({ args }) => (args as { request: PlayRequest }).request);
+
+test('the whole row of an episode is one button that plays it', async () => {
   const asked = openPage(() => HARBOUR, { play_video: () => new Promise(() => {}) });
   const user = userEvent.setup();
   await screen.findByRole('region', { name: 'Season 2' });
-  const last = within(screen.getByRole('group', { name: 'Episode 3' }));
 
-  await user.click(last.getByRole('button', { name: 'Play' }));
+  await user.click(row('Play S2 E3, Episode 3'));
 
-  await waitFor(() =>
-    expect(asked.find(({ command }) => command === 'play_video')?.args).toMatchObject({
-      request: { video: { title: HARBOUR.key, episode: { season: 2, episode: 3 } } },
-    }),
-  );
-  const started = within(screen.getByRole('group', { name: 'Northern Line' }));
-  expect(started.getByRole('button', { name: 'Continue' })).toBeVisible();
+  await waitFor(() => expect(playedIn(asked)).toHaveLength(1));
+  expect(playedIn(asked)[0]).toMatchObject({
+    video: { title: HARBOUR.key, episode: { season: 2, episode: 3 } },
+    fromStart: false,
+  });
 });
 
-test('the row of an episode says that it plays, also when its minutes are unknown', async () => {
+test('a started episode goes on, and one that was watched starts anew', async () => {
+  openPage(() => HARBOUR);
+
+  await screen.findByRole('region', { name: 'Season 2' });
+  // The length and how much is left are read with it.
+  expect(row('Continue S2 E2, Northern Line')).toHaveAccessibleDescription(
+    '45 min, 17 min left',
+  );
+  expect(row('Play S2 E1, Slack Water')).toHaveAccessibleDescription('46 min');
+});
+
+test('only a started episode can be played from the beginning', async () => {
+  const asked = openPage(() => HARBOUR, { play_video: () => new Promise(() => {}) });
+  const user = userEvent.setup();
+  await screen.findByRole('region', { name: 'Season 2' });
+  const [first, started, last] = rows('Season 2').map((one) => within(one));
+  const name = 'Play from the beginning';
+  expect(first?.queryByRole('button', { name })).toBeNull();
+  expect(last?.queryByRole('button', { name })).toBeNull();
+
+  const fromStart = started?.getByRole('button', { name }) as HTMLElement;
+  expect(fromStart).toHaveAccessibleDescription('Northern Line');
+  await user.click(fromStart);
+
+  await waitFor(() => expect(playedIn(asked)).toHaveLength(1));
+  expect(playedIn(asked)[0]).toMatchObject({
+    video: { episode: { season: 2, episode: 2 } },
+    fromStart: true,
+  });
+  // What was pressed is gone, so the keyboard is on the row.
+  expect(fromStart).not.toBeInTheDocument();
+  expect(row('Playing in VLC: S2 E2, Northern Line')).toHaveFocus();
+});
+
+test('the circle marks an episode and does not play it', async () => {
+  const asked = openPage(() => HARBOUR, { set_watched: () => null });
+  const user = userEvent.setup();
+  await screen.findByRole('region', { name: 'Season 2' });
+
+  await user.click(screen.getByRole('button', { name: 'Slack Water' }));
+
+  await waitFor(() =>
+    expect(asked.map(({ command }) => command)).toContain('set_watched'),
+  );
+  expect(playedIn(asked)).toEqual([]);
+});
+
+test('the row of an episode says that it plays, and then pressing it does nothing', async () => {
   const vlc = madeUpVlc();
   openPage(() => HARBOUR, { play_video: vlc.play_video });
   const user = userEvent.setup();
   await screen.findByRole('region', { name: 'Season 2' });
-  const last = within(screen.getByRole('group', { name: 'Episode 3' }));
 
-  await user.click(last.getByRole('button', { name: 'Play' }));
+  await user.click(row('Play S2 E3, Episode 3'));
   await act(async () => vlc.last().says({ kind: 'noLength' }));
 
-  // Without the mouse on its row, a button is hidden. This one has news.
-  const button = last.getByRole('button', { name: 'Playing in VLC' });
-  expect(button.closest('.opacity-0')).toBeNull();
+  const open = row('Playing in VLC: S2 E3, Episode 3');
+  expect(open).toHaveAttribute('aria-disabled', 'true');
+  const last = rows('Season 2')[2] as HTMLElement;
+  expect(within(last).getByText('Playing in VLC')).toBeVisible();
+  await user.click(open);
+  await user.keyboard('{Enter}');
+  expect(vlc.plays).toHaveLength(1);
+
+  await act(async () =>
+    vlc.last().says({ kind: 'closed', isFinished: false, next: null }),
+  );
+  expect(row('Play S2 E3, Episode 3')).toHaveFocus();
+  expect(within(last).queryByText('Playing in VLC')).toBeNull();
+});
+
+test('an episode with two copies asks which one, and the keyboard comes back', async () => {
+  const vlc = madeUpVlc();
+  const copies = ['Tide 720p.mkv', 'Tide 1080p.mkv'].map((path) => ({ path, size: 9e8 }));
+  const episodes = [episode(1, { versions: copies })];
+  openPage(() => series('Tide', null, [{ number: 1, zips: 0, episodes }]), {
+    play_video: vlc.play_video,
+  });
+  const user = userEvent.setup();
+  const play = await screen.findByRole('button', { name: 'Play S1 E1, Episode 1' });
+
+  await user.click(play);
+  expect(vlc.plays).toHaveLength(0);
+  await user.click(screen.getByRole('button', { name: /^1080p/ }));
+
+  expect(vlc.last().request).toMatchObject({ version: 'Tide 1080p.mkv' });
+  expect(play).toHaveFocus();
+});
+
+const TOLD = [
+  { season: 2, episode: 1, overview: 'The tide stands still, and so does she.' },
+  { season: 2, episode: 3, overview: 'Two bells ring at once.' },
+  { season: 1, episode: 1, overview: 'She comes home.' },
+];
+
+test('what happens in an episode is under its name', async () => {
+  const asked = openPage(() => HARBOUR, { episode_overviews: () => TOLD });
+
+  const words = await screen.findByText('The tide stands still, and so does she.');
+  expect(asked).toContainEqual({
+    command: 'episode_overviews',
+    args: { series: HARBOUR.key },
+  });
+  const [first, second, third] = rows('Season 2');
+  expect(first).toContainElement(words);
+  // It finds its own direction, as every name does.
+  expect(words).toHaveAttribute('dir', 'auto');
+  expect(row('Play S2 E1, Slack Water')).toHaveAccessibleDescription(
+    '46 min The tide stands still, and so does she.',
+  );
+  expect(second).toHaveTextContent(/^2Northern Line45 min, 17 min left/);
+  expect(third).toHaveTextContent('3Episode 3Two bells ring at once.');
+});
+
+test('the page does not wait for what happens in the episodes', async () => {
+  let tell = (_: typeof TOLD) => {};
+  openPage(() => HARBOUR, {
+    episode_overviews: () =>
+      new Promise<typeof TOLD>((resolve) => {
+        tell = resolve;
+      }),
+  });
+
+  await screen.findByRole('region', { name: 'Season 2' });
+  expect(rows('Season 2')).toHaveLength(3);
+  const before = rows('Season 2')[0];
+  await act(async () => tell(TOLD));
+
+  // The same row gets its words. It is not drawn anew.
+  expect(rows('Season 2')[0]).toBe(before);
+  expect(before).toHaveTextContent('The tide stands still');
+});
+
+test('without the descriptions the episodes are all there', async () => {
+  openPage(() => HARBOUR, {
+    episode_overviews: () => {
+      throw { kind: 'savedDataUnusable', details: 'the disk is full' };
+    },
+  });
+
+  await screen.findByRole('region', { name: 'Season 2' });
+  expect(rows('Season 2')).toHaveLength(3);
+});
+
+test('descriptions that are found while the page is open show too', async () => {
+  let isFound = false;
+  // Rust gives a new library each time, also when it says the same.
+  openPage(() => ({ ...HARBOUR }), {
+    has_tmdb_key: () => true,
+    match_titles: () => {
+      isFound = true;
+      return { done: 1, total: 1 };
+    },
+    episode_overviews: () => (isFound ? TOLD : []),
+  });
+
+  expect(await screen.findByText('Two bells ring at once.')).toBeVisible();
 });
 
 test('marking the last episode of a season by hand stays in that season', async () => {
@@ -318,7 +463,7 @@ test('the season that was chosen is still open after a look at the match', async
   openPage(() => HARBOUR, { has_tmdb_key: () => false });
   const user = userEvent.setup();
   await screen.findByRole('region', { name: 'Season 2' });
-  await user.click(pill('Season 1'));
+  await chooseSeason(user, /^Season 1/);
 
   await user.click(screen.getByRole('link', { name: 'Wrong title?' }));
   await user.click(await screen.findByRole('link', { name: 'Back to Salt Harbour' }));

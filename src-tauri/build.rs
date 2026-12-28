@@ -2,6 +2,7 @@
 /// Each one also needs its `allow-` line in capabilities/main.json.
 const COMMANDS: &[&str] = &[
     "library",
+    "episode_overviews",
     "pick_main_folder",
     "choose_folders",
     "check_library",

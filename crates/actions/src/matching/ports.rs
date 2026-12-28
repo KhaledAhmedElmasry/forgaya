@@ -1,8 +1,8 @@
 use std::collections::{HashMap, HashSet};
 
 use forgaya_core::{
-    Candidate, CatalogEpisode, CatalogTitle, Collection, Knowledge, KnownTitle, MatchState,
-    TitleKey, TitleKind,
+    Candidate, CatalogEpisode, CatalogTitle, Collection, EpisodePlace, Knowledge, KnownTitle,
+    MatchState, TitleKey, TitleKind,
 };
 use thiserror::Error;
 
@@ -157,6 +157,13 @@ impl SavedCatalog {
 /// Remembers the matches, and what the catalog said about them.
 pub trait MatchStore: Send {
     fn catalog(&self) -> Result<SavedCatalog, StoreError>;
+
+    /// What happens in the episodes of one series, in their order. An episode without a
+    /// description is left out.
+    fn episode_overviews(
+        &self,
+        series: &TitleKey,
+    ) -> Result<Vec<(EpisodePlace, String)>, StoreError>;
 
     /// What the viewer picked or kept gives way only to another choice of theirs,
     /// even when that was made while the rules were still looking.

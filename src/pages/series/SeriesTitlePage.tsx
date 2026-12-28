@@ -22,6 +22,7 @@ import { useText } from '@/shared/text';
 import { useKept } from '@/shared/visits/visit';
 import { SeasonChoice } from './SeasonChoice';
 import { SeasonPart } from './SeasonPart';
+import { useOverviews } from './useOverviews';
 
 /** What a series is, how far the viewer is with it, and its episodes. */
 export function SeriesTitlePage() {
@@ -43,6 +44,7 @@ type SeriesDetailsProps = {
 function SeriesDetails({ series }: SeriesDetailsProps) {
   const { t } = useText();
   const [chosen, choose] = useKept<number | null>('season', null);
+  const overviewOf = useOverviews(series);
 
   const seasons = inOrder(series.seasons);
   const numbered = (number: number | null | undefined) =>
@@ -61,11 +63,15 @@ function SeriesDetails({ series }: SeriesDetailsProps) {
       </TitleDetails>
       {open && (
         <div className="flex flex-col gap-5">
-          <SeasonChoice seasons={seasons} open={open.number} onChoose={choose} />
+          {seasons.length > 1 && (
+            <SeasonChoice seasons={seasons} open={open} onChoose={choose} />
+          )}
           <SeasonPart
             key={open.number}
             series={series}
             season={open}
+            hasTitle={seasons.length === 1}
+            overviewOf={overviewOf}
             // The next episode can be in another season then, but the viewer is here.
             onMark={() => choose(open.number)}
           />

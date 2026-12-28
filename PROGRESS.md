@@ -39,28 +39,30 @@ December 2026.
 reviews tried to break them, and about 30 faults were fixed, each with a test where one was
 possible.
 
-### Waiting for the owner
+### Tried by the owner
 
-- [ ] Install version 0.5.0 over the old one. Folders, key and names should still be there
-- [ ] Play a movie, close VLC, and press Continue on Home
-- [ ] Let an episode end, or jump near its end and close VLC. The next one should be offered
-- [ ] Play something else while VLC is open
-- [ ] Close Forgaya while VLC plays, close VLC later, open Forgaya and look at the minute
-- [ ] Play a movie of which there are two copies, and one that has subtitles
-- [ ] Look through the pages, and say if the bar “Playing in VLC” may stay
+The owner tried version 0.5.0 on their Windows PC on 27 December 2026: “All good, start TrackIt”.
+They gave no details, so what is not named here stays unproven on Windows. They asked for one
+change, in the series page, and agreed to how it works now: “make it similar to how Netflix works”,
+in the same colors.
+
+- The whole row of an episode plays it, or goes on where it was stopped. A small play button shows
+  over the picture while the mouse is on the row.
+- Nothing stays behind after a press. That was a fault in 0.5.0.
+- The description of an episode is under its name, and the seasons are in one list that opens.
+- The tick only marks.
 
 ### Questions for the owner
 
 None of these stops the work. Each has the smallest answer for now.
 
-| Question                                                                                                                  | Now                                    |
-| ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| Where should the description of an episode show? The approved picture has no place for it, and it can give the story away | It is saved and not shown              |
-| VLC asks its own question before a broken AVI. Should Forgaya have VLC repair the index by itself?                        | VLC asks                               |
-| Should a video that is marked as watched while it plays stay marked?                                                      | Its minute comes back at the next save |
-| When an earlier episode is marked by hand, should Continue go on from there?                                              | Yes, because it was marked last        |
-| Should there be a way to take a title out of Continue watching without marking it as watched?                             | No                                     |
-| Should marking a whole series ask first? Taking the mark away does not bring the old marks back                           | It does not ask                        |
+| Question                                                                                           | Now                                    |
+| -------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| VLC asks its own question before a broken AVI. Should Forgaya have VLC repair the index by itself? | VLC asks                               |
+| Should a video that is marked as watched while it plays stay marked?                               | Its minute comes back at the next save |
+| When an earlier episode is marked by hand, should Continue go on from there?                       | Yes, because it was marked last        |
+| Should there be a way to take a title out of Continue watching without marking it as watched?      | No                                     |
+| Should marking a whole series ask first? Taking the mark away does not bring the old marks back    | It does not ask                        |
 
 ### Speed
 

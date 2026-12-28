@@ -80,6 +80,8 @@
     "zipped_one": "This season is in a zip file. Unzip it to watch it here.",
     "zipped_other": "This season is in {{count}} zip files. Unzip them to watch it here.",
     "seasons": "Seasons",
+    "seasonWatched": "$t(count.episodes, {\"count\": {{episodes}} }), watched",
+    "seasonZipped": "still zipped",
     "years": "{{from}} to {{to}}",
     "watched": "{{watched}} of {{all}} watched"
   },
@@ -279,6 +281,7 @@
   },
   "playing": {
     "open": "Playing in VLC",
+    "openEpisode": "Playing in VLC: {{episode}}",
     "fromStart": "Play from the beginning",
     "timeOf": "{{time}} of {{length}}",
     "noLength": "This file does not say how long it is, so its minutes can not be saved. It may be damaged.",
