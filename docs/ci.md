@@ -18,8 +18,8 @@ to `self-hosted` here.
 - They do not use `pull_request_target`, which would run a stranger’s code with the repository’s own
   rights.
 - Actions made by others are fixed to one exact commit, with the version beside it.
-- The signing key is in the environment `release`, which only `main` can use. The job that has it can
-  not publish, and the job that publishes does not have it.
+- The signing key is in the environment `release`, which only `main` can use. The job that has it
+  can not publish, and the job that publishes does not have it.
 
 ## Switching them on, after version 1
 
@@ -50,7 +50,8 @@ Every push to `main` reaches the people who have the app, without a new download
   that version is out already, because installed apps would see nothing new.
 - Updating waits while a video plays or while recovery codes are not saved. Before the app closes,
   it syncs what is left.
-- Copies from before version 0.8.0 have no updater, so they are replaced by hand once.
+- Copies up to version 0.8.0 can not update themselves, because the public key was not in them yet.
+  They are replaced by hand once.
 
 ### The signing key
 
@@ -61,7 +62,8 @@ nothing can be released.**
 
 - **If the private key is lost, installed apps can never be updated again.** Everyone would have to
   install a new version by hand.
-- **If it leaks, a stranger could sign an update.** Never put it in this repository, a chat or a log.
+- **If it leaks, a stranger could sign an update.** Never put it in this repository, a chat or a
+  log.
 
 The owner makes it once, on their own computer:
 
@@ -79,5 +81,5 @@ The owner makes it once, on their own computer:
    `forgaya.key`, and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
 5. Put the content of `forgaya.key.pub` in `pubkey`. That half is public, and may be seen by anyone.
 
-`tools/release/latest.ts` checks every installer with that public key before it is published, the way
-an installed app does. So a wrong secret stops the release, and not the installed apps.
+`tools/release/latest.ts` checks every installer with that public key before it is published, the
+way an installed app does. So a wrong secret stops the release, and not the installed apps.
