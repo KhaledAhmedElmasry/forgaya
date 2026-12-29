@@ -151,7 +151,9 @@
     "found_one": "{{count}} file added, {{changed}} changed, {{removed}} removed. The scan took {{seconds, number(maximumFractionDigits: 2; minimumFractionDigits: 1)}} seconds.",
     "found_other": "{{count}} files added, {{changed}} changed, {{removed}} removed. The scan took {{seconds, number(maximumFractionDigits: 2; minimumFractionDigits: 1)}} seconds.",
     "aboutTitle": "About",
-    "version": "Version {{version}}"
+    "version": "Version {{version}}",
+    "licenses": "Licenses of the parts in Forgaya",
+    "licensesMissing": "The licenses can not be read. Install Forgaya again."
   },
   "updates": {
     "readyTitle": "Forgaya {{version}} is ready",

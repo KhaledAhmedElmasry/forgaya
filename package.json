@@ -12,7 +12,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node tools/release/licenses.ts",
     "tauri": "tauri",
     "app": "tauri dev",
     "test": "vitest run",

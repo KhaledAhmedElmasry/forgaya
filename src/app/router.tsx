@@ -8,6 +8,7 @@ import { MovieTitlePage } from '@/pages/movies/MovieTitlePage';
 import { SearchPage } from '@/pages/search/SearchPage';
 import { SeriesPage } from '@/pages/series/SeriesPage';
 import { SeriesTitlePage } from '@/pages/series/SeriesTitlePage';
+import { LicensesPage } from '@/pages/settings/LicensesPage';
 import { SettingsPage } from '@/pages/settings/SettingsPage';
 import { TitlePage } from '@/pages/title/TitlePage';
 import { AppShell } from './AppShell';
@@ -28,6 +29,7 @@ const routes: RouteObject[] = [
       { path: 'search', element: <SearchPage /> },
       { path: 'settings', element: <SettingsPage /> },
       { path: 'settings/help', element: <HelpPage /> },
+      { path: 'settings/licenses', element: <LicensesPage /> },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

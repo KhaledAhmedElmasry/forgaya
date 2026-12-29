@@ -328,6 +328,16 @@ const MATCHED = [
   ...withPoster('Under the Marble Bridge'),
 ];
 
+test('About leads to the licenses of what Forgaya is made with', async () => {
+  await app.open('Settings');
+  await app.press('//a[. = "Licenses of the parts in Forgaya"]');
+
+  await app.see('//main//p[contains(., "SIL OPEN FONT LICENSE") and contains(., "tauri 2")]');
+  await app.takePicture('settings-licenses');
+  await app.press('//main//a[. = "Settings"]');
+  await app.see('//h1[. = "Settings"]');
+});
+
 test('after a restart without TMDB, the names and posters still show', async () => {
   await app.close();
   const { address } = tmdb;
