@@ -11,7 +11,7 @@ A fast Windows app for the videos already on your computer.
 ![Status: in development](https://img.shields.io/badge/status-in%20development-2F39A9)
 ![Platform: Windows 10 and 11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-2E6FA0)
 ![Built with Rust, Tauri 2 and React](https://img.shields.io/badge/built%20with-Rust%20%C2%B7%20Tauri%202%20%C2%B7%20React-24364F)
-![All rights reserved](https://img.shields.io/badge/code-all%20rights%20reserved-24364F)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-24364F)](LICENSE)
 
 <img src="docs/assets/app-home.png" alt="The home page of Forgaya, with a movie to go on with and the titles that were started" />
 
@@ -150,13 +150,14 @@ docs              architecture, TMDB, TrackIt, design, development, CI/CD
 This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved
 by TMDB.
 
-## Copyright
+## License
 
-**Copyright © 2026 Khaled Elmasry. All rights reserved.**
+**Copyright © 2026 Khaled Elmasry.** Forgaya has the
+[GNU Affero General Public License, version 3 only](LICENSE) (AGPL-3.0-only).
 
-This code is public so that it can be seen, not so that it can be used. It is not open source.
-Without written permission, you may not use, run, copy, change, share or build on any part of it.
-The full words are in [LICENSE](LICENSE).
+You may use, change and share this code. If you share it, or run a changed copy as a service, keep
+the copyright and give the people who use it your full code under this same license. It comes with
+no warranty.
 
 Libraries, the Inter font, the TMDB logo and the names VLC, TMDB and Windows belong to their owners.
 Forgaya is not connected to any of them.

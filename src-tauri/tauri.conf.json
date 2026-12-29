@@ -42,7 +42,8 @@
     "targets": ["nsis"],
     "category": "Entertainment",
     "publisher": "Khaled Elmasry",
-    "copyright": "Copyright © 2026 Khaled Elmasry. All rights reserved.",
+    "copyright": "Copyright © 2026 Khaled Elmasry. License: AGPL-3.0.",
+    "license": "AGPL-3.0-only",
     "shortDescription": "Your own movies and series, with posters, progress and resume.",
     "icon": [
       "icons/32x32.png",

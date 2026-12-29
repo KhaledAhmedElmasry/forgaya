@@ -222,7 +222,7 @@ The owner tried it on their Windows PC on 27 December 2026.
 | Movie sets     | One poster that opens to show the movies of the set that are there. Inside it, Forgaya says which parts are missing. Parts that are not released yet do not count. A single movie of a set also shows as a set with missing parts |
 | Zipped seasons | Shown with a note to unzip them. Forgaya never opens a zip                                                                                                                                                                        |
 | Logo           | The F of film strip, resume bar and play button. See [docs/design.md](docs/design.md)                                                                                                                                             |
-| Copyright      | All rights reserved. Nobody may use the code                                                                                                                                                                                      |
+| License        | AGPL-3.0, chosen on 29 December in place of “all rights reserved”. “Version 3 only” is our reading, not the owner’s word                                                                                                          |
 | Repository     | Public, with no secrets in it                                                                                                                                                                                                     |
 | Updates        | The app looks for updates when it opens and by a button in Settings, and asks before installing. Every push to `main` is an update                                                                                                |
 
@@ -290,7 +290,5 @@ The TMDB key and the login are kept in Windows’ own password store, never in a
 
 - **TrackIt’s own problems and its new design** are a task of their own. The owner wants to fix them
   and give it this design, and will send a list.
-- **Phase 7:** ask the owner what people may do with the installed app, because the code’s copyright
-  allows no use at all. Ship the license texts of the libraries and the Inter font with the
-  installer.
+- **Phase 7:** ship the license texts of the libraries and the Inter font with the installer.
 - **Phase 7, too:** read TMDB’s terms again before version 1 is out.

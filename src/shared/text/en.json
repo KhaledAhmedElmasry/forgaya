@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "Forgaya",
-    "rights": "Copyright © 2026 Khaled Elmasry. All rights reserved."
+    "rights": "Copyright © 2026 Khaled Elmasry. Free software under the AGPL-3.0 license, with no warranty."
   },
   "sidebar": {
     "label": "Main",

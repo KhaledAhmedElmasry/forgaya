@@ -7,6 +7,7 @@ version = "0.7.0"
 edition = "2024"
 rust-version = "1.100"
 authors = ["Khaled Elmasry"]
+license = "AGPL-3.0-only"
 repository = "https://github.com/KhaledAhmedElmasry/forgaya"
 publish = false
 

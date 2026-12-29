@@ -1,8 +1,5 @@
 # Development
 
-These commands are for the owner and for anyone with their written permission. See
-[LICENSE](../LICENSE).
-
 You need [Rust](https://rustup.rs), [Node.js 22](https://nodejs.org) or newer,
 [pnpm](https://pnpm.io/installation), and Microsoft’s C++ Build Tools, as
 [Tauri explains](https://v2.tauri.app/start/prerequisites/). Then:
