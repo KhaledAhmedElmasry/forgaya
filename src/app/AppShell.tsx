@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Outlet, useLocation, useNavigationType } from 'react-router';
 import type { LinkState } from '@/shared/visits/visit';
+import { CloseQuestion } from './CloseQuestion';
 import { NextEpisode } from './NextEpisode';
 import { PageFrame, type Visits } from './PageFrame';
 import { PlayingBar } from './PlayingBar';
@@ -33,6 +34,7 @@ export function AppShell() {
         <PlayingBar />
       </div>
       <NextEpisode />
+      <CloseQuestion />
     </div>
   );
 }

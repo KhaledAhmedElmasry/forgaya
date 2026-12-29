@@ -138,6 +138,7 @@ impl AppAccount {
         };
         codes.map_err(|error| match error {
             AccountError::NotReady => Problem::NoNewCodesYet,
+            AccountError::WrongPassword => Problem::NotYourPassword,
             AccountError::Ended => {
                 let ended = self.0.end(visit);
                 self.0.tell();

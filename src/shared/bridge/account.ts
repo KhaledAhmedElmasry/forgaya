@@ -45,7 +45,9 @@ export type Account =
 export type AccountEvent =
   | { kind: 'account'; account: Account }
   /** A sync brought something new, so the library has to be loaded again. */
-  | { kind: 'libraryChanged' };
+  | { kind: 'libraryChanged' }
+  /** The viewer closes the window, and it stays open while they may lose codes. */
+  | { kind: 'askBeforeClosing' };
 
 /** Gives the account as it is now. Every change after that comes as an event. */
 export function followAccount(onEvent: (event: AccountEvent) => void) {
@@ -60,6 +62,15 @@ export const signIn = (email: string, password: string) =>
 /** Makes an account and signs in. Gives the recovery codes, which come only this once. */
 export const signUp = (email: string, password: string) =>
   invoke<string[]>('sign_up', { email, password });
+
+/** Gives new recovery codes, and the old ones stop working. These too come only once. */
+export const newCodes = (password: string) => invoke<string[]>('new_codes', { password });
+
+/** From now on the window closes without a question. */
+export const codesAreSaved = () => invoke<void>('codes_are_saved');
+
+/** Closes the window. What is not saved is gone. */
+export const closeWithoutCodes = () => invoke<void>('close_without_codes');
 
 /**
  * Says whether the progress of this computer is added to the account. If not, only what is

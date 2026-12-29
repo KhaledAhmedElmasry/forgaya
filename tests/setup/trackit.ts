@@ -47,5 +47,6 @@ export function madeUpAccount(first: Account = SIGNED_OUT) {
     },
     becomes: (account: Account) => tell({ kind: 'account', account }),
     changesLibrary: () => tell({ kind: 'libraryChanged' }),
+    asksBeforeClosing: () => tell({ kind: 'askBeforeClosing' }),
   };
 }

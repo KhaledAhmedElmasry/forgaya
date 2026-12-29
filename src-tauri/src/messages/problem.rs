@@ -36,6 +36,8 @@ pub enum Problem {
         path: String,
     },
     WrongPassword,
+    /// The password that was asked for again is another one.
+    NotYourPassword,
     EmailTaken,
     /// `details` are the words of TrackIt, such as about a password that is too short. They
     /// can be empty.

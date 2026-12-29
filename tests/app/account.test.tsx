@@ -20,6 +20,7 @@ const PASSWORD = 'made-up-password-1';
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 /** Opens Settings, with an account and a TMDB key. */
@@ -253,8 +254,8 @@ test('the codes of an account that could not be signed in show too', async () =>
   expect(await button('Sign in')).toBeVisible();
 });
 
-async function openCodes() {
-  const opened = openSettings(SIGNED_OUT, { sign_up: () => CODES });
+async function openCodes(answers: Parameters<typeof rustAnswers>[0] = {}) {
+  const opened = openSettings(SIGNED_OUT, { sign_up: () => CODES, ...answers });
   await opened.user.click(await button('Create an account'));
   await fillIn(opened.user);
   await opened.user.click(await button('Create account'));
@@ -482,4 +483,100 @@ test('what happens to the account does not take the keyboard from elsewhere', as
   );
 
   expect(home).toHaveFocus();
+});
+
+test('new codes ask for the password, and say that the old ones stop working', async () => {
+  const { asked, user, count } = openSettings(signedIn(), { new_codes: () => CODES });
+  const account = await section();
+
+  await user.click(await button('Generate new codes'));
+  const warning = account.getByText(/the old ones stop working/);
+  expect(noticeMark(warning)).toBe('warning');
+  expect(await hasFocusInside()).toBe(true);
+  await user.click(await button('Cancel'));
+  expect(count('new_codes')).toBe(0);
+  expect(await button('Sync now')).toBeVisible();
+
+  await user.click(await button('Generate new codes'));
+  const box = account.getByLabelText('Your TrackIt password');
+  expect(box).toHaveAttribute('type', 'password');
+  await user.type(box, PASSWORD);
+  await user.click(await button('Generate them'));
+
+  expect(asked).toContainEqual({ command: 'new_codes', args: { password: PASSWORD } });
+  expect(await screen.findByText(CODES[0] as string)).toBeVisible();
+  // This email was confirmed long ago.
+  expect(screen.queryByText(/7 days/)).not.toBeInTheDocument();
+  await user.click(await button('I saved them'));
+  expect(await button('Generate new codes')).toBeVisible();
+  expect(document.body.innerHTML).not.toContain(CODES[0]);
+});
+
+test.each<[Problem, RegExp]>([
+  [{ kind: 'notYourPassword' }, /^This is not your TrackIt password/],
+  [{ kind: 'noNewCodesYet' }, /Your old codes still work\.$/],
+  [{ kind: 'newCodesUnsure' }, /your old codes may have stopped working/],
+])(
+  'without new codes it says what that means for the old ones: %o',
+  async (problem, words) => {
+    const { user } = openSettings(signedIn(), {
+      new_codes: () => {
+        throw problem;
+      },
+    });
+    await user.click(await button('Generate new codes'));
+
+    await user.type(
+      await screen.findByLabelText('Your TrackIt password'),
+      `${PASSWORD}{Enter}`,
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(words);
+    expect(await button('Generate them')).toBeVisible();
+  },
+);
+
+test('closing the window asks about codes that are not saved, on every page', async () => {
+  const { rust, user, count } = await openCodes({ close_without_codes: () => undefined });
+  await user.click(screen.getByRole('link', { name: 'Home' }));
+
+  await rust.asksBeforeClosing();
+  const question = () =>
+    screen.findByRole('dialog', { name: 'Your recovery codes are not saved yet' });
+  const shown = within(await question());
+  expect(shown.getAllByRole('listitem').map((item) => item.textContent)).toEqual(CODES);
+  await user.click(shown.getByRole('button', { name: 'Copy the codes' }));
+  expect(await shown.findByText('The codes are copied.')).toBeVisible();
+  await user.click(shown.getByRole('button', { name: 'Go back' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  expect(count('close_without_codes')).toBe(0);
+
+  await rust.asksBeforeClosing();
+  const close = within(await question()).getByRole('button', { name: 'Close anyway' });
+  expect(close).toHaveClass('border-danger');
+  await user.click(close);
+  expect(count('close_without_codes')).toBe(1);
+});
+
+test('closing while the codes are on their way says to wait, and then shows them', async () => {
+  let answer = (_: string[]) => {};
+  const { rust, user } = openSettings(signedIn(), {
+    new_codes: () =>
+      new Promise<string[]>((resolve) => {
+        answer = resolve;
+      }),
+  });
+  await user.click(await button('Generate new codes'));
+  await user.type(
+    await screen.findByLabelText('Your TrackIt password'),
+    `${PASSWORD}{Enter}`,
+  );
+
+  await rust.asksBeforeClosing();
+  const question = within(await screen.findByRole('dialog'));
+  expect(question.getByText(/^TrackIt is making your recovery codes/)).toBeVisible();
+  expect(question.queryByRole('button', { name: 'Copy the codes' })).toBeNull();
+  await act(async () => answer(CODES));
+
+  expect(question.getAllByRole('listitem')).toHaveLength(10);
 });

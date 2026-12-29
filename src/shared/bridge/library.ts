@@ -179,6 +179,9 @@ export type Problem =
   | { kind: 'tooManyTries' }
   | { kind: 'trackitUnreachable' }
   | { kind: 'trackitNotReady' }
+  | { kind: 'notYourPassword' }
+  | { kind: 'noNewCodesYet' }
+  | { kind: 'newCodesUnsure' }
   | { kind: 'trackitStrange'; details: string }
   /** Not from the library: something in the app itself is broken. */
   | { kind: 'fault'; details: string };

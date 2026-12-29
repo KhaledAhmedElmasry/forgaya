@@ -20,6 +20,7 @@ const NEW_APP: Record<string, Answer> = {
   has_tmdb_key: () => false,
   follow_account: () => ({ state: 'signedOut', hasEnded: false }),
   episode_overviews: () => [],
+  codes_are_saved: () => undefined,
 };
 
 /**

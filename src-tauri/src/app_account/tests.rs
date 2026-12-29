@@ -640,7 +640,10 @@ fn new_codes_replace_the_old_ones() {
     screens.wait_for_sync("done");
     assert_eq!(viewer.site.codes(email), old);
 
-    assert_eq!(account.new_codes("wrong"), Err(Problem::WrongPassword));
+    assert_eq!(
+        json_of(&account.new_codes("wrong").unwrap_err()),
+        json!({ "kind": "notYourPassword" })
+    );
     assert_eq!(viewer.site.codes(email), old);
     let new = account.new_codes(PASSWORD).unwrap();
 
