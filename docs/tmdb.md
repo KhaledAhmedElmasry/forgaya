@@ -109,6 +109,27 @@ names and dates. The page of a series then shows, between the others, what the v
 - The list is asked for again after 7 days while the series goes on, and after 150 days when it is
   over.
 
+## Missing series of the same universe
+
+TMDB has sets of movies, and nothing like that for series. Its keywords mix story worlds with
+making-ofs, podcasts and series that only share a brand. So Forgaya has a list of its own,
+`crates/core/src/universes.txt`, with the name and the first year of each series.
+
+- The owner chose **“Same story world”**: a series counts when it tells the same story as the
+  others, and not when it only shares a brand, a maker or a guest. The top of the file has the
+  rules.
+- The page of a series shows the others of its world: those that are there, and those that are
+  missing. One that is not out yet, or that TMDB does not have, does not show.
+- A run searches TMDB for each series of a world by name and year, once the viewer has one of them,
+  and again after 30 days. The answer has to have the same name and year, so a mistake in the list
+  shows nothing, and never a wrong series.
+- Nothing is called missing that a file without a match could be.
+- **To add a series or a world,** add a line to the file. It reaches the viewers with the next
+  version of the app, which asks TMDB again at once when a world has another number of series.
+
+The names of the Marvel world were compared with TMDB’s own page on 29 December 2026. The others
+were written down without that, so some may not show yet.
+
 ## Movie sets
 
 - Movies of the same TMDB set share one card, wherever their files are.
@@ -129,6 +150,7 @@ names and dates. The page of a series then shows, between the others, what the v
 | Address                                               | For                                                            |
 | ----------------------------------------------------- | -------------------------------------------------------------- |
 | `api.themoviedb.org/3/authentication`                 | Whether the key is accepted                                    |
+| `…/search/tv` with a year                             | Each series of a story world the viewer has a series of        |
 | `…/search/movie`, `…/search/tv`                       | Titles with this name, and year if there is one                |
 | `…/movie/{id}`, `…/tv/{id}` with `alternative_titles` | One title in full                                              |
 | `…/tv/{id}` with `season/1`, `season/2` and so on     | A series with its episodes, 20 seasons at most                 |
@@ -154,13 +176,13 @@ in a row the run ends, because then there is no internet.
 
 ## What is kept
 
-| What                                                            | Where                          | When the key is removed |
-| --------------------------------------------------------------- | ------------------------------ | ----------------------- |
-| Names, years, sets and their parts                              | `forgaya.db`                   | Deleted                 |
-| Descriptions, minutes, episodes and the lists of all episodes   | `forgaya.db`                   | Deleted                 |
-| Posters, wide pictures and pictures of episodes                 | The `posters` folder beside it | Deleted                 |
-| The titles that the viewer picked, and the file names they kept | `forgaya.db`                   | Stays, for the next key |
-| The matches that the rules made                                 | `forgaya.db`                   | Removed                 |
+| What                                                                                      | Where                          | When the key is removed |
+| ----------------------------------------------------------------------------------------- | ------------------------------ | ----------------------- |
+| Names, years, sets and their parts                                                        | `forgaya.db`                   | Deleted                 |
+| Descriptions, minutes, episodes the lists of all episodes, and the series of story worlds | `forgaya.db`                   | Deleted                 |
+| Posters, wide pictures and pictures of episodes                                           | The `posters` folder beside it | Deleted                 |
+| The titles that the viewer picked, and the file names they kept                           | `forgaya.db`                   | Stays, for the next key |
+| The matches that the rules made                                                           | `forgaya.db`                   | Removed                 |
 
 Everything found still shows without the internet.
 

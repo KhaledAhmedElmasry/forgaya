@@ -10,9 +10,19 @@ const media = join(disk.path, 'Media');
 let tmdb: FakeTmdb;
 let app: AppWindow;
 
-/** One movie, and a series with holes: two episodes of season 1, and all of season 2. */
+const UNIVERSE = `
+# Coast Stories
+2015 Northern Lights
+2016 Night Ferry Radio
+2018 The Clockmakers
+2020 Tide Pool
+2030 Not Made Yet
+`;
+
+/** One movie, a series of the same story world, and a series with holes: two episodes of season 1, and all of season 2. */
 const FILES = [
   'Films/Glass Orchard (2021).mkv',
+  'Shows/Tide Pool (2020)/Tide Pool S01E01.mkv',
   ...['S01E01', 'S01E03', 'S01E04', 'S03E01', 'S03E02'].map(
     (episode) => `Shows/Night Ferry Radio (2016)/Night Ferry Radio ${episode}.mkv`,
   ),
@@ -25,7 +35,10 @@ beforeAll(async () => {
     writeFileSync(path, '');
   }
   tmdb = await startFakeTmdb();
-  app = await openAppWindow(join(disk.path, 'data'), { tmdb: tmdb.address });
+  app = await openAppWindow(join(disk.path, 'data'), {
+    tmdb: tmdb.address,
+    universes: UNIVERSE,
+  });
   await fillInFolders(app, media);
   await app.press('//button[. = "Scan my folders"]');
   await app.see('//h1[. = "Your library is ready"]');
@@ -41,7 +54,7 @@ afterAll(async () => {
 /** The words of every row of an episode that is not there. */
 const missing = () =>
   app.page.executeScript<string[]>(
-    `return [...document.querySelectorAll('section li')]
+    `return [...document.querySelectorAll('section ol li')]
        .map((row) => row.innerText.replace(/\\s+/g, ' ').trim())
        .filter((words) => words.endsWith('You don’t have it'));`,
   );
@@ -67,4 +80,26 @@ test('a season that is missing can be looked at', async () => {
   await app.see('//p[. = "You don’t have this season."]');
   expect(await missing()).toHaveLength(3);
   await app.takePicture('missing-season');
+});
+
+test('the other series of the same story world are on the page, with their posters', async () => {
+  const part = '//section[.//h2[. = "In the same universe"]]';
+  await app.see(`${part}//p[. = "Coast Stories: you have 2 of 4 series"]`);
+  expect(await app.lines(`${part}//ul`)).toEqual([
+    ...['Northern Lights', '2015', 'You don’t have it'],
+    ...['The Clockmakers', '2018', 'You don’t have it'],
+    ...['Tide Pool', '2020'],
+  ]);
+  const posters = await app.page.executeScript<number[]>(
+    `const part = [...document.querySelectorAll('section')].at(-1);
+     part.scrollIntoView({ block: 'end' });
+     return [...part.querySelectorAll('img')].map((poster) => poster.naturalWidth);`,
+  );
+  expect(posters).toHaveLength(3);
+  expect(Math.min(...posters)).toBeGreaterThan(0);
+  await app.takePictures('missing-universe');
+
+  await app.press(`${part}//a[starts-with(@aria-label, "Tide Pool")]`);
+  await app.see('//h1[. = "Tide Pool"]');
+  await app.see(`${part}//a[starts-with(@aria-label, "Night Ferry Radio")]`);
 });
