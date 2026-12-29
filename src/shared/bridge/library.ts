@@ -13,6 +13,8 @@ export type Library = {
   folders: LibraryFolders;
   movies: MovieCard[];
   series: Series[];
+  /** The story worlds that the viewer has a series of, when there are more in them. */
+  universes: Universe[];
   unclear: UnclearFile[];
 };
 
@@ -29,6 +31,15 @@ export type MovieSet = {
   missing: MissingPart[];
 };
 
+export type Universe = {
+  name: string;
+  /** Those of the viewer. */
+  series: TitleKey[];
+  /** Those that came out and that the viewer does not have, oldest first. */
+  missing: MissingPart[];
+};
+
+/** A movie of a set, or a series of a story world. */
 export type MissingPart = {
   title: string;
   year: number | null;

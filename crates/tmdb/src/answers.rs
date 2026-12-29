@@ -92,6 +92,7 @@ impl SearchAnswer {
             .into_iter()
             .filter_map(|title| {
                 Some(SearchHit {
+                    released: title.released(),
                     poster: title.poster_path.clone(),
                     candidate: title.into_candidate()?,
                 })
@@ -149,19 +150,24 @@ impl TitleAnswer {
     fn into_part(self) -> Option<CollectionPart> {
         Some(CollectionPart {
             id: self.id,
+            released: self.released(),
             title: self.title.or(self.name)?,
-            released: self.release_date.filter(|date| !date.is_empty()),
             poster: self.poster_path,
         })
     }
 
-    /// `1999-10-15` came out in 1999. TMDB writes an unknown date as nothing.
+    /// `1999-10-15` came out in 1999.
     fn year(&self) -> Option<u16> {
-        year_of(
-            self.release_date
-                .as_ref()
-                .or(self.first_air_date.as_ref())?,
-        )
+        year_of(&self.released()?)
+    }
+
+    /// The day a movie came out, or the one of the first episode. TMDB writes an unknown
+    /// date as nothing.
+    fn released(&self) -> Option<String> {
+        self.release_date
+            .clone()
+            .or_else(|| self.first_air_date.clone())
+            .and_then(filled_in)
     }
 
     /// Every series has a last date, but most only of their newest episode.

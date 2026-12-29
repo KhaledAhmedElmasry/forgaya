@@ -12,7 +12,9 @@ use forgaya_actions::{
     FolderReader, KeyVault, LibraryFolders, LibraryStore, MatchStore, NowPlaying, Player,
     ProgressStore, check_library, choose_folders, saved_library,
 };
-use forgaya_core::{Knowledge, Library, MissingEpisodes, arrange_movies, join_same_titles};
+use forgaya_core::{
+    Knowledge, Library, MissingEpisodes, Universes, arrange_movies, join_same_titles,
+};
 use forgaya_folders::DiskFolders;
 use forgaya_store::{PosterFiles, SqliteStore};
 use forgaya_tmdb::Addresses;
@@ -33,6 +35,8 @@ pub struct AppParts {
     pub vault: Box<dyn KeyVault>,
     pub tmdb: Addresses,
     pub find_player: FindPlayer,
+    /// The story worlds whose series are looked for.
+    pub universes: Universes,
 }
 
 pub struct AppLibrary {
@@ -86,6 +90,13 @@ impl AppLibrary {
             missing: &MissingEpisodes::of(&library, &knowledge, &today),
         };
 
+        let universes = self
+            .parts
+            .universes
+            .in_library(&library, &knowledge, &today)
+            .into_iter()
+            .map(|universe| shown.universe(universe))
+            .collect();
         let mut series: Vec<_> = library
             .series
             .iter()
@@ -100,6 +111,7 @@ impl AppLibrary {
                 .map(|card| shown.card(card))
                 .collect(),
             series,
+            universes,
             unclear: library
                 .unclear
                 .into_iter()

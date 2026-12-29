@@ -7,7 +7,7 @@ use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
 
 use forgaya_actions::{Dated, MatchStore, SavedMatch};
-use forgaya_core::{CatalogTitle, MatchState, TitleKey, TitleKind};
+use forgaya_core::{CatalogTitle, MatchState, TitleKey, TitleKind, Universes};
 use forgaya_tmdb::Addresses;
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -144,6 +144,7 @@ fn start(disk: &TempDir, vlc: &FakePlayer) -> AppLibrary {
             pictures: "http://127.0.0.1:1/t/p".to_owned(),
         },
         find_player: Box::new(move || Some(Box::new(vlc.clone()))),
+        universes: Universes::default(),
     })
 }
 

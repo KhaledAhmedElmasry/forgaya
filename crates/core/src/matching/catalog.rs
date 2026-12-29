@@ -94,6 +94,8 @@ pub struct Knowledge {
     pub episodes: HashMap<u32, Vec<CatalogEpisode>>,
     /// All episodes of a series, by the number of the series in the catalog.
     pub guides: HashMap<u32, Vec<GuideEpisode>>,
+    /// The series that the catalog has of each story world, by the name of the world.
+    pub universes: HashMap<String, Vec<CollectionPart>>,
 }
 
 impl Knowledge {

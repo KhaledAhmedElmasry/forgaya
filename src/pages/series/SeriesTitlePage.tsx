@@ -24,6 +24,7 @@ import { useText } from '@/shared/text';
 import { useKept } from '@/shared/visits/visit';
 import { SeasonChoice } from './SeasonChoice';
 import { SeasonPart } from './SeasonPart';
+import { UniversePart } from './UniversePart';
 import { useOverviews } from './useOverviews';
 
 /** What a series is, how far the viewer is with it, and its episodes. */
@@ -85,6 +86,7 @@ function SeriesDetails({ series }: SeriesDetailsProps) {
           />
         </div>
       )}
+      <UniversePart series={series} />
     </div>
   );
 }

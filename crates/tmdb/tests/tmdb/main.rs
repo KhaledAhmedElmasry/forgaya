@@ -101,6 +101,7 @@ fn a_series_is_searched_by_the_year_it_started() {
     ));
     assert_eq!(hits[0].candidate.title, "Harbor Patrol");
     assert_eq!(hits[0].candidate.year, Some(2008));
+    assert_eq!(hits[0].released.as_deref(), Some("2008-01-20"));
 }
 
 #[test]

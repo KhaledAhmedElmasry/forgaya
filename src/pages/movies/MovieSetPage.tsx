@@ -3,12 +3,12 @@ import { Navigate, useParams } from 'react-router';
 import type { MissingPart, Movie, MovieSet } from '@/shared/bridge/library';
 import { CardGrid } from '@/shared/library/cards/CardGrid';
 import { MovieCard, useHolds } from '@/shared/library/cards/cards';
+import { MissingCard } from '@/shared/library/cards/MissingCard';
 import { useSavedLibrary } from '@/shared/library/LibraryContext';
 import { linkToSet, setsOf } from '@/shared/library/titles';
 import { WayBack } from '@/shared/library/WayBack';
 import { useText } from '@/shared/text';
 import { Page } from '@/shared/ui/Page';
-import { MissingCard } from './MissingCard';
 
 /** The movies of one set, and between them the parts that are missing. */
 export function MovieSetPage() {
@@ -45,7 +45,7 @@ export function MovieSetPage() {
             </li>
           ) : (
             <li key={`${part.title} ${part.year} ${part.poster}`}>
-              <MissingCard part={part} />
+              <MissingCard part={part} icon="movies" note={t('movies.missingPart')} />
             </li>
           ),
         )}

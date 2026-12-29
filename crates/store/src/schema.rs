@@ -12,6 +12,7 @@ const STEPS: &[&str] = &[
     include_str!("steps/5_account.sql"),
     include_str!("steps/6_played.sql"),
     include_str!("steps/7_guide.sql"),
+    include_str!("steps/8_universes.sql"),
 ];
 
 /// Brings the data to the newest shape, or leaves it as it is if a step fails.

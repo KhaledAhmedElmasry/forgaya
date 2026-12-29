@@ -12,6 +12,7 @@ mod playback;
 mod same_titles;
 mod shelf;
 mod subtitles;
+mod universes;
 mod watching;
 
 pub use account::{
@@ -32,4 +33,5 @@ pub use playback::PlaybackPosition;
 pub use same_titles::{Names, SameTitles, join_same_titles};
 pub use shelf::{KnownMovie, MovieCard, MovieSet, arrange_movies};
 pub use subtitles::english_first;
+pub use universes::{KnownUniverse, Universe, UniverseSeries, Universes};
 pub use watching::{EpisodePlace, Progress, VideoKey, Watch, episode_after, next_episode};

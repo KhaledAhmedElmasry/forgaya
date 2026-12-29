@@ -2,8 +2,8 @@ use std::path::PathBuf;
 
 use forgaya_core::{
     CatalogEpisode, CollectionPart, Episode, EpisodePlace, Knowledge, KnownMovie, KnownTitle,
-    MatchState, MissingEpisodes, MissingSeason, MovieCard, MovieSet, Progress, Season, Series,
-    TitleKey, VideoFile, VideoKey, next_episode,
+    KnownUniverse, MatchState, MissingEpisodes, MissingSeason, MovieCard, MovieSet, Progress,
+    Season, Series, TitleKey, VideoFile, VideoKey, next_episode,
 };
 use forgaya_store::SavedPosters;
 use serde::Serialize;
@@ -16,6 +16,7 @@ pub struct LibraryMessage {
     pub folders: FoldersMessage,
     pub movies: Vec<MovieCardMessage>,
     pub series: Vec<SeriesMessage>,
+    pub universes: Vec<UniverseMessage>,
     pub unclear: Vec<UnclearMessage>,
 }
 
@@ -55,6 +56,17 @@ pub struct SetMessage {
     missing: Vec<PartMessage>,
 }
 
+/// Series that tell one story world.
+#[derive(Debug, Serialize)]
+pub struct UniverseMessage {
+    name: String,
+    /// Those of the viewer.
+    series: Vec<KeyMessage>,
+    /// Those that the viewer does not have.
+    missing: Vec<PartMessage>,
+}
+
+/// A movie of a set, or a series of a story world.
 #[derive(Debug, Serialize)]
 struct PartMessage {
     title: String,
@@ -211,6 +223,18 @@ impl Shown<'_> {
                 .map(|movie| self.movie(movie))
                 .collect(),
             missing: set
+                .missing
+                .into_iter()
+                .map(|part| self.part(part))
+                .collect(),
+        }
+    }
+
+    pub fn universe(&self, universe: KnownUniverse) -> UniverseMessage {
+        UniverseMessage {
+            name: universe.name,
+            series: universe.series.into_iter().map(KeyMessage::from).collect(),
+            missing: universe
                 .missing
                 .into_iter()
                 .map(|part| self.part(part))

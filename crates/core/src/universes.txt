@@ -1,0 +1,498 @@
+// Series that tell one story world, by the name and the first year they have in TMDB.
+//
+// Only a shared story counts, and not a shared brand, maker or idea. A new version that starts
+// the story over is another world, and so is a series that only visits another one for an
+// episode. Talk shows, making-ofs and recaps are left out. Every series is in one world.
+//
+// Other names of a series stand after a bar. TMDB may use any of them.
+
+# Marvel Cinematic Universe
+2013 Marvel's Agents of S.H.I.E.L.D. | Agents of S.H.I.E.L.D.
+2015 Marvel's Agent Carter | Agent Carter
+2015 Marvel's Daredevil | Daredevil
+2015 Marvel's Jessica Jones | Jessica Jones
+2016 Marvel's Luke Cage | Luke Cage
+2016 Agents of S.H.I.E.L.D.: Slingshot | Marvel's Agents of S.H.I.E.L.D.: Slingshot
+2017 Marvel's Iron Fist | Iron Fist
+2017 Marvel's The Defenders | The Defenders
+2017 Marvel's Inhumans | Inhumans
+2017 Marvel's The Punisher | The Punisher
+2017 Marvel's Runaways | Runaways
+2018 Marvel's Cloak & Dagger | Cloak & Dagger
+2021 WandaVision
+2021 The Falcon and the Winter Soldier
+2021 Loki
+2021 What If...? | Marvel's What If...?
+2021 Hawkeye
+2022 Moon Knight
+2022 Ms. Marvel
+2022 She-Hulk: Attorney at Law
+2022 I Am Groot
+2023 Secret Invasion
+2024 Echo
+2024 Agatha All Along
+2025 Daredevil: Born Again
+2025 Ironheart
+2025 Eyes of Wakanda
+2025 Marvel Zombies
+2026 Wonder Man
+2026 VisionQuest
+
+# X-Men: The Animated Series
+1992 X-Men | X-Men: The Animated Series
+1994 Spider-Man | Spider-Man: The Animated Series
+2024 X-Men '97
+
+# Arrowverse
+2012 Arrow
+2014 The Flash
+2014 Constantine
+2015 Supergirl
+2015 Vixen
+2016 DC's Legends of Tomorrow | Legends of Tomorrow
+2017 Freedom Fighters: The Ray
+2018 Black Lightning
+2019 Batwoman
+
+# DC Universe
+2022 Peacemaker
+2024 Creature Commandos
+2026 Lanterns
+
+# DC Animated Universe
+1992 Batman: The Animated Series
+1996 Superman: The Animated Series
+1997 The New Batman Adventures
+1999 Batman Beyond
+2000 Static Shock
+2001 Justice League
+2001 The Zeta Project
+2004 Justice League Unlimited
+
+# Star Wars
+2008 Star Wars: The Clone Wars
+2014 Star Wars Rebels
+2018 Star Wars Resistance
+2019 The Mandalorian
+2021 Star Wars: The Bad Batch
+2021 The Book of Boba Fett
+2022 Obi-Wan Kenobi
+2022 Andor | Star Wars: Andor
+2022 Star Wars: Tales of the Jedi | Tales of the Jedi
+2023 Star Wars: Young Jedi Adventures
+2023 Ahsoka | Star Wars: Ahsoka
+2024 Star Wars: Tales of the Empire | Tales of the Empire
+2024 The Acolyte | Star Wars: The Acolyte
+2024 Star Wars: Skeleton Crew | Skeleton Crew
+2025 Star Wars: Tales of the Underworld | Tales of the Underworld
+2026 Star Wars: Maul - Shadow Lord
+
+# Star Trek
+1966 Star Trek | Star Trek: The Original Series
+1973 Star Trek: The Animated Series
+1987 Star Trek: The Next Generation
+1993 Star Trek: Deep Space Nine
+1995 Star Trek: Voyager
+2001 Star Trek: Enterprise | Enterprise
+2017 Star Trek: Discovery
+2018 Star Trek: Short Treks | Short Treks
+2020 Star Trek: Picard
+2020 Star Trek: Lower Decks
+2021 Star Trek: Prodigy
+2022 Star Trek: Strange New Worlds
+2026 Star Trek: Starfleet Academy
+
+# Doctor Who
+1963 Doctor Who
+2005 Doctor Who
+2006 Torchwood
+2007 The Sarah Jane Adventures
+2016 Class
+2024 Doctor Who
+2025 The War Between the Land and the Sea
+
+# Stargate
+1997 Stargate SG-1
+2004 Stargate Atlantis
+2009 SGU Stargate Universe | Stargate Universe
+
+# Battlestar Galactica
+2003 Battlestar Galactica
+2004 Battlestar Galactica
+2010 Caprica
+2012 Battlestar Galactica: Blood & Chrome
+
+# Game of Thrones
+2011 Game of Thrones
+2022 House of the Dragon
+2026 A Knight of the Seven Kingdoms
+
+# 24
+2001 24
+2017 24: Legacy
+
+# 9-1-1
+2018 9-1-1
+2020 9-1-1: Lone Star
+2025 9-1-1: Nashville
+
+# American Horror Story
+2011 American Horror Story
+2021 American Horror Stories
+
+# Avatar
+2005 Avatar: The Last Airbender
+2012 The Legend of Korra
+
+# Babylon 5
+1994 Babylon 5
+1999 Crusade
+
+# Ben 10
+2005 Ben 10
+2008 Ben 10: Alien Force
+2010 Ben 10: Ultimate Alien
+2012 Ben 10: Omniverse
+
+# Beverly Hills, 90210
+1990 Beverly Hills, 90210
+1992 Melrose Place
+2008 90210
+2009 Melrose Place
+
+# The Big Bang Theory
+2007 The Big Bang Theory
+2017 Young Sheldon
+2024 Georgie & Mandy's First Marriage
+2026 Stuart Fails to Save the Universe
+
+# Black-ish
+2014 black-ish
+2018 grown-ish
+2019 mixed-ish
+
+# The Blacklist
+2013 The Blacklist
+2017 The Blacklist: Redemption
+
+# Blue Bloods
+2010 Blue Bloods
+2025 Boston Blue
+
+# Bones
+2005 Bones
+2012 The Finder
+
+# Bosch
+2015 Bosch
+2022 Bosch: Legacy
+2025 Ballard
+
+# Boy Meets World
+1993 Boy Meets World
+2014 Girl Meets World
+
+# The Boys
+2019 The Boys
+2022 The Boys Presents: Diabolical | Diabolical
+2023 Gen V
+
+# Breaking Bad
+2008 Breaking Bad
+2015 Better Call Saul
+
+# Bridgerton
+2020 Bridgerton
+2023 Queen Charlotte: A Bridgerton Story
+
+# Buffy the Vampire Slayer
+1997 Buffy the Vampire Slayer
+1999 Angel
+
+# Casualty
+1986 Casualty
+1999 Holby City
+
+# Cheers
+1982 Cheers
+1993 Frasier
+2023 Frasier
+
+# Citadel
+2023 Citadel
+2024 Citadel: Diana
+2024 Citadel: Honey Bunny
+
+# Criminal Minds
+2005 Criminal Minds
+2011 Criminal Minds: Suspect Behavior
+2016 Criminal Minds: Beyond Borders
+
+# CSI
+2000 CSI: Crime Scene Investigation
+2002 CSI: Miami
+2004 CSI: NY
+2015 CSI: Cyber
+2021 CSI: Vegas
+
+# Dexter
+2006 Dexter
+2021 Dexter: New Blood
+2024 Dexter: Original Sin
+2025 Dexter: Resurrection
+
+# Dragon Ball
+1986 Dragon Ball
+1989 Dragon Ball Z
+1996 Dragon Ball GT
+2015 Dragon Ball Super
+2024 Dragon Ball DAIMA
+
+# Family Guy
+1999 Family Guy
+2009 The Cleveland Show
+
+# FBI
+2018 FBI
+2020 FBI: Most Wanted
+2021 FBI: International
+2026 CIA
+
+# Fire Country
+2022 Fire Country
+2025 Sheriff Country
+
+# Friends
+1994 Friends
+2004 Joey
+
+# Full House
+1987 Full House
+2016 Fuller House
+
+# The Good Wife
+2009 The Good Wife
+2017 The Good Fight
+2024 Elsbeth
+
+# Gossip Girl
+2007 Gossip Girl
+2021 Gossip Girl
+
+# Grey's Anatomy
+2005 Grey's Anatomy
+2007 Private Practice
+2018 Station 19
+
+# Happy Days
+1974 Happy Days
+1976 Laverne & Shirley
+1978 Mork & Mindy
+1982 Joanie Loves Chachi
+
+# Hercules and Xena
+1995 Hercules: The Legendary Journeys
+1995 Xena: Warrior Princess
+1998 Young Hercules
+
+# Heroes
+2006 Heroes
+2015 Heroes Reborn
+
+# How I Met Your Mother
+2005 How I Met Your Mother
+2022 How I Met Your Father
+
+# iCarly
+2007 iCarly
+2010 Victorious
+2013 Sam & Cat
+2021 iCarly
+
+# Inspector Morse
+1987 Inspector Morse
+2006 Lewis | Inspector Lewis
+2012 Endeavour
+
+# InuYasha
+2000 InuYasha
+2020 Yashahime: Princess Half-Demon
+
+# Jurassic World
+2020 Jurassic World Camp Cretaceous
+2024 Jurassic World: Chaos Theory
+
+# Law & Order
+1990 Law & Order
+1999 Law & Order: Special Victims Unit
+2001 Law & Order: Criminal Intent
+2005 Law & Order: Trial by Jury
+2010 Law & Order: LA | Law & Order: Los Angeles
+2017 Law & Order True Crime
+2021 Law & Order: Organized Crime
+2024 Law & Order Toronto: Criminal Intent
+
+# Money Heist
+2017 Money Heist | La casa de papel
+2023 Berlin | Berlín
+
+# Narcos
+2015 Narcos
+2018 Narcos: Mexico
+
+# Naruto
+2002 Naruto
+2007 Naruto Shippūden | Naruto Shippuden
+2017 Boruto: Naruto Next Generations
+
+# NCIS
+1995 JAG
+2003 NCIS
+2009 NCIS: Los Angeles
+2014 NCIS: New Orleans
+2021 NCIS: Hawai'i | NCIS: Hawaii
+2023 NCIS: Sydney
+2024 NCIS: Origins
+2025 NCIS: Tony & Ziva
+
+# The Office
+2005 The Office
+2025 The Paper
+
+# Once Upon a Time
+2011 Once Upon a Time
+2013 Once Upon a Time in Wonderland
+
+# One Chicago
+2012 Chicago Fire
+2014 Chicago P.D.
+2015 Chicago Med
+2017 Chicago Justice
+
+# Outlander
+2014 Outlander
+2025 Outlander: Blood of My Blood
+
+# PAW Patrol
+2013 PAW Patrol
+2023 Rubble & Crew
+
+# Power
+2014 Power
+2020 Power Book II: Ghost
+2021 Power Book III: Raising Kanan
+2022 Power Book IV: Force
+
+# Pretty Little Liars
+2010 Pretty Little Liars
+2013 Ravenswood
+2019 Pretty Little Liars: The Perfectionists
+2022 Pretty Little Liars: Original Sin | Pretty Little Liars: Summer School
+
+# Resurrection: Ertugrul
+2014 Resurrection: Ertugrul | Diriliş: Ertuğrul
+2019 Kuruluş: Osman | Kurulus Osman
+2025 Kuruluş: Orhan | Kurulus Orhan
+
+# Riverdale
+2017 Riverdale
+2020 Katy Keene
+
+# The Rookie
+2018 The Rookie
+2022 The Rookie: Feds
+
+# Roseanne
+1988 Roseanne
+2018 The Conners
+
+# Rugrats
+1991 Rugrats
+2003 All Grown Up!
+
+# The Sandman
+2022 The Sandman
+2024 Dead Boy Detectives
+
+# Sex and the City
+1998 Sex and the City
+2013 The Carrie Diaries
+2021 And Just Like That... | And Just Like That…
+
+# Sons of Anarchy
+2008 Sons of Anarchy
+2018 Mayans M.C. | Mayans MC
+
+# Spartacus
+2010 Spartacus
+2011 Spartacus: Gods of the Arena
+2025 Spartacus: House of Ashur
+
+# SpongeBob SquarePants
+1999 SpongeBob SquarePants
+2021 Kamp Koral: SpongeBob's Under Years
+2021 The Patrick Star Show
+
+# The Suite Life
+2005 The Suite Life of Zack & Cody
+2008 The Suite Life on Deck
+
+# Suits
+2011 Suits
+2019 Pearson
+2025 Suits LA | Suits: L.A.
+
+# Supernatural
+2005 Supernatural
+2022 The Winchesters
+
+# The Terminal List
+2022 The Terminal List
+2025 The Terminal List: Dark Wolf
+
+# That '70s Show
+1998 That '70s Show
+2023 That '90s Show
+
+# That's So Raven
+2003 That's So Raven
+2007 Cory in the House
+2017 Raven's Home
+
+# The Vampire Diaries
+2009 The Vampire Diaries
+2013 The Originals
+2018 Legacies
+
+# Vikings
+2013 Vikings
+2022 Vikings: Valhalla
+
+# The Walking Dead
+2010 The Walking Dead
+2015 Fear the Walking Dead
+2020 The Walking Dead: World Beyond
+2022 Tales of the Walking Dead
+2023 The Walking Dead: Dead City
+2023 The Walking Dead: Daryl Dixon
+2024 The Walking Dead: The Ones Who Live
+
+# The Witcher
+2019 The Witcher
+2022 The Witcher: Blood Origin
+
+# Wizards of Waverly Place
+2007 Wizards of Waverly Place
+2024 Wizards Beyond Waverly Place
+
+# The X-Files
+1993 The X-Files
+1996 Millennium
+2001 The Lone Gunmen
+
+# Yellowstone
+2018 Yellowstone
+2021 1883
+2022 1923
+2026 Marshals
+2026 Dutton Ranch

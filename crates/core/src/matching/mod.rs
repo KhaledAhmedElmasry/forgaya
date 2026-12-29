@@ -6,7 +6,7 @@ mod catalog;
 mod decide;
 mod same_title;
 
-pub(crate) use same_title::TitleWords;
+pub(crate) use same_title::{TitleWords, is_same_title};
 
 use crate::names::key;
 use crate::{EpisodePlace, Movie, Season, Series};

@@ -95,7 +95,9 @@
     "seasonEpisodesMissing": "$t(count.episodes, {\"count\": {{episodes}} }), {{missing}} missing",
     "seasonMissing": "you don’t have it",
     "missingSeason": "You don’t have this season.",
-    "missingEpisode": "You don’t have it"
+    "missingEpisode": "You don’t have it",
+    "universe": "In the same universe",
+    "universeHolds": "{{name}}: you have {{have}} of {{all}} series"
   },
   "episode": {
     "short": "S{{season}} E{{numbers}}",

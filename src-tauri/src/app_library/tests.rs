@@ -3,7 +3,7 @@ use std::thread;
 use std::time::Duration;
 
 use forgaya_actions::{Dated, PosterFolder};
-use forgaya_core::{CatalogTitle, TitleKind};
+use forgaya_core::{CatalogTitle, TitleKind, Universes};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
@@ -36,6 +36,7 @@ fn start(disk: &TempDir, tmdb: &str) -> AppLibrary {
             pictures: format!("{tmdb}/t/p"),
         },
         find_player: Box::new(|| None),
+        universes: Universes::from_list("# Harbor\n2008 Harbor Patrol\n2010 Night Watch\n"),
     })
 }
 
@@ -177,6 +178,7 @@ fn from_choosing_the_folders_to_the_library_on_the_screen() {
                     "zips": 0,
                 }],
             }],
+            "universes": [],
             "unclear": [{
                 "path": "Tide/Season 1/episode without a number.mkv",
                 "reason": "noEpisode"

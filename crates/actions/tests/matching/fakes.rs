@@ -3,7 +3,7 @@ use std::sync::Mutex;
 
 use forgaya_actions::{
     CatalogError, Dated, MatchStore, PictureKind, PosterError, PosterFolder, SavedCatalog,
-    SavedMatch, SearchHit, SeriesDetails, StoreError, TitleCatalog, TitleDetails,
+    SavedMatch, SavedUniverse, SearchHit, SeriesDetails, StoreError, TitleCatalog, TitleDetails,
 };
 use forgaya_core::{
     Candidate, CatalogEpisode, CatalogTitle, Collection, EpisodePlace, GuideEpisode, TitleKey,
@@ -104,6 +104,7 @@ impl TitleCatalog for FakeCatalog {
                     last_season: None,
                     ..entry.candidate.clone()
                 },
+                released: entry.about.year.map(|year| format!("{year}-01-01")),
                 poster: entry.about.poster.clone(),
             })
             .collect())
@@ -252,6 +253,15 @@ impl MatchStore for FakeMatches {
         guide: &Dated<Vec<GuideEpisode>>,
     ) -> Result<(), StoreError> {
         self.0.guides.insert(series, guide.clone());
+        Ok(())
+    }
+
+    fn save_universe(
+        &mut self,
+        name: &str,
+        universe: &Dated<SavedUniverse>,
+    ) -> Result<(), StoreError> {
+        self.0.universes.insert(name.to_owned(), universe.clone());
         Ok(())
     }
 

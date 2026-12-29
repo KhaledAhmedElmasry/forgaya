@@ -1,7 +1,9 @@
 use std::collections::HashSet;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use forgaya_core::{CatalogTitle, Collection, MatchState, Names, TitleKey, TitleKind, WantedTitle};
+use forgaya_core::{
+    CatalogTitle, Collection, MatchState, Names, TitleKey, TitleKind, Universes, WantedTitle,
+};
 use thiserror::Error;
 
 use super::find_title::{Found, find_title};
@@ -62,14 +64,15 @@ pub struct Matching<'a> {
     pub catalog: &'a dyn TitleCatalog,
     pub posters: &'a dyn PosterFolder,
     pub store: Mutex<&'a mut dyn MatchStore>,
+    pub universes: &'a Universes,
     /// Seconds since 1970.
     pub now: i64,
 }
 
 impl Matching<'_> {
     /// Finds the names, posters and sets of all titles that still need them, and
-    /// then their descriptions, wide pictures and episodes. It saves each one as
-    /// soon as it is known.
+    /// then their descriptions, wide pictures and episodes, and the other series of
+    /// their story worlds. It saves each one as soon as it is known.
     ///
     /// It stops when the catalog refuses the key or can not be reached, or when
     /// `go_on` says no. What was saved until then stays, and the next call goes
@@ -112,7 +115,10 @@ impl Matching<'_> {
             .iter()
             .filter(|title| run.lacks_details(title))
             .collect();
-        work_through(&bare, |title| run.add_details(title), count)
+        work_through(&bare, |title| run.add_details(title), count)?;
+
+        let worlds = run.universes_due(titles);
+        work_through(&worlds, |universe| run.add_universe(universe), count)
     }
 
     /// Saves the title that the viewer chose. The rules never change it again.

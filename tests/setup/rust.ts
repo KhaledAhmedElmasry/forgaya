@@ -58,6 +58,7 @@ export function madeUpLibrary(parts: Partial<Library> = {}): Library {
     folders: { main: 'D:\\Media', movies: 'Films', series: 'Shows' },
     movies: [],
     series: [],
+    universes: [],
     unclear: [],
     ...parts,
   };

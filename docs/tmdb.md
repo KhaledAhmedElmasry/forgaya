@@ -126,17 +126,17 @@ names and dates. The page of a series then shows, between the others, what the v
 
 ## What Forgaya asks
 
-| Address                                               | For                                             |
-| ----------------------------------------------------- | ----------------------------------------------- |
-| `api.themoviedb.org/3/authentication`                 | Whether the key is accepted                     |
-| `…/search/movie`, `…/search/tv`                       | Titles with this name, and year if there is one |
-| `…/movie/{id}`, `…/tv/{id}` with `alternative_titles` | One title in full                               |
-| `…/tv/{id}` with `season/1`, `season/2` and so on     | A series with its episodes, 20 seasons at most  |
+| Address                                               | For                                                            |
+| ----------------------------------------------------- | -------------------------------------------------------------- |
+| `api.themoviedb.org/3/authentication`                 | Whether the key is accepted                                    |
+| `…/search/movie`, `…/search/tv`                       | Titles with this name, and year if there is one                |
+| `…/movie/{id}`, `…/tv/{id}` with `alternative_titles` | One title in full                                              |
+| `…/tv/{id}` with `season/1`, `season/2` and so on     | A series with its episodes, 20 seasons at most                 |
 | `…/tv/{id}` with `season/1` to `season/20`            | The list of all episodes. Later seasons take one more question |
-| `…/collection/{id}`                                   | The parts of a movie set                        |
-| `image.tmdb.org/t/p/w342`                             | A poster, without the key                       |
-| `image.tmdb.org/t/p/w1280`                            | A wide picture, without the key                 |
-| `image.tmdb.org/t/p/w300`                             | The picture of an episode, without the key      |
+| `…/collection/{id}`                                   | The parts of a movie set                                       |
+| `image.tmdb.org/t/p/w342`                             | A poster, without the key                                      |
+| `image.tmdb.org/t/p/w1280`                            | A wide picture, without the key                                |
+| `image.tmdb.org/t/p/w300`                             | The picture of an episode, without the key                     |
 
 TMDB gets the name and year read from a file, or the words the viewer typed. It never gets the path
 of a file. Names are asked for in English.
@@ -157,7 +157,7 @@ in a row the run ends, because then there is no internet.
 | What                                                            | Where                          | When the key is removed |
 | --------------------------------------------------------------- | ------------------------------ | ----------------------- |
 | Names, years, sets and their parts                              | `forgaya.db`                   | Deleted                 |
-| Descriptions, minutes, episodes and the lists of all episodes                              | `forgaya.db`                   | Deleted                 |
+| Descriptions, minutes, episodes and the lists of all episodes   | `forgaya.db`                   | Deleted                 |
 | Posters, wide pictures and pictures of episodes                 | The `posters` folder beside it | Deleted                 |
 | The titles that the viewer picked, and the file names they kept | `forgaya.db`                   | Stays, for the next key |
 | The matches that the rules made                                 | `forgaya.db`                   | Removed                 |

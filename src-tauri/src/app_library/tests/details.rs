@@ -211,7 +211,7 @@ fn an_update_from_version_0_3_keeps_the_names_and_brings_the_details() {
     assert!(
         !asked
             .iter()
-            .any(|asked| asked.contains("search") || asked.ends_with("/w342/1.jpg")),
+            .any(|asked| asked.contains("search/movie") || asked.ends_with("/w342/1.jpg")),
         "{asked:?}"
     );
 }
@@ -247,5 +247,54 @@ fn the_seasons_and_episodes_that_are_missing_are_on_the_screen() {
                 "episodes": [{ "number": 1, "title": "Watch 1" }],
             },
         ])
+    );
+}
+
+#[test]
+fn the_missing_series_of_the_same_story_world_are_on_the_screen_with_their_posters() {
+    let tmdb = FakeTmdb::start(vec![
+        ("/3/authentication", json!({ "success": true })),
+        ("/3/search/movie?", json!({ "results": [] })),
+        (
+            "/3/search/tv?query=Night%20Watch&",
+            json!({ "results": [{
+                "id": 6, "name": "Night Watch", "original_name": "Night Watch",
+                "first_air_date": "2010-05-01", "poster_path": "/6.jpg",
+            }] }),
+        ),
+        (
+            "/3/search/tv?",
+            json!({ "results": [{
+                "id": 5, "name": "Harbor Patrol", "original_name": "Harbor Patrol",
+                "first_air_date": "2008-01-20", "poster_path": "/5.jpg",
+            }] }),
+        ),
+        (
+            "/3/tv/5?",
+            json!({
+                "id": 5, "name": "Harbor Patrol", "original_name": "Harbor Patrol",
+                "first_air_date": "2008-01-20", "poster_path": "/5.jpg",
+            }),
+        ),
+        ("/t/p/", json!("a picture")),
+    ]);
+    let (disk, app) = harbor_app(&tmdb);
+    assert_eq!(library(&app)["universes"], json!([]));
+
+    app.match_titles(&|_| {}).unwrap();
+
+    // Another start of the app removes the pictures that nothing shows.
+    let app = start(&disk, &tmdb.address);
+    app.check().unwrap();
+    let mut universes = library(&app)["universes"].take();
+    let poster = universes[0]["missing"][0]["poster"].take();
+    assert!(fs::exists(poster.as_str().unwrap()).unwrap());
+    assert_eq!(
+        universes,
+        json!([{
+            "name": "Harbor",
+            "series": [{ "kind": "series", "name": "harborpatrol", "year": null }],
+            "missing": [{ "title": "Night Watch", "year": 2010, "poster": null }],
+        }])
     );
 }

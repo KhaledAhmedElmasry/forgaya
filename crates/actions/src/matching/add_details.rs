@@ -114,7 +114,7 @@ impl Run<'_, '_> {
     }
 
     /// The number in the catalog of a title that has one.
-    fn id_of(&self, title: &WantedTitle) -> Option<u32> {
+    pub(super) fn id_of(&self, title: &WantedTitle) -> Option<u32> {
         let saved = self.saved.matches.get(&title.key)?;
         matches!(saved.state, MatchState::Sure | MatchState::Picked)
             .then_some(saved.id)
