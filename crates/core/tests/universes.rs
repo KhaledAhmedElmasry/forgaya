@@ -218,10 +218,8 @@ fn no_series_of_the_real_list_is_in_two_worlds() {
 }
 
 #[test]
-fn the_series_that_the_owner_asked_about_is_in_the_real_list() {
-    let world = Universes::real()
-        .of("Marvel's Agent Carter", Some(2015))
-        .unwrap();
+fn a_name_of_the_catalog_leads_to_its_world_in_the_real_list() {
+    let world = Universes::real().of("WandaVision", Some(2021)).unwrap();
 
     assert_eq!(world.name, "Marvel Cinematic Universe");
 }

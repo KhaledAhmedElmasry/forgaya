@@ -9,8 +9,8 @@ use std::time::Duration;
 
 use forgaya_actions::{Dated, MatchStore, ProgressStore, SavedMatch};
 use forgaya_core::{
-    CatalogEpisode, CatalogTitle, Collection, CollectionPart, EpisodePlace, Library, MatchState,
-    PlaybackPosition, Series, TitleKey, TitleKind, VideoKey, Watch,
+    CatalogEpisode, CatalogTitle, Collection, CollectionPart, EpisodePlace, GuideEpisode, Library,
+    MatchState, PlaybackPosition, Series, TitleKey, TitleKind, VideoKey, Watch,
 };
 use forgaya_store::SqliteStore;
 
@@ -172,7 +172,25 @@ impl Catalog<'_> {
                 })
             })
             .collect::<Result<_, Box<dyn Error>>>()?;
-        Ok(self.store.save_episodes(id, &self.dated(episodes))?)
+        self.store.save_episodes(id, &self.dated(episodes))?;
+        self.guide(id, series)
+    }
+
+    /// Each season has one more episode than the viewer does.
+    fn guide(&mut self, id: u32, series: &Series) -> Done {
+        let episode = |season, number| GuideEpisode {
+            season,
+            number,
+            title: Some(format!("The letter of the keeper, {number}")),
+            released: Some("2011-05-01".to_owned()),
+        };
+        let there = places(series).map(|place| episode(place.season, place.episode));
+        let others = series
+            .seasons
+            .iter()
+            .filter_map(|season| Some(episode(season.number, season.episodes.last()?.last + 1)));
+        let guide = there.chain(others).collect();
+        Ok(self.store.save_guide(id, &self.dated(guide))?)
     }
 
     fn dated<T>(&self, value: T) -> Dated<T> {
