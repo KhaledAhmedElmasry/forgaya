@@ -61,15 +61,15 @@ changed. See [tmdb.md](tmdb.md#tmdbs-rules).
 
 ## The pages
 
-| Page              | What is on it                                                                                                                                 |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Home              | The title to go on with, large. Then Continue watching, a row of movies and a row of series                                                   |
-| Movies, Series    | Posters in a grid                                                                                                                             |
-| A movie, a series | The poster, the description, Play or Continue, “Mark as watched”. A series has [its seasons and episodes](#the-episodes-of-a-series) under it |
-| A set             | Its movies, and the parts that are missing                                                                                                    |
-| Settings          | The folders, the TMDB key, the TrackIt account and About                                                                                      |
-| Search            | Movies, sets and series, while the viewer types                                                                                               |
-| “Wrong title?”    | Picks another title of TMDB                                                                                                                   |
+| Page              | What is on it                                                                                                                                                                                                                            |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home              | The title to go on with, large. Then Continue watching, a row of movies and a row of series                                                                                                                                              |
+| Movies, Series    | Posters in a grid                                                                                                                                                                                                                        |
+| A movie, a series | The poster, the description, Play or Continue, “Mark as watched”. A series has [its seasons and episodes](#the-episodes-of-a-series) under it, and the other series of its story world. What is missing is dashed and can not be pressed |
+| A set             | Its movies, and the parts that are missing                                                                                                                                                                                               |
+| Settings          | The folders, the TMDB key, the TrackIt account and About                                                                                                                                                                                 |
+| Search            | Movies, sets and series, while the viewer types                                                                                                                                                                                          |
+| “Wrong title?”    | Picks another title of TMDB                                                                                                                                                                                                              |
 
 ![The app with a video that plays](assets/app-playing.png)
 

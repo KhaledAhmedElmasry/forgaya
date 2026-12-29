@@ -17,9 +17,8 @@ A fast Windows app for the videos already on your computer.
 
 </div>
 
-> [!NOTE] Forgaya is **in development**. It shows a library, plays it in VLC and remembers the
-> minute. The new pages and playing were tested on Linux, and not yet on Windows. There is nothing
-> to download until version 1.
+> [!NOTE] Forgaya is **in development**. Its owner uses it on Windows, and the newest features were
+> tested on Linux only. There is nothing to download until version 1.
 
 ## What it is
 
@@ -40,6 +39,8 @@ Version 1 is built in seven phases. Only the ticked lines exist today.
 - [x] Looks only for what changed since the last time
 - [x] Real names and posters from TMDB, with your own free key
 - [x] One poster for a movie set, which also says which part you do not have
+- [x] The seasons and episodes of a series that you do not have
+- [x] The other series of the same universe, for more than 80 story worlds
 - [x] A “Needs your help” list, where you pick the right title when a name is unclear
 - [x] Names and posters stay on your computer, so they show without the internet
 - [x] Home, movies, series and search, with the names and pictures of episodes
@@ -96,6 +97,10 @@ The app today, with made-up titles:
 | A set, with the part that is missing                                                                           | Needs your help                                                                          |
 | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | <img src="docs/assets/app-set.png" alt="A movie set that is open, with a card for the part that is missing" /> | <img src="docs/assets/app-help.png" alt="The list of titles and files that need help" /> |
+
+| The episodes that are missing                                                                                          | The same universe                                                                                                            |
+| ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| <img src="docs/assets/app-missing.png" alt="The page of a series, with a dashed row for an episode that is missing" /> | <img src="docs/assets/app-universe.png" alt="Series of the same story world, two of them dashed because they are missing" /> |
 
 | Choosing the folders                                                                                        | Settings                                                                                              |
 | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |

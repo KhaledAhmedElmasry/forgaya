@@ -193,7 +193,7 @@ picture that nothing shows goes at the first scan after the app opens.
 ## TMDB’s rules
 
 From the [API terms](https://www.themoviedb.org/api-terms-of-use), last updated on 20 October 2023
-and read on 27 December 2026. Read them again before version 1.
+and read again on 29 December 2026, for version 1: nothing changed.
 
 | Rule                                              | What Forgaya does                                                                                                                                   |
 | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |

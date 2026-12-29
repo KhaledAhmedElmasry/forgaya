@@ -27,7 +27,10 @@ A phase is finished when its tests pass **and** it works when the owner tries it
 | 1   | Automatic updates: looks when it opens, asks first, a button in Settings, a release on each push to `main` | Built. **Needs the owner’s signing key, and is not proven on Windows**                                            |
 | 2   | The missing seasons and episodes of a series, as the missing parts of a movie set                          | Built, and tested in the real window on Linux. **Never tried with the real TMDB**                                 |
 | 3   | The missing series of the same universe. The owner chose “Same story world”, not all of a brand            | Built, with a list of 87 story worlds, and tested in the real window on Linux. **Never tried with the real TMDB** |
-| 4   | A full check of every feature and button, CI on every pull request, version 1                              | At the end                                                                                                        |
+| 4   | A full check of every feature and button, CI on every pull request, version 1                              | Started. Every control of the screens has a test. **To try by the owner: 0.8.0**                                  |
+
+The licenses of the libraries and the Inter font are in the app since step 4, on a page that About
+leads to. The build collects them.
 
 How updates work, and how the owner makes the key, is in [docs/ci.md](docs/ci.md#automatic-updates).
 Tested on Linux in the real window: the question, “Later”, the progress, a changed file that is
@@ -291,5 +294,3 @@ The TMDB key and the login are kept in Windows’ own password store, never in a
 
 - **TrackIt’s own problems and its new design** are a task of their own. The owner wants to fix them
   and give it this design, and will send a list.
-- **Phase 7:** ship the license texts of the libraries and the Inter font with the installer.
-- **Phase 7, too:** read TMDB’s terms again before version 1 is out.
