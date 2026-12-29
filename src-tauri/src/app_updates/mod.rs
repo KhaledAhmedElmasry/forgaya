@@ -3,6 +3,7 @@
 //! Every file is checked with the public key in `tauri.conf.json` before it runs. Only the
 //! owner has the other half of that key. See docs/ci.md.
 
+use std::fmt::Display;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -105,8 +106,10 @@ impl AppUpdates {
                 .read_timeout(ANSWER_WITHIN)
         });
         if let Some(address) = &self.parts.address {
-            let address = address.parse().map_err(strange)?;
-            builder = builder.endpoints(vec![address]).map_err(strange)?;
+            let address = address.parse().map_err(|error| strange(&error))?;
+            builder = builder
+                .endpoints(vec![address])
+                .map_err(|error| strange(&error))?;
         }
         if let Some(program) = &self.parts.program {
             builder = builder.executable_path(program);
@@ -115,7 +118,7 @@ impl AppUpdates {
         if key.is_empty() {
             return Err(Problem::UpdatesOff);
         }
-        builder.pubkey(key).build().map_err(strange)
+        builder.pubkey(key).build().map_err(|error| strange(&error))
     }
 }
 
@@ -130,7 +133,7 @@ fn asking_failed(error: Error) -> Problem {
     match error {
         Error::ReleaseNotFound => Problem::UpdatesMissing,
         Error::Reqwest(error) if !error.is_decode() => Problem::UpdatesUnreachable,
-        error => strange(error),
+        error => strange(&error),
     }
 }
 
@@ -148,7 +151,7 @@ fn getting_failed(error: Error) -> Problem {
     }
 }
 
-fn strange(error: impl ToString) -> Problem {
+fn strange(error: &dyn Display) -> Problem {
     Problem::UpdatesStrange {
         details: error.to_string(),
     }
