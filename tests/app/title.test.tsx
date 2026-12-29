@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
 import type { MatchState, Movie } from '@/shared/bridge/library';
 import type { FoundTitle } from '@/shared/bridge/titles';
+import { noticeMark } from '../setup/noticeMark';
 import { madeUpLibrary, movie, NOTHING_NEW, rustAnswers } from '../setup/rust';
 import { openApp } from './openApp';
 
@@ -40,6 +41,7 @@ test('a search that fails does not say that TMDB has nothing', async () => {
   await user.click(screen.getByRole('button', { name: 'Search' }));
 
   expect(await screen.findByRole('alert')).toHaveTextContent('TMDB can not be reached.');
+  expect(noticeMark(screen.getByRole('alert'))).toBe('danger');
   expect(screen.queryByText(/^TMDB has nothing for these words/)).toBeNull();
 });
 

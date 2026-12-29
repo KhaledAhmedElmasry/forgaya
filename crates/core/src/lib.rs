@@ -15,7 +15,8 @@ mod watching;
 
 pub use account::{
     AccountPlace, AccountTitle, AccountVideo, JoinedTitle, Moment, PlaceToSend, RememberedTitle,
-    RememberedVideo, SentMark, Standing, TitleHere, VideoHere, VideoToSend, join_title,
+    RememberedVideo, SentMark, Standing, TakenBack, TitleHere, VideoHere, VideoToSend, join_title,
+    take_back,
 };
 pub use library::{
     Episode, FileKind, FoundFile, Library, Movie, Season, Series, Unclear, UnclearReason,

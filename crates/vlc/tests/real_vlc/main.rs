@@ -133,14 +133,39 @@ fn vlc_closes_by_itself_when_the_film_ends() {
     assert!(last.unwrap().elapsed().as_secs() >= 118, "{last:?}");
 }
 
-// Its index is at the end, so nothing says how long it is.
+// Its index is at the end, so nothing says how long it is. By itself, VLC asks what to do.
 #[test]
 #[ignore = "opens the real VLC"]
-fn a_film_that_is_cut_off_plays_without_a_length() {
+fn a_damaged_avi_is_repaired_without_a_question_and_goes_on_where_it_was() {
     let folder = tempfile::tempdir().unwrap();
-    let film = make_film_named(folder.path(), "cut.avi", Duration::from_secs(60));
+    let film = make_film_named(folder.path(), "cut.avi", Duration::from_secs(120));
     let whole = std::fs::read(&film).unwrap();
-    std::fs::write(&film, &whole[..whole.len() / 10]).unwrap();
+    let cut = &whole[..whole.len() / 2];
+    std::fs::write(&film, cut).unwrap();
+
+    let mut session = open(&film, Duration::from_secs(20));
+
+    let position = first_position(&mut *session);
+    assert!(
+        (45..=75).contains(&position.length().as_secs()),
+        "{position:?}"
+    );
+    assert!(
+        (19..=25).contains(&position.elapsed().as_secs()),
+        "{position:?}"
+    );
+    session.close().unwrap();
+    assert!(
+        std::fs::read(&film).unwrap() == cut,
+        "the file is different"
+    );
+}
+
+#[test]
+#[ignore = "opens the real VLC"]
+fn a_film_that_does_not_say_how_long_it_is_plays_without_a_length() {
+    let folder = tempfile::tempdir().unwrap();
+    let film = make_film_named(folder.path(), "raw.h264", Duration::from_secs(60));
 
     let mut session = open(&film, Duration::ZERO);
 

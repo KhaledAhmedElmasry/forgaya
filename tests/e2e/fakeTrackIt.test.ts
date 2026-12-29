@@ -109,7 +109,11 @@ test('signing up gives ten codes and a sign-in, and an address only once', async
   expect(first.body.success).toBe(true);
   expect(new Set(first.body.data?.recoveryCodes).size).toBe(10);
   const { body } = await ask('GET', '/api/sync', undefined, first.cookie ?? '');
-  expect(body.data).toEqual({ user: { email: EMAIL, isVerified: false }, items: [] });
+  expect(body.data).toEqual({
+    user: { email: EMAIL, isVerified: false },
+    canRemove: true,
+    items: [],
+  });
 
   const second = await ask('POST', '/api/auth/signup', {
     email: EMAIL,
@@ -364,6 +368,38 @@ test('a sign-in that is almost over is renewed', async () => {
     first.endsAt = now() - 1;
   }
   expect((await everything()).status).toBe(401);
+});
+
+test('new recovery codes need the password, and end the old ones', async () => {
+  const { cookie, account } = await signIn();
+  const newCodes = (password: string) =>
+    ask('POST', '/api/auth/recovery-codes', { password }, cookie);
+
+  const first = (await newCodes(PASSWORD)).body.data?.recoveryCodes;
+  expect(account.recoveryCodes()).toEqual(first);
+  const wrong = await newCodes('madeup9999');
+  expect(wrong.status).toBe(403);
+  expect(wrong.body.error?.code).toBe('WRONG_PASSWORD');
+  expect(account.recoveryCodes()).toEqual(first);
+
+  const second = (await newCodes(PASSWORD)).body.data?.recoveryCodes;
+  expect(second).toHaveLength(10);
+  expect(second).not.toEqual(first);
+  expect(account.recoveryCodes()).toEqual(second);
+});
+
+test('a title is removed only when nothing is left in it', async () => {
+  const { send, account } = await signIn();
+  const first = { season: 1, episode: 1, at: 1000 };
+  const second = { season: 1, episode: 2, at: 1000 };
+  await send(lights({ ...first, watched: true }, { ...second, watched: true }));
+
+  await send({ ...lights({ ...first, watched: false }), remove: true });
+  expect(account.titles()).toEqual(['Northern Lights']);
+
+  const { body } = await send({ ...lights({ ...second, watched: false }), remove: true });
+  expect(body.data?.items).toEqual([]);
+  expect(account.titles()).toEqual([]);
 });
 
 test('it can be in trouble, and be itself again', async () => {

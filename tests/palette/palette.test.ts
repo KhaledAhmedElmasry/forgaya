@@ -52,3 +52,49 @@ test('the window opens in the background color, so it never flashes white', () =
     background?.toLowerCase(),
   );
 });
+
+const palette = new Map(
+  [...readFileSync(TOKENS, 'utf8').matchAll(/--color-([a-z]+):\s*(#[0-9a-f]{6})/g)].map(
+    ([, name, color]) => [name, color] as const,
+  ),
+);
+
+/** How far two colors are apart for the eye, by the rules of WCAG. */
+function contrast(one: string, other: string) {
+  const light = (name: string) => {
+    const color = palette.get(name) ?? 'none';
+    const [red = 0, green = 0, blue = 0] = [1, 3, 5]
+      .map((at) => Number.parseInt(color.slice(at, at + 2), 16) / 255)
+      .map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+  const [dark = 0, bright = 0] = [light(one), light(other)].toSorted((a, b) => a - b);
+  return (bright + 0.05) / (dark + 0.05);
+}
+
+describe('the colors of a warning and of an error', () => {
+  test('are the softer ones that the owner chose', () => {
+    expect(palette.get('warning')).toBe('#d9bc8a');
+    expect(palette.get('danger')).toBe('#d98c97');
+  });
+
+  test.each(['warning', 'danger'])('%s is easy to see on every background', (color) => {
+    for (const behind of ['deep', 'background', 'surface', 'raised']) {
+      expect(contrast(color, behind), behind).toBeGreaterThan(4.5);
+    }
+  });
+
+  test('are only a small mark or a line around a button, and never fill anything', () => {
+    const uses = globSync('src/**/*.tsx').flatMap((file) => {
+      const words =
+        readFileSync(file, 'utf8').match(/[\w:-]*-(?:warning|danger)\b/g) ?? [];
+      return words.map((word) => `${file.replaceAll('\\', '/')}: ${word}`);
+    });
+
+    expect(uses.toSorted()).toEqual([
+      'src/shared/ui/Button.tsx: border-danger',
+      'src/shared/ui/Notice.tsx: text-danger',
+      'src/shared/ui/Notice.tsx: text-warning',
+    ]);
+  });
+});

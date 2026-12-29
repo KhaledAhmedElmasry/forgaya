@@ -23,10 +23,12 @@ export type Change = {
   posterPath: string | null;
   yearRange: string;
   videos: Video[];
+  /** The title goes after that, if nothing is left in it. */
+  remove?: boolean;
 };
 
 /** A title in an account. A test may change it. */
-type Item = Omit<Change, 'videos'> & {
+type Item = Omit<Change, 'videos' | 'remove'> & {
   addedAt: number;
   changedAt: number;
   /** The videos that are watched, by `season:episode`. A movie has one, by `''`. */
@@ -40,6 +42,8 @@ type User = {
   email: string;
   password: string;
   isVerified: boolean;
+  /** They open the account when the password is forgotten. */
+  recoveryCodes: string[];
   signIns: SignIn[];
   items: Map<string, Item>;
 };
@@ -69,6 +73,8 @@ export type FakeTrackIt = {
   stop: () => Promise<void>;
 };
 
+/** What an older TrackIt does not have. */
+const NEW_CALLS = ['/api/sync', '/api/auth/recovery-codes'];
 const COOKIE = 'wt_session';
 const DAY = 24 * 60 * 60;
 const SIGN_IN_LASTS = 30 * DAY;
@@ -96,7 +102,7 @@ export async function startFakeTrackIt(): Promise<FakeTrackIt> {
     if (trouble === 'tries') {
       return refusal(429, 'RATE_LIMIT_EXCEEDED', 'Too many tries. Try again later.');
     }
-    if (trouble === 'noSync' && path === '/api/sync') {
+    if (trouble === 'noSync' && NEW_CALLS.includes(path)) {
       return NOT_THERE;
     }
     const cookie = cookieOf(request);
@@ -107,6 +113,8 @@ export async function startFakeTrackIt(): Promise<FakeTrackIt> {
         return logIn(users, body);
       case 'POST /api/auth/logout':
         return logOut(users, cookie);
+      case 'POST /api/auth/recovery-codes':
+        return withUser(users, cookie, (user) => newCodes(user, body));
       case 'GET /api/sync':
         return withUser(users, cookie, everything);
       case 'POST /api/sync':
@@ -209,9 +217,20 @@ const cookieOf = ({ headers }: IncomingMessage) =>
 
 const newUser = (email: string, password: string, isVerified: boolean): User => ({
   ...{ email, password, isVerified },
+  recoveryCodes: [],
   signIns: [],
   items: new Map(),
 });
+
+function giveCodes(user: User) {
+  user.recoveryCodes = Array.from({ length: 10 }, () => randomBytes(5).toString('hex'));
+  return { recoveryCodes: user.recoveryCodes };
+}
+
+const newCodes = (user: User, { password }: Form) =>
+  password === user.password
+    ? success(giveCodes(user))
+    : refusal(403, 'WRONG_PASSWORD', 'This password is not right.');
 
 function newSignIn(user: User) {
   const signIn = {
@@ -255,8 +274,7 @@ function signUp(users: Map<string, User>, form: Form) {
   }
   const user = newUser(email, String(form.password), false);
   users.set(email, user);
-  const recoveryCodes = Array.from({ length: 10 }, () => randomBytes(5).toString('hex'));
-  return { ...success({ recoveryCodes }, newSignIn(user)), status: 201 };
+  return { ...success(giveCodes(user), newSignIn(user)), status: 201 };
 }
 
 function logIn(users: Map<string, User>, form: Form) {
@@ -296,7 +314,11 @@ function withUser(
 }
 
 const everything = ({ email, isVerified, items }: User) =>
-  success({ user: { email, isVerified }, items: [...items.values()].map(itemForApp) });
+  success({
+    user: { email, isVerified },
+    canRemove: true,
+    items: [...items.values()].map(itemForApp),
+  });
 
 const idOf = (mediaType: MediaType, tmdbId: number) => `${mediaType} ${tmdbId}`;
 
@@ -369,7 +391,7 @@ const isText = (value: unknown, least: number, most: number) =>
   typeof value === 'string' && value.length <= most && value.trim().length >= least;
 
 function isChange(value: unknown): value is Change {
-  const { tmdbId, mediaType, title, posterPath, yearRange, videos } = (value ??
+  const { tmdbId, mediaType, title, posterPath, yearRange, videos, remove } = (value ??
     {}) as Partial<Change>;
   return (
     isWhole(tmdbId, 1) &&
@@ -377,6 +399,7 @@ function isChange(value: unknown): value is Change {
     isText(title, 1, 500) &&
     (posterPath == null || isText(posterPath, 0, 200)) &&
     (yearRange === undefined || isText(yearRange, 0, 50)) &&
+    (remove === undefined || typeof remove === 'boolean') &&
     Array.isArray(videos) &&
     videos.length >= 1 &&
     (mediaType === 'tv' || videos.length === 1) &&
@@ -398,14 +421,16 @@ function isVideo(value: unknown, mediaType: MediaType) {
   );
 }
 
-function saveTitle(user: User, { videos, ...title }: Change): Item | null {
+function saveTitle(user: User, { videos, remove, ...title }: Change): Item | null {
   const id = idOf(title.mediaType, title.tmdbId);
   const item = user.items.get(id) ?? newItem(title);
   const before = JSON.stringify(itemForApp(item));
   for (const video of videos) {
     saveVideo(item, video);
   }
-  if (!user.items.has(id) && item.watched.size + item.places.size === 0) {
+  const isEmpty = item.watched.size + item.places.size === 0;
+  if (isEmpty && (remove || !user.items.has(id))) {
+    user.items.delete(id);
     return null;
   }
   if (JSON.stringify(itemForApp(item)) !== before) {
@@ -415,7 +440,7 @@ function saveTitle(user: User, { videos, ...title }: Change): Item | null {
   return item;
 }
 
-const newItem = (title: Omit<Change, 'videos'>): Item => ({
+const newItem = (title: Omit<Change, 'videos' | 'remove'>): Item => ({
   ...title,
   addedAt: now(),
   changedAt: now(),
@@ -486,6 +511,7 @@ function webAccount(user: User) {
     remove: (mediaType: MediaType, tmdbId: number) => {
       user.items.delete(idOf(mediaType, tmdbId));
     },
+    recoveryCodes: () => user.recoveryCodes,
     confirmEmail: () => {
       user.isVerified = true;
     },

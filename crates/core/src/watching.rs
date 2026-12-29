@@ -31,6 +31,8 @@ pub struct Watch {
     pub version: Option<String>,
     /// Seconds since 1970. It is 0 for what was never touched.
     pub changed_at: i64,
+    /// When it was played last. A mark by hand is no playing.
+    pub played_at: Option<i64>,
     /// When the viewer said here that it is not watched, unless it was watched after that.
     /// Without this, a video that was only started looks the same.
     pub unmarked_at: Option<i64>,
@@ -40,6 +42,8 @@ pub struct Watch {
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Progress {
     pub videos: BTreeMap<VideoKey, Watch>,
+    /// When the viewer took a title out of Continue watching.
+    pub put_away: BTreeMap<TitleKey, i64>,
 }
 
 impl Watch {
@@ -54,6 +58,7 @@ impl Watch {
             position: (is_started && !is_finished).then_some(position),
             version: Some(version.to_owned()),
             changed_at: now,
+            played_at: Some(now),
             unmarked_at: self.unmarked_at.filter(|_| !is_finished),
         }
     }
@@ -79,6 +84,7 @@ impl Watch {
     #[must_use]
     pub fn and(self, other: Self) -> Self {
         let watched = self.watched || other.watched;
+        let played_at = self.played_at.max(other.played_at);
         let unmarked_at = self.unmarked_at.max(other.unmarked_at);
         let newest = if self.changed_at >= other.changed_at {
             self
@@ -88,6 +94,7 @@ impl Watch {
 
         Self {
             watched,
+            played_at,
             unmarked_at,
             ..newest
         }
@@ -121,31 +128,52 @@ impl Progress {
             let known = self.videos.remove(&shown).unwrap_or_default();
             self.videos.insert(shown, known.and(watch));
         }
+
+        let mut put_away: BTreeMap<TitleKey, i64> = BTreeMap::new();
+        for (title, at) in self.put_away {
+            let shown = put_away.entry(same.shown_as(&title).clone()).or_default();
+            *shown = at.max(*shown);
+        }
+        self.put_away = put_away;
         self
     }
 
-    /// What is known about the episodes of a series, also of those without a file.
-    fn episodes(&self, series: &TitleKey) -> impl Iterator<Item = (EpisodePlace, &Watch)> {
+    /// Whether the viewer took it out of Continue watching, and did not play it since.
+    #[must_use]
+    pub fn is_put_away(&self, title: &TitleKey) -> bool {
+        self.put_away.get(title).is_some_and(|put_away| {
+            let mut played = self.of(title).filter_map(|(_, watch)| watch.played_at);
+            !played.any(|played| played > *put_away)
+        })
+    }
+
+    /// What is known about a movie, or about the episodes of a series, also of those
+    /// without a file.
+    fn of(&self, title: &TitleKey) -> impl Iterator<Item = (Option<EpisodePlace>, &Watch)> {
         let first = VideoKey {
-            title: series.clone(),
+            title: title.clone(),
             episode: None,
         };
         self.videos
             .range(first..)
-            .take_while(move |(video, _)| video.title == *series)
-            .filter_map(|(video, watch)| Some((video.episode?, watch)))
+            .take_while(move |(video, _)| video.title == *title)
+            .map(|(video, watch)| (video.episode, watch))
     }
 }
 
 /// The episode that Continue plays. It is `None` when nothing is left to watch.
 ///
 /// It is the episode that was played last, or the one after it when that is finished,
-/// even if earlier ones were skipped. Those come when nothing is left after it.
-/// Specials come only while the viewer is in them. An episode that was watched counts
+/// even if earlier ones were skipped. Those come when nothing is left after it. A mark by
+/// hand on a later episode moves the viewer on, and one on an earlier episode changes
+/// nothing. Specials come only while the viewer plays them. An episode that was watched counts
 /// also when its file is gone, because many viewers delete what they have seen.
 #[must_use]
 pub fn next_episode(series: &Series, progress: &Progress) -> Option<EpisodePlace> {
-    let watches: BTreeMap<_, _> = progress.episodes(&series.into()).collect();
+    let watches: BTreeMap<_, _> = progress
+        .of(&series.into())
+        .filter_map(|(episode, watch)| Some((episode?, watch)))
+        .collect();
     let there: Vec<_> = files(series)
         .map(|file| Known {
             file,
@@ -174,10 +202,11 @@ pub fn next_episode(series: &Series, progress: &Progress) -> Option<EpisodePlace
     if !episodes.iter().any(|known| known.is_there) {
         return go_on(&specials);
     }
-    let played_special = last_played(&specials);
-    if played_special.map(Known::when) > last_played(&episodes).map(Known::when) {
+    let played_special = last_played(&specials).and_then(Known::played);
+    if played_special > where_they_are(&episodes).and_then(Known::moved) {
         // After the last special, the seasons go on where they were left.
-        if let Some(next) = played_special.and_then(|played| go_on_from(played, &specials)) {
+        let special = where_they_are(&specials);
+        if let Some(next) = special.and_then(|special| go_on_from(special, &specials)) {
             return Some(next);
         }
     }
@@ -240,10 +269,18 @@ struct Known<'a> {
 }
 
 impl Known<'_> {
-    /// When it was played. Several can be marked at once, and then the last one counts.
-    fn when(&self) -> (i64, EpisodePlace) {
-        let time = self.watch.map_or(0, |watch| watch.changed_at);
-        (time, self.file.place)
+    /// When it was played, and its place for those of the same moment.
+    fn played(&self) -> Option<(i64, EpisodePlace)> {
+        Some((self.watch?.played_at?, self.file.place))
+    }
+
+    /// When it was played or marked.
+    fn moved(&self) -> Option<(i64, EpisodePlace)> {
+        Some((self.watch?.changed_at, self.file.place))
+    }
+
+    fn is_touched(&self) -> bool {
+        self.watch.is_some_and(Watch::is_touched)
     }
 
     fn is_unfinished(&self) -> bool {
@@ -258,14 +295,26 @@ impl Known<'_> {
 fn last_played<'k, 'a>(files: &'k [Known<'a>]) -> Option<&'k Known<'a>> {
     files
         .iter()
-        .filter(|known| known.watch.is_some_and(Watch::is_touched))
-        .max_by_key(|known| known.when())
+        .filter(|known| known.is_touched() && known.played().is_some())
+        .max_by_key(|known| known.played())
+}
+
+/// The episode that was played last, or a later one that was marked by hand after that.
+fn where_they_are<'k, 'a>(files: &'k [Known<'a>]) -> Option<&'k Known<'a>> {
+    let last = last_played(files);
+    let since = last.and_then(Known::played);
+    let marked = files
+        .iter()
+        .filter(|known| known.is_touched() && known.moved() > since)
+        .filter(|known| last.is_none_or(|last| known.file.is_after(last.file)))
+        .max_by_key(|known| known.file.place);
+    marked.or(last)
 }
 
 /// Goes on where the viewer was, or else with the first file that is not watched.
 fn go_on(files: &[Known]) -> Option<EpisodePlace> {
-    last_played(files)
-        .and_then(|played| go_on_from(played, files))
+    where_they_are(files)
+        .and_then(|known| go_on_from(known, files))
         .or_else(|| first_unwatched(files.iter()))
 }
 

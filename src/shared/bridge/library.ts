@@ -60,6 +60,8 @@ export type Title = {
   fileTitle: string;
   /** The time of its newest file, in milliseconds since 1970. */
   addedAt: number;
+  /** The viewer took it out of Continue watching, and did not play it since. */
+  isPutAway: boolean;
 };
 
 /**
@@ -177,6 +179,9 @@ export type Problem =
   | { kind: 'tooManyTries' }
   | { kind: 'trackitUnreachable' }
   | { kind: 'trackitNotReady' }
+  | { kind: 'notYourPassword' }
+  | { kind: 'noNewCodesYet' }
+  | { kind: 'newCodesUnsure' }
   | { kind: 'trackitStrange'; details: string }
   /** Not from the library: something in the app itself is broken. */
   | { kind: 'fault'; details: string };

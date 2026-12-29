@@ -346,3 +346,68 @@ fn with_the_internet_the_last_thing_that_was_done_counts() {
         }
     }
 }
+
+// Only what the first computer put there goes, whoever did what before.
+#[test]
+fn correcting_a_title_leaves_what_others_did() {
+    for number in 0..STORIES {
+        let mut story = Story::new(number).with_wrong_clocks();
+        story.told.push(format!("story {number}"));
+        let mut of_others: BTreeSet<Video> = BTreeSet::new();
+        for _ in 0..story.dice.roll(15) {
+            let now = story.time();
+            let watched = story.dice.roll(3) > 0;
+            let was_watched =
+                |story: &Story, video: &Video| story.account.has() && story.account.known(*video).0;
+            let (computer, videos) = if story.dice.roll(3) == 0 {
+                let video = story.dice.video();
+                (None, vec![video])
+            } else {
+                let computer = story.one_computer();
+                let first = story.file(computer);
+                let last = story.computers[computer]
+                    .here
+                    .get(&first)
+                    .map_or(first.unwrap().episode, |file| file.last);
+                let videos = (first.unwrap().episode..=last).map(episode).collect();
+                (Some(computer), videos)
+            };
+            story
+                .told
+                .push(format!("{computer:?} says {watched} for {videos:?}"));
+            // Taking a mark away from a file that has none changes nothing.
+            let is_change =
+                computer.is_none_or(|number| watched || story.computers[number].known(videos[0]).0);
+            for video in videos.iter().filter(|_| is_change) {
+                if !watched {
+                    of_others.remove(video);
+                } else if computer != Some(0) && !was_watched(&story, video) {
+                    of_others.insert(*video);
+                }
+            }
+            if let Some(number) = computer {
+                story.computers[number].mark(videos[0], watched, now);
+                if story.dice.roll(2) == 0 {
+                    story.computers[number].sync_without_an_answer(&mut story.account, now);
+                }
+            } else {
+                story.account.mark(videos[0], watched, now);
+            }
+            story.become_quiet();
+        }
+        if !story.account.has() {
+            continue;
+        }
+
+        story.computers.truncate(1);
+        story.computers[0].correct(|_| true);
+        let now = story.time();
+        story.computers[0].sync(&mut story.account, now);
+
+        let left = story.account.all().into_iter();
+        let left: BTreeSet<_> = left
+            .filter_map(|(video, known)| known.watched.then_some(video))
+            .collect();
+        assert_eq!(left, of_others, "{story}");
+    }
+}

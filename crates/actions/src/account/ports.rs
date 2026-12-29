@@ -52,6 +52,9 @@ pub enum AccountError {
     /// The website does not have the calls that Forgaya needs.
     #[error("the website is not ready for syncing")]
     NotReady,
+    /// Something went wrong after it was asked, and it may have done it all the same.
+    #[error("nobody knows whether the website did it")]
+    MaybeDone,
     #[error("the website gave a strange answer: {0}")]
     Strange(String),
 }
@@ -76,6 +79,9 @@ pub struct Everything {
     /// Whether the viewer confirmed their email.
     pub is_verified: bool,
     pub titles: HashMap<TitleNumber, AccountTitle>,
+    /// Whether the website can remove a title that Forgaya added by mistake. An older
+    /// TrackIt can not.
+    pub can_remove: bool,
 }
 
 /// What was watched of a title, and what the website shows about it.
@@ -87,6 +93,8 @@ pub struct TitleToSend {
     /// Such as `2015 - 2019`.
     pub years: Option<String>,
     pub videos: Vec<VideoToSend>,
+    /// Takes the title out of the account after that, unless something is left in it.
+    pub remove: bool,
 }
 
 /// A website that keeps what the viewer watched, such as TrackIt.
@@ -94,6 +102,10 @@ pub trait Account: Send + Sync {
     fn sign_in(&self, email: &str, password: &str) -> Result<SignIn, AccountError>;
 
     fn sign_up(&self, email: &str, password: &str) -> Result<NewAccount, AccountError>;
+
+    /// Makes new recovery codes, and the old ones stop working. The password is for that,
+    /// because the codes open the account.
+    fn new_codes(&self, sign_in: &SignIn, password: &str) -> Result<Vec<String>, AccountError>;
 
     fn sign_out(&self, sign_in: &SignIn) -> Result<(), AccountError>;
 
@@ -143,6 +155,8 @@ pub struct JoinedChanges {
     pub visit: i64,
     pub watches: Vec<WatchChange>,
     pub remembered: Vec<(TitleNumber, RememberedTitle)>,
+    /// The corrections that the account knows of now, so they are forgotten.
+    pub corrected: Vec<TitleNumber>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -168,6 +182,11 @@ pub trait AccountStore {
 
     /// What the account said last, title by title.
     fn remembered(&self) -> Result<HashMap<TitleNumber, RememberedTitle>, StoreError>;
+
+    /// The titles that something here is not, as the viewer said, with the name that it has
+    /// here. They are in it until the account knows. A title that the account never heard of
+    /// is not.
+    fn corrected(&self) -> Result<HashMap<TitleNumber, String>, StoreError>;
 
     /// Forgets what the account said about all titles.
     fn forget_titles(&mut self) -> Result<(), StoreError>;

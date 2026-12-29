@@ -1,7 +1,11 @@
 import type { ComponentProps } from 'react';
 import { Link, type LinkProps } from 'react-router';
 
-type Look = 'main' | 'second';
+/** `danger` is for what deletes something. */
+type Look = 'main' | 'second' | 'danger';
+
+/** A page that opens deletes nothing. */
+type LinkLook = Exclude<Look, 'danger'>;
 
 /** A place that wants all its buttons larger sets these two sizes around them. */
 const SHAPE =
@@ -10,9 +14,10 @@ const SHAPE =
 const LOOKS: Record<Look, string> = {
   main: 'bg-main text-deep enabled:not-aria-disabled:hover:bg-text',
   second: 'bg-raised text-text enabled:not-aria-disabled:hover:bg-line',
+  danger: 'border border-danger text-text enabled:not-aria-disabled:hover:bg-raised',
 };
 
-const LINK_LOOKS: Record<Look, string> = {
+const LINK_LOOKS: Record<LinkLook, string> = {
   main: 'bg-main text-deep hover:bg-text',
   second: 'bg-raised text-text hover:bg-line',
 };
@@ -30,7 +35,7 @@ export function Button({ look = 'main', ...props }: ButtonProps) {
 }
 
 type ButtonLinkProps = Omit<LinkProps, 'className'> & {
-  look?: Look;
+  look?: LinkLook;
 };
 
 /** Looks like a button, and opens a page. */

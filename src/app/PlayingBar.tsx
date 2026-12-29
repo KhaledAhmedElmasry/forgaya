@@ -8,6 +8,7 @@ import { ProgressBar } from '@/shared/playing/ProgressBar';
 import type { OpenVideo } from '@/shared/playing/playingStore';
 import { useText } from '@/shared/text';
 import { Button } from '@/shared/ui/Button';
+import { Notice } from '@/shared/ui/Notice';
 
 /** Under every page: what VLC plays, and what went wrong with it. */
 export function PlayingBar() {
@@ -36,9 +37,9 @@ function PlayingProblem() {
   }
   return (
     <div className="flex items-center justify-between gap-6 rounded-item border border-line bg-surface px-6 py-4">
-      <p role="alert" className="wrap-anywhere">
+      <Notice kind="problem" role="alert">
         {words(problem)}
-      </p>
+      </Notice>
       <Button look="second" onClick={closeProblem}>
         {t('playing.close')}
       </Button>
@@ -72,9 +73,11 @@ function NowPlaying(open: OpenVideo) {
         )}
       </div>
       {hasNoLength && (
-        <p role="status" className="px-6 pb-3 text-sm">
-          {t('playing.noLength')}
-        </p>
+        <div className="px-6 pb-3">
+          <Notice kind="warning" role="status" isSmall>
+            {t('playing.noLength')}
+          </Notice>
+        </div>
       )}
       {position !== null && <ProgressBar position={position} />}
     </section>

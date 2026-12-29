@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { SyncState } from '@/shared/bridge/account';
 import { useProblemWords } from '@/shared/library/useProblemWords';
 import { useText } from '@/shared/text';
+import { Notice } from '@/shared/ui/Notice';
 
 type SyncLineProps = {
   sync: SyncState;
@@ -17,9 +18,11 @@ export function SyncLine({ sync, isAsked }: SyncLineProps) {
   return (
     <div role={isAsked ? 'status' : undefined} className="flex flex-col gap-2">
       {sync.state === 'failed' && (
-        <p className="max-w-2xl wrap-anywhere">
-          {words(sync.problem)} {t('account.triesAgain')}
-        </p>
+        <div className="max-w-2xl">
+          <Notice kind="problem">
+            {words(sync.problem)} {t('account.triesAgain')}
+          </Notice>
+        </div>
       )}
       <p className="text-info">
         {sync.state === 'running' ? t('account.syncing') : <LastSync at={sync.at} />}

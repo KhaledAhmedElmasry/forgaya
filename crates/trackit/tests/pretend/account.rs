@@ -7,6 +7,9 @@ use super::{Number, Video};
 pub(super) struct PretendAccount {
     pub(super) password: String,
     pub(super) is_verified: bool,
+    /// They open the account when the password is forgotten.
+    pub(super) codes: Vec<String>,
+    pub(super) wrong_passwords: usize,
     pub(super) titles: BTreeMap<Number, Title>,
 }
 
@@ -18,6 +21,8 @@ pub struct Title {
     /// The movie, or the episodes.
     pub watched: BTreeSet<Video>,
     pub places: BTreeMap<Video, Place>,
+    /// Only the website can set it.
+    pub rating: Option<u8>,
     pub added_at: i64,
     pub changed_at: i64,
 }
@@ -34,13 +39,15 @@ impl PretendAccount {
         Self {
             password: password.to_owned(),
             is_verified: true,
+            codes: Vec::new(),
+            wrong_passwords: 0,
             titles: BTreeMap::new(),
         }
     }
 
     /// Saves a change that was found right. The title is `None` when it is not in the
     /// account after that.
-    pub(super) fn receive(&mut self, change: &Value, now: i64) -> Option<Number> {
+    pub(super) fn receive(&mut self, change: &Value, now: i64, can_remove: bool) -> Option<Number> {
         let kind = if change["mediaType"] == "movie" {
             "movie"
         } else {
@@ -59,7 +66,12 @@ impl PretendAccount {
         for video in change["videos"].as_array().unwrap() {
             title.receive(video);
         }
-        if before.is_none() && title.watched.is_empty() && title.places.is_empty() {
+        let is_empty = title.watched.is_empty() && title.places.is_empty();
+        if before.is_none() && is_empty {
+            return None;
+        }
+        if can_remove && change["remove"] == true && is_empty && title.rating.is_none() {
+            self.titles.remove(&number);
             return None;
         }
         if before != Some(&title) {

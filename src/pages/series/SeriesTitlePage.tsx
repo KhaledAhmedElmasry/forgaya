@@ -17,6 +17,7 @@ import {
 import { linkToTitle } from '@/shared/library/titles';
 import { useOpenTitle } from '@/shared/library/useOpenTitle';
 import { WayBack } from '@/shared/library/WayBack';
+import { MarkSeriesButton } from '@/shared/playing/MarkSeriesButton';
 import { PlayButton } from '@/shared/playing/PlayButton';
 import { useText } from '@/shared/text';
 import { useKept } from '@/shared/visits/visit';
@@ -137,10 +138,7 @@ function Progress({ series }: SeriesDetailsProps) {
       <HowFar done={watched} all={all}>
         {t('series.watched', { watched, all })}
       </HowFar>
-      <Actions
-        videos={episodes.map(({ season, episode }) => videoOf(series, season, episode))}
-        isWatched={isAllWatched(series)}
-      >
+      <Actions>
         <PlayButton
           video={videoOf(series, toPlay.season, toPlay.episode)}
           watch={toPlay.episode.watch}
@@ -148,6 +146,11 @@ function Progress({ series }: SeriesDetailsProps) {
         >
           {isStarted ? t('play.continueEpisode', place) : t('play.playEpisode', place)}
         </PlayButton>
+        <MarkSeriesButton
+          videos={episodes.map(({ season, episode }) => videoOf(series, season, episode))}
+          episodes={all}
+          watched={isAllWatched(series)}
+        />
       </Actions>
     </>
   );

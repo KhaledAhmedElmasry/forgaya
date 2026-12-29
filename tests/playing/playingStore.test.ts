@@ -54,6 +54,7 @@ async function open(first = shelf({ series: [TIDE] })) {
     saved: first,
     library: (): unknown => rust.saved,
     set_watched: (_args: unknown): unknown => undefined,
+    put_away: (_args: unknown): unknown => undefined,
   };
   const vlc = madeUpVlc();
   const asked = rustAnswers({
@@ -61,6 +62,7 @@ async function open(first = shelf({ series: [TIDE] })) {
     check_library: () => NOTHING_NEW,
     play_video: vlc.play_video,
     set_watched: (args) => rust.set_watched(args),
+    put_away: (args) => rust.put_away(args),
   });
   const library = createLibraryStore();
   await library.open();
@@ -538,4 +540,68 @@ test('why a video failed is not hidden by what goes wrong after it', async () =>
   await settle();
 
   expect(playing.getState().problem).toEqual({ kind: 'vlcMissing' });
+});
+
+test('a video that is marked while it plays shows as watched until VLC closes', async () => {
+  const { rust, vlc, playing, watchOf, openVideo } = await open();
+  playing.play(play(ferry));
+  vlc.last().opens();
+  vlc.last().says(at(600));
+  expect(watchOf(FERRY)?.position?.seconds).toBe(600);
+
+  rust.saved = withFerry({ ...UNTOUCHED, watched: true, changedAt: 90 });
+  await playing.mark([ferry], true);
+  vlc.last().says(at(700));
+
+  expect(watchOf(FERRY)).toMatchObject({ watched: true, position: null });
+  expect(openVideo()).toEqual(ferry);
+
+  // Without the mark, its minutes count again.
+  rust.saved = withFerry({ ...UNTOUCHED, changedAt: 95 });
+  await playing.mark([ferry], false);
+  vlc.last().says(at(705));
+  expect(watchOf(FERRY)).toMatchObject({ watched: false, position: { seconds: 705 } });
+});
+
+test('a mark that fails while the video plays leaves its minutes', async () => {
+  const { rust, vlc, playing, watchOf } = await open();
+  rust.set_watched = () => {
+    throw { kind: 'savedDataUnusable', details: 'the disk is full' };
+  };
+  playing.play(play(ferry));
+  vlc.last().opens();
+  vlc.last().says(at(600));
+
+  await playing.mark([ferry], true);
+  vlc.last().says(at(605));
+
+  expect(watchOf(FERRY)).toMatchObject({ watched: false, position: { seconds: 605 } });
+});
+
+test('a title is taken out at once, and comes back if that can not be saved', async () => {
+  const { rust, playing, shown } = await open(withFerry(stoppedAt(at(60).position)));
+  const isPutAway = () => moviesOf(shown().movies)[0]?.isPutAway;
+  rust.put_away = () => {
+    throw { kind: 'savedDataUnusable', details: 'the disk is full' };
+  };
+
+  const saving = playing.putAway(FERRY.key);
+  expect(isPutAway()).toBe(true);
+  await saving;
+
+  expect(isPutAway()).toBe(false);
+  expect(playing.getState().problem).toMatchObject({ kind: 'savedDataUnusable' });
+});
+
+test('a title that was taken out is there again as soon as it plays', async () => {
+  const putAway = { ...FERRY, isPutAway: true };
+  const { vlc, playing, shown } = await open(
+    shelf({ movies: [{ movie: putAway }], series: [{ ...TIDE, isPutAway: true }] }),
+  );
+
+  playing.play(play(ferry));
+  vlc.last().opens();
+  vlc.last().says(at(60));
+  expect(moviesOf(shown().movies)[0]?.isPutAway).toBe(false);
+  expect(shown().series[0]?.isPutAway).toBe(true);
 });

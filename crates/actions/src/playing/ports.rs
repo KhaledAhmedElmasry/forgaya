@@ -1,4 +1,4 @@
-use forgaya_core::{Progress, VideoKey, Watch};
+use forgaya_core::{Progress, TitleKey, VideoKey, Watch};
 
 use crate::StoreError;
 
@@ -18,4 +18,8 @@ pub trait ProgressStore {
         now: i64,
         change: &dyn Fn(Watch, i64) -> Watch,
     ) -> Result<(), StoreError>;
+
+    /// Remembers that these titles are not in Continue watching until they are played
+    /// again. `now` counts as in [`Self::change_watches`].
+    fn put_away(&mut self, titles: &[TitleKey], now: i64) -> Result<(), StoreError>;
 }

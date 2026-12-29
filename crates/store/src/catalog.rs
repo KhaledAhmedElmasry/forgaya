@@ -7,8 +7,9 @@ use forgaya_core::{
     CatalogEpisode, CatalogTitle, Collection, CollectionPart, EpisodePlace, MatchState, TitleKey,
     TitleKind,
 };
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 
+use crate::account::write_corrected;
 use crate::episodes::{read_episodes, read_overviews, write_episodes};
 use crate::{Failure, SqliteStore};
 
@@ -31,7 +32,7 @@ impl MatchStore for SqliteStore {
     }
 
     fn save_match(&mut self, key: &TitleKey, saved: SavedMatch) -> Result<(), StoreError> {
-        Ok(write_match(&self.connection, key, saved)?)
+        Ok(write_match(&mut self.connection, key, saved)?)
     }
 
     fn save_title(
@@ -160,8 +161,20 @@ fn read_collections(connection: &Connection) -> Result<HashMap<u32, Dated<Collec
     Ok(collections)
 }
 
-fn write_match(connection: &Connection, key: &TitleKey, saved: SavedMatch) -> Result<(), Failure> {
-    connection
+fn write_match(
+    connection: &mut Connection,
+    key: &TitleKey,
+    saved: SavedMatch,
+) -> Result<(), Failure> {
+    let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let is_choice = matches!(saved.state, MatchState::Picked | MatchState::Kept);
+    if is_choice
+        && let Some(before) = id_of(&transaction, key)?
+        && Some(before) != saved.id
+    {
+        write_corrected(&transaction, key, before)?;
+    }
+    transaction
         .prepare_cached(
             "INSERT INTO matches VALUES (?1, ?2, ?3, ?4, ?5, ?6)
              ON CONFLICT DO UPDATE SET
@@ -178,7 +191,22 @@ fn write_match(connection: &Connection, key: &TitleKey, saved: SavedMatch) -> Re
             saved.id,
             saved.decided_at
         ])?;
+    transaction.commit()?;
     Ok(())
+}
+
+/// The number that a name has in the catalog until now.
+fn id_of(connection: &Connection, key: &TitleKey) -> Result<Option<u32>, Failure> {
+    let id = connection
+        .prepare_cached(
+            "SELECT catalog_id FROM matches WHERE kind = ?1 AND name = ?2 AND year = ?3",
+        )?
+        .query_row(
+            params![name_of_kind(key.kind), key.name, key.year.unwrap_or(0)],
+            |row| row.get(0),
+        )
+        .optional()?;
+    Ok(id.flatten())
 }
 
 fn write_title(

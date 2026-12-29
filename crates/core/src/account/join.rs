@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use super::{
     AccountPlace, AccountTitle, AccountVideo, JoinedTitle, Moment, PlaceToSend, RememberedTitle,
-    RememberedVideo, SentMark, Standing, TitleHere, VideoToSend,
+    RememberedVideo, SentMark, Standing, TitleHere, VideoHere, VideoToSend,
 };
 use crate::{EpisodePlace, PlaybackPosition, Watch};
 
@@ -26,18 +26,7 @@ pub fn join_title(
 ) -> JoinedTitle {
     let untouched = Watch::default();
     let nothing = RememberedTitle::default();
-    let mut joining = Joining {
-        files: here
-            .iter()
-            .map(|(first, video)| File {
-                first: *first,
-                last: video.last,
-                watch: &video.watch,
-            })
-            .collect(),
-        remembered: remembered.unwrap_or(&nothing),
-        moment,
-    };
+    let mut joining = Joining::new(here, remembered.unwrap_or(&nothing), moment);
 
     let after = match said {
         Some(said) => joining.there(said, &untouched),
@@ -48,6 +37,66 @@ pub fn join_title(
             .remember
             .filter(|new| Some(new) != remembered && *new != nothing),
         ..after
+    }
+}
+
+/// What is left of a title after a file here turned out to be another one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TakenBack {
+    /// As if the viewer had just undone here what this computer put in the account.
+    pub here: TitleHere,
+    /// The account has the title only because of this computer, and nothing in it is from
+    /// anyone else or from another file here.
+    pub is_all_ours: bool,
+}
+
+/// Prepares a title that the viewer corrected for [`join_title`].
+#[must_use]
+pub fn take_back(
+    here: &TitleHere,
+    remembered: &RememberedTitle,
+    said: &AccountTitle,
+    moment: Moment,
+) -> TakenBack {
+    let joining = Joining::new(here, remembered, moment);
+    let is_new = joining.is_new(said);
+    let is_known_here = |video: &Video| {
+        let mut files = joining.files.iter();
+        files.any(|file| file.is_touched() && file.holds().any(|held| held == *video))
+    };
+
+    let mut left = here.clone();
+    let mut is_all_ours = joining.is_added_here(is_new);
+    for (video, known) in &said.videos {
+        if is_known_here(video) {
+            is_all_ours = false;
+            continue;
+        }
+        let is_our_mark = joining.is_marked_here(*video, said, is_new);
+        let is_our_place = joining.is_placed_here(*video, said, is_new);
+        is_all_ours &= (is_our_mark || !known.watched) && (is_our_place || known.place.is_none());
+        if !is_our_mark && !is_our_place {
+            continue;
+        }
+
+        let seen_at = remembered.videos.get(video).map_or(0, |seen| seen.seen_at);
+        let undone_at = moment.now.max(seen_at + 1);
+        let watch = Watch {
+            watched: known.watched && !is_our_mark,
+            position: known
+                .place
+                .filter(|_| !is_our_place)
+                .map(|place| place.position),
+            changed_at: undone_at,
+            unmarked_at: is_our_mark.then_some(undone_at),
+            ..Watch::default()
+        };
+        let last = video.map_or(0, |place| place.episode);
+        left.insert(*video, VideoHere { watch, last });
+    }
+    TakenBack {
+        here: left,
+        is_all_ours,
     }
 }
 
@@ -81,6 +130,8 @@ struct Joined {
     place: Place,
     to_send: VideoToSend,
     sent: Option<SentMark>,
+    marked_here: bool,
+    placed_here: bool,
 }
 
 /// Where to go on after both sides were joined.
@@ -118,6 +169,19 @@ impl File<'_> {
 }
 
 impl<'a> Joining<'a> {
+    fn new(here: &'a TitleHere, remembered: &'a RememberedTitle, moment: Moment) -> Self {
+        let files = here.iter().map(|(first, video)| File {
+            first: *first,
+            last: video.last,
+            watch: &video.watch,
+        });
+        Self {
+            files: files.collect(),
+            remembered,
+            moment,
+        }
+    }
+
     /// The account does not have the title: it never had it, or the viewer removed it.
     fn not_there(&self) -> JoinedTitle {
         let is_wanted = self
@@ -161,11 +225,12 @@ impl<'a> Joining<'a> {
         }
         let send: Vec<_> = send.into_values().filter(has_something).collect();
         for sent in &send {
-            remember.videos.entry(sent.episode).or_default().sent =
-                sent.watched.map(|watched| SentMark {
-                    watched,
-                    at: sent.at,
-                });
+            let video = remember.videos.entry(sent.episode).or_default();
+            video.sent = sent.watched.map(|watched| SentMark {
+                watched,
+                at: sent.at,
+            });
+            video.sent_place = time_of_place(sent);
         }
         JoinedTitle {
             here: Vec::new(),
@@ -207,7 +272,14 @@ impl<'a> Joining<'a> {
             .collect();
         let joined: BTreeMap<_, _> = files_of
             .iter()
-            .map(|(video, files)| (*video, self.join_video(*video, files, &bases, said)))
+            .map(|(video, files)| {
+                let joined = Joined {
+                    marked_here: self.is_marked_here(*video, said, is_new),
+                    placed_here: self.is_placed_here(*video, said, is_new),
+                    ..self.join_video(*video, files, &bases, said)
+                };
+                (*video, joined)
+            })
             .collect();
 
         let mut times: BTreeMap<Video, i64> = BTreeMap::new();
@@ -231,11 +303,14 @@ impl<'a> Joining<'a> {
             remember: Some(RememberedTitle {
                 standing: Standing::There,
                 added_at: said.added_at.or(self.remembered.added_at),
+                added_here: self.is_added_here(is_new),
                 videos: joined
                     .iter()
                     .map(|(video, joined)| (*video, joined.remembered(times[video])))
                     .filter(|(_, video)| {
-                        video.said != AccountVideo::default() || video.sent.is_some()
+                        video.said != AccountVideo::default()
+                            || video.sent.is_some()
+                            || video.sent_place.is_some()
                     })
                     .collect(),
             }),
@@ -278,8 +353,67 @@ impl<'a> Joining<'a> {
         self.remembered.standing != Standing::There || was_added_again || was_made_again
     }
 
+    /// Whether the account has the title only because it was sent from here.
+    fn is_added_here(&self, is_new: bool) -> bool {
+        let RememberedTitle {
+            standing,
+            added_here,
+            videos,
+            ..
+        } = self.remembered;
+        match standing {
+            Standing::There if !is_new => *added_here,
+            Standing::Sent => !videos.is_empty(),
+            // Only the answer to what was just sent says that this did it.
+            Standing::There | Standing::Removed { .. } => self.moment.is_answer,
+        }
+    }
+
+    fn is_marked_here(&self, video: Video, title: &AccountTitle, is_new: bool) -> bool {
+        let is_watched = title.videos.get(&video).is_some_and(|said| said.watched);
+        let known = self.remembered.videos.get(&video);
+        is_watched
+            && known.is_some_and(|known| {
+                if known.said.watched && !is_new {
+                    known.marked_here
+                } else {
+                    known.sent.is_some_and(|sent| sent.watched)
+                }
+            })
+    }
+
+    fn is_placed_here(&self, video: Video, title: &AccountTitle, is_new: bool) -> bool {
+        let place = title.videos.get(&video).and_then(|said| said.place);
+        let known = self.remembered.videos.get(&video);
+        place.zip(known).is_some_and(|(place, known)| {
+            if known.said.place == Some(place) && !is_new {
+                known.placed_here
+            } else {
+                known.sent_place == Some(place.at)
+            }
+        })
+    }
+
     /// It is `None` when both sides are joined for the first time.
     fn base(&self, video: Video, said: AccountVideo, is_new: bool) -> Option<Base> {
+        let base = self.base_of_mark(video, said, is_new);
+        let known = self.remembered.videos.get(&video);
+        // If the account has the place that was sent, that has arrived too.
+        let sent_place = known.and_then(|known| known.sent_place);
+        match said.place.filter(|place| sent_place == Some(place.at)) {
+            Some(place) => {
+                let base = base.unwrap_or_default();
+                Some(Base {
+                    place: Some(place),
+                    seen_at: base.seen_at.max(place.at),
+                    ..base
+                })
+            }
+            None => base,
+        }
+    }
+
+    fn base_of_mark(&self, video: Video, said: AccountVideo, is_new: bool) -> Option<Base> {
         let known = self.remembered.videos.get(&video);
         let place = known.and_then(|known| known.said.place);
 
@@ -368,6 +502,8 @@ impl<'a> Joining<'a> {
             place,
             to_send,
             sent: marked_at.map(|at| SentMark { watched, at }),
+            marked_here: false,
+            placed_here: false,
         }
     }
 
@@ -428,11 +564,18 @@ impl<'a> Joining<'a> {
             Place::Here(_, at) => (None, at),
             Place::There(_) => (None, marked_at(said, file.first)),
         };
+        let changed_at = time.clamp(1, self.moment.now.max(1));
+        // The account has a place only for what was played, here or on another computer.
+        let is_played_there = position.is_some() && !is_same_place;
         Some(Watch {
             watched,
             position,
             version: file.watch.version.clone(),
-            changed_at: time.clamp(1, self.moment.now.max(1)),
+            changed_at,
+            played_at: file
+                .watch
+                .played_at
+                .max(is_played_there.then_some(changed_at)),
             unmarked_at: file.watch.unmarked_at.filter(|_| !watched),
         })
     }
@@ -450,6 +593,9 @@ impl Joined {
                 self.base.map_or(0, |base| base.seen_at)
             },
             sent: self.sent,
+            sent_place: time_of_place(&self.to_send),
+            marked_here: self.marked_here,
+            placed_here: self.placed_here,
         }
     }
 }
@@ -547,6 +693,10 @@ fn nothing_to_send(episode: Video) -> VideoToSend {
         watched: None,
         place: PlaceToSend::Unchanged,
     }
+}
+
+fn time_of_place(sent: &VideoToSend) -> Option<i64> {
+    matches!(sent.place, PlaceToSend::At(_)).then_some(sent.at)
 }
 
 fn has_something(video: &VideoToSend) -> bool {

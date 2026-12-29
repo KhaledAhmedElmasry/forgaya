@@ -3,6 +3,7 @@ import { useLibrary } from '@/shared/library/LibraryContext';
 import { useProblemWords } from '@/shared/library/useProblemWords';
 import { useText } from '@/shared/text';
 import { Button } from '@/shared/ui/Button';
+import { Notice } from '@/shared/ui/Notice';
 import { Section } from '@/shared/ui/Section';
 import { KeyForm } from './KeyForm';
 
@@ -23,7 +24,7 @@ export function TmdbKey() {
         className="flex flex-col items-start gap-5 rounded-card bg-surface px-6 py-5"
       >
         {matching.state === 'failed' && (
-          <p className="wrap-anywhere">{words(matching.problem)}</p>
+          <Notice kind="problem">{words(matching.problem)}</Notice>
         )}
         {hasKey === false && (
           <>
@@ -60,7 +61,7 @@ function SavedKey({ onStep }: SavedKeyProps) {
         <p className="max-w-2xl">{t('tmdb.removeText')}</p>
         <div className="flex gap-3">
           <Button onClick={close}>{t('tmdb.removeNo')}</Button>
-          <Button look="second" onClick={() => forgetKey().then(onStep)}>
+          <Button look="danger" onClick={() => forgetKey().then(onStep)}>
             {t('tmdb.removeYes')}
           </Button>
         </div>

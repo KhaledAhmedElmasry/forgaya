@@ -29,5 +29,5 @@ pub use matching::{
 pub use player::{PlayRequest, PlaybackStatus, Player, PlayerError, PlayerSession};
 pub use playing::{
     NowPlaying, PlayError, PlayNews, ProgressStore, Rhythm, SAVE_EVERY, Stopping, VideoMissing,
-    VideoToPlay, WantedVideo, find_video, play_video, set_watched,
+    VideoToPlay, WantedVideo, find_video, play_video, put_away, set_watched,
 };

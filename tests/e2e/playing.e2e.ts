@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
+import { By } from 'selenium-webdriver';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 import {
   type AppWindow,
@@ -21,6 +22,7 @@ import {
   makeVideo,
   makeVideoWithoutLength,
   missingForPlaying,
+  type OpenVlc,
   openIn,
   playing,
   vlcToOpen,
@@ -58,6 +60,15 @@ const missing = missingForPlaying();
 if (missing !== null) {
   console.warn(`The tests of playing are left out, because ${missing}.`);
 }
+
+/**
+ * VLC began there. Right after it opens it can say a moment before the second that it was
+ * given, such as 59.99, so it gets a second to be there. From the start it would not be.
+ */
+const goesOnAt = (viewer: OpenVlc, second: number) =>
+  expect
+    .poll(async () => (await viewer.status()).time, { interval: 100, timeout: 1000 })
+    .toBeGreaterThanOrEqual(second);
 
 describe.skipIf(missing !== null)('playing in the real VLC', () => {
   const disk = makeTestFolder();
@@ -300,7 +311,7 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
     await openPage('Series', 'Northern Lights 2015');
     await app.pointAt(row(2), 'press');
     const viewer = await vlcWith(at(lights(2)));
-    expect((await viewer.status()).time).toBeGreaterThanOrEqual(20);
+    await goesOnAt(viewer, 20);
     await viewer.close();
     await untilBarIsGone();
 
@@ -333,7 +344,7 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
     await untilBarIsGone();
     await app.press(CONTINUE);
     const again = await vlcWith(at(HARBOR_SMALL));
-    expect((await again.status()).time).toBeGreaterThanOrEqual(60);
+    await goesOnAt(again, 60);
     await again.close();
     await untilBarIsGone();
   });
@@ -353,7 +364,7 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
     expect(openIn(disk.path)).toBe(0);
     await app.press(CONTINUE);
     const viewer = await vlcWith(at(HARBOR_SMALL));
-    expect((await viewer.status()).time).toBeGreaterThanOrEqual(60);
+    await goesOnAt(viewer, 60);
     await viewer.close();
     await untilBarIsGone();
   });
@@ -390,7 +401,7 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
     await app.press('//main//a[starts-with(@aria-label, "Foggy Harbor ")]');
     await app.press(CONTINUE);
     const again = await vlcWith(at(HARBOR_SMALL));
-    expect((await again.status()).time).toBeGreaterThanOrEqual(80);
+    await goesOnAt(again, 80);
     await again.close();
     await untilBarIsGone();
   });
@@ -575,11 +586,63 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
     await viewer.close();
   }, 60_000);
 
+  test('a movie that is marked while it plays stays watched', async () => {
+    await openPage('Movies', 'Glass Orchard 2021');
+    await app.press(CONTINUE);
+    const viewer = await vlcWith(at(ORCHARD));
+    await viewer.goTo(40);
+    await expect.poll(shownSecond, { timeout: 5000 }).toBeGreaterThanOrEqual(40);
+
+    await app.press('//main//button[. = "Mark as watched"]');
+    // Longer than the time between two saved minutes.
+    await wait(7000);
+    await app.see('//main//button[. = "Mark as not watched"]');
+    expect(await shownSecond()).toBeGreaterThanOrEqual(45);
+    await viewer.close();
+    await untilBarIsGone();
+
+    await app.see(PLAY);
+    await app.open('Home');
+    await app.see('//h2[. = "Continue watching"]');
+    expect(await app.words()).not.toMatch(/Glass Orchard\n.* left/);
+  }, 60_000);
+
+  test('a title goes out of Continue watching, and comes back when it plays', async () => {
+    const card =
+      '//a[starts-with(@aria-label, "The Night Bakery ") and contains(., " left")]';
+    const button =
+      '//button[@aria-label = "Remove The Night Bakery from Continue watching"]';
+    await app.open('Home');
+    await app.pointAt(card);
+    await app.see(button);
+    await app.takePicture('continue-remove');
+
+    await app.pointAt(button, 'press');
+
+    const cards = () => app.page.findElements(By.xpath(card));
+    await expect.poll(async () => (await cards()).length).toBe(0);
+    await app.takePicture('continue-removed');
+    // Its minute is still there, also after a restart.
+    await app.close();
+    app = await open();
+    await app.see('//h2[. = "Continue watching"]');
+    expect(await cards()).toHaveLength(0);
+    await openPage('Movies', 'The Night Bakery 2023');
+    await app.press(CONTINUE);
+    const viewer = await vlcWith(at(BAKERY));
+    await goesOnAt(viewer, 45);
+    await wait(2000);
+    await viewer.close();
+    await untilBarIsGone();
+    await app.open('Home');
+    await app.see(card);
+  }, 60_000);
+
   test('without VLC the app says where to get it', async () => {
     await app.close();
     app = await openAppWindow(data, { tmdb: tmdb.address });
     await openPage('Movies', 'Glass Orchard 2021');
-    await app.press(CONTINUE);
+    await app.press(PLAY);
 
     await app.see(
       '//*[@role = "alert" and starts-with(., "VLC is not on this computer.")]',

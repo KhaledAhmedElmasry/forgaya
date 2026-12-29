@@ -33,13 +33,17 @@ pub(crate) struct BadError {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct SignUpAnswer {
+pub(crate) struct CodesAnswer {
     pub(crate) recovery_codes: Vec<String>,
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct EverythingAnswer {
     user: UserAnswer,
+    /// An older TrackIt does not say it.
+    #[serde(default)]
+    can_remove: bool,
     #[serde(flatten)]
     titles: ItemsAnswer,
 }
@@ -92,6 +96,7 @@ impl From<EverythingAnswer> for Everything {
         Self {
             is_verified: answer.user.is_verified,
             titles: answer.titles.into_titles(),
+            can_remove: answer.can_remove,
         }
     }
 }

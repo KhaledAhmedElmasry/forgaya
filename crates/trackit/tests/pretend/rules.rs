@@ -53,6 +53,7 @@ fn is_title(title: &Value) -> bool {
             .is_some_and(|name| (1..=500).contains(&letters(name.trim())))
         && (title["posterPath"].is_null() || is_text("posterPath", 200))
         && is_text("yearRange", 50)
+        && title.get("remove").is_none_or(Value::is_boolean)
         && videos.is_some_and(|videos| {
             videos.iter().all(is_video)
                 && match kind {

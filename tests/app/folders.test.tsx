@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
+import { noticeMark } from '../setup/noticeMark';
 import { madeUpLibrary, movie, NOTHING_NEW, rustAnswers } from '../setup/rust';
 import { openApp } from './openApp';
 
@@ -105,6 +106,7 @@ test('a problem while scanning is said in words, and the choice is kept', async 
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'D:\\Media\\Films is not there. If it is on another drive, connect it and scan again.',
   );
+  expect(noticeMark(screen.getByRole('alert'))).toBe('danger');
   expect(within(movies()).getByRole('radio', { name: 'Films' })).toBeChecked();
   expect(scan()).toBeEnabled();
 });

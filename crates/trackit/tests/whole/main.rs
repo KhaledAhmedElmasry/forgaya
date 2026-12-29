@@ -192,7 +192,7 @@ fn a_title_is_left_out_until_it_is_matched_for_sure() {
 }
 
 #[test]
-fn a_corrected_match_sends_the_marks_to_the_right_title_and_unwatches_nothing() {
+fn a_corrected_match_moves_the_marks_to_the_right_title() {
     let site = site();
     let mut computer = signed_in(&site);
     computer.mark(&movie("Paper Boats"), true, 500);
@@ -202,11 +202,141 @@ fn a_corrected_match_sends_the_marks_to_the_right_title_and_unwatches_nothing() 
     computer.sync(1_100);
 
     assert!(is_watched(&site, ("movie", 105), None));
-    assert!(is_watched(&site, BOATS, None));
+    assert_eq!(site.title(VIEWER, BOATS), None);
+    assert!(computer.store.corrected().unwrap().is_empty());
+    let sent = posts(&site);
+    computer.sync(1_150);
+    assert_eq!(posts(&site), sent);
+
     // Another file is the first title now, and nobody watched that here.
     computer.add_movies(&["The Boats.mkv"]);
     computer.match_to(TitleKind::Movie, "The Boats", 101, MatchState::Picked);
     computer.sync(1_200);
+    assert_eq!(site.title(VIEWER, BOATS), None);
+    assert_eq!(computer.known(&movie("The Boats")), (false, None));
+
+    // The viewer picks the first one again after all.
+    computer.match_to(TitleKind::Movie, "Paper Boats", 101, MatchState::Picked);
+    computer.sync(1_300);
+    assert!(is_watched(&site, BOATS, None));
+    assert_eq!(site.title(VIEWER, ("movie", 105)), None);
+}
+
+#[test]
+fn a_name_that_is_kept_takes_its_marks_out_of_the_account() {
+    let site = site();
+    let mut computer = signed_in(&site);
+    computer.mark(&episode("Tide", 1, 1), true, 500);
+    computer.play(&episode("Tide", 1, 2), 40, 510);
+    computer.sync(1_000);
+
+    computer.keep_name(TitleKind::Series, "Tide");
+    computer.sync(1_100);
+
+    assert_eq!(site.title(VIEWER, TIDE), None);
+    assert_eq!(computer.known(&episode("Tide", 1, 1)), (true, None));
+}
+
+#[test]
+fn a_corrected_match_leaves_what_the_viewer_did_on_the_website() {
+    let site = site();
+    site.on_the_website(VIEWER, BOATS, |title| {
+        title.watched.insert(None);
+    });
+    site.on_the_website(VIEWER, TIDE, |title| {
+        title.watched.insert(Some((1, 1)));
+    });
+    let mut computer = signed_in(&site);
+    computer.mark(&movie("Paper Boats"), true, 500);
+    computer.mark(&episode("Tide", 1, 1), true, 510);
+    computer.mark(&episode("Tide", 1, 2), true, 520);
+    computer.sync(1_000);
+
+    computer.match_to(TitleKind::Movie, "Paper Boats", 105, MatchState::Picked);
+    computer.match_to(TitleKind::Series, "Tide", 205, MatchState::Picked);
+    computer.sync(1_100);
+
+    assert!(is_watched(&site, BOATS, None));
+    assert_eq!(
+        site.title(VIEWER, TIDE).unwrap().watched,
+        [Some((1, 1))].into()
+    );
+    let right = site.title(VIEWER, ("tv", 205)).unwrap();
+    assert_eq!(right.watched, [Some((1, 1)), Some((1, 2))].into());
+    assert!(computer.store.corrected().unwrap().is_empty());
+}
+
+#[test]
+fn an_older_trackit_keeps_the_wrong_title_without_marks_until_it_can_remove_it() {
+    let site = site();
+    site.can_not_remove(true);
+    let mut computer = signed_in(&site);
+    computer.mark(&movie("Paper Boats"), true, 500);
+    computer.sync(1_000);
+    computer.match_to(TitleKind::Movie, "Paper Boats", 105, MatchState::Picked);
+
+    computer.sync(1_100);
+    assert!(!is_watched(&site, BOATS, None));
+    assert!(site.title(VIEWER, BOATS).is_some());
+    let sent = posts(&site);
+    computer.sync(1_200);
+    assert_eq!(posts(&site), sent);
+
+    site.can_not_remove(false);
+    computer.sync(1_300);
+    assert_eq!(site.title(VIEWER, BOATS), None);
+}
+
+#[test]
+fn a_wrong_title_that_the_viewer_rated_stays_and_is_asked_for_only_once() {
+    let site = site();
+    let mut computer = signed_in(&site);
+    computer.mark(&movie("Paper Boats"), true, 500);
+    computer.sync(1_000);
+    site.on_the_website(VIEWER, BOATS, |title| title.rating = Some(8));
+    computer.match_to(TitleKind::Movie, "Paper Boats", 105, MatchState::Picked);
+
+    computer.sync(1_100);
+
+    assert!(!is_watched(&site, BOATS, None));
+    assert_eq!(site.title(VIEWER, BOATS).unwrap().rating, Some(8));
+    let sent = posts(&site);
+    computer.sync(1_200);
+    assert_eq!(posts(&site), sent);
+}
+
+#[test]
+fn a_correction_without_the_internet_goes_through_later() {
+    let site = site();
+    let mut computer = signed_in(&site);
+    computer.mark(&movie("Paper Boats"), true, 500);
+    computer.sync(1_000);
+    computer.match_to(TitleKind::Movie, "Paper Boats", 105, MatchState::Picked);
+
+    site.be_in(Trouble::Down);
+    computer.sync_with_trouble(1_100);
+    site.be_in(Trouble::LosesAnswers);
+    computer.sync_with_trouble(1_200);
+    site.be_in(Trouble::None);
+    computer.sync(1_300);
+
+    assert_eq!(site.title(VIEWER, BOATS), None);
+    assert!(is_watched(&site, ("movie", 105), None));
+    assert!(computer.store.corrected().unwrap().is_empty());
+}
+
+#[test]
+fn a_second_file_of_the_wrong_title_keeps_its_marks_there() {
+    let site = site();
+    let mut computer = signed_in(&site);
+    computer.add_movies(&["The Boats.mkv"]);
+    computer.match_to(TitleKind::Movie, "The Boats", 101, MatchState::Sure);
+    computer.mark(&movie("Paper Boats"), true, 500);
+    computer.sync(1_000);
+
+    computer.match_to(TitleKind::Movie, "Paper Boats", 105, MatchState::Picked);
+    computer.sync(1_100);
+
     assert!(is_watched(&site, BOATS, None));
     assert_eq!(computer.known(&movie("The Boats")), (true, None));
 }
@@ -534,6 +664,10 @@ impl Account for UntilKilled {
 
     fn sign_up(&self, _: &str, _: &str) -> Result<NewAccount, AccountError> {
         unreachable!("syncing never signs up")
+    }
+
+    fn new_codes(&self, _: &SignIn, _: &str) -> Result<Vec<String>, AccountError> {
+        unreachable!()
     }
 
     fn sign_out(&self, _: &SignIn) -> Result<(), AccountError> {

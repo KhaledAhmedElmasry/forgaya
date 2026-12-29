@@ -595,3 +595,238 @@ fn times_that_can_not_be_right_do_no_harm() {
         assert_eq!(account.known(episode(1)), (false, Some(60)));
     }
 }
+
+/// Whether the mark and the place of a video came to the account from this computer.
+fn from_here(computer: &Computer, video: sides::Video) -> (bool, bool) {
+    let remembered = computer.remembered.as_ref().unwrap();
+    let video = remembered.videos.get(&video).copied().unwrap_or_default();
+    (video.marked_here, video.placed_here)
+}
+
+fn is_added_here(computer: &Computer) -> bool {
+    computer.remembered.as_ref().unwrap().added_here
+}
+
+#[test]
+fn it_is_known_what_this_computer_put_in_the_account() {
+    let mut account = Account::watched(&[episode(1)], 90);
+    let mut computer = Computer::default();
+    computer.mark(episode(2), true, 100);
+    computer.play(episode(3), 40, 110);
+    computer.sync(&mut account, 200);
+
+    // The viewer added the title and the first mark on the website.
+    assert!(!is_added_here(&computer));
+    assert_eq!(from_here(&computer, episode(1)), (false, false));
+    assert_eq!(from_here(&computer, episode(2)), (true, false));
+    assert_eq!(from_here(&computer, episode(3)), (false, true));
+
+    // It stays so, also when there is nothing new.
+    computer.sync(&mut account, 300);
+    assert_eq!(from_here(&computer, episode(2)), (true, false));
+    assert_eq!(from_here(&computer, episode(3)), (false, true));
+
+    // The viewer takes the mark away on the website, and makes it again there.
+    account.mark(episode(2), false, 400);
+    computer.sync(&mut account, 410);
+    account.mark(episode(2), true, 420);
+    computer.sync(&mut account, 430);
+    assert_eq!(from_here(&computer, episode(2)), (false, false));
+}
+
+#[test]
+fn a_title_that_this_computer_added_is_known_also_without_an_answer() {
+    for is_answered in [true, false] {
+        let mut account = Account::default();
+        let mut computer = Computer::default();
+        computer.mark(MOVIE, true, 100);
+        if is_answered {
+            computer.sync(&mut account, 200);
+        } else {
+            computer.sync_without_an_answer(&mut account, 200);
+            computer.sync(&mut account, 300);
+        }
+
+        assert!(is_added_here(&computer), "{is_answered}");
+        assert_eq!(from_here(&computer, MOVIE), (true, false));
+
+        // The viewer removes it and adds it again, so now it is theirs.
+        account.add_again(400);
+        computer.sync(&mut account, 500);
+        assert!(!is_added_here(&computer));
+    }
+}
+
+#[test]
+fn what_another_computer_put_in_the_account_is_not_from_here() {
+    let mut account = Account::default();
+    let mut elsewhere = Computer::default();
+    elsewhere.mark(episode(1), true, 100);
+    elsewhere.play(episode(2), 40, 110);
+    elsewhere.sync(&mut account, 200);
+
+    let mut computer = Computer::default();
+    computer.sync(&mut account, 300);
+    computer.sync(&mut account, 400);
+
+    assert!(!is_added_here(&computer));
+    assert_eq!(from_here(&computer, episode(1)), (false, false));
+    assert_eq!(from_here(&computer, episode(2)), (false, false));
+}
+
+#[test]
+fn a_corrected_title_loses_what_this_computer_put_in_it() {
+    let mut account = Account::default();
+    let mut computer = Computer::default();
+    computer.mark(episode(1), true, 100);
+    computer.mark(episode(2), true, 110);
+    computer.play(episode(3), 40, 120);
+    computer.sync(&mut account, 200);
+
+    computer.correct(|_| true);
+    assert!(computer.is_all_ours(&account));
+    computer.sync(&mut account, 300);
+
+    assert!(account.all().is_empty());
+    assert!(computer.is_all_ours(&account));
+    assert_eq!(account.all(), std::collections::BTreeMap::new());
+}
+
+#[test]
+fn a_corrected_title_keeps_what_the_viewer_did_on_the_website() {
+    let mut account = Account::watched(&[episode(1)], 90);
+    account.place(episode(4), 70, 80);
+    let mut computer = Computer::default();
+    computer.mark(episode(1), true, 100);
+    computer.mark(episode(2), true, 110);
+    computer.sync(&mut account, 200);
+    account.mark(episode(3), true, 210);
+    computer.sync(&mut account, 220);
+
+    computer.correct(|_| true);
+    assert!(!computer.is_all_ours(&account));
+    computer.sync(&mut account, 300);
+
+    assert_eq!(account.known(episode(1)), (true, None));
+    assert_eq!(account.known(episode(2)), (false, None));
+    assert_eq!(account.known(episode(3)), (true, None));
+    assert_eq!(account.known(episode(4)), (false, Some(70)));
+}
+
+#[test]
+fn a_title_that_the_viewer_added_on_the_website_stays_there_without_marks() {
+    let mut account = Account::default();
+    account.mark(MOVIE, true, 80);
+    account.mark(MOVIE, false, 90);
+    let mut computer = Computer::default();
+    computer.mark(MOVIE, true, 100);
+    computer.sync(&mut account, 200);
+
+    computer.correct(|_| true);
+    computer.sync(&mut account, 300);
+
+    assert_eq!(account.known(MOVIE), (false, None));
+    assert!(!computer.is_all_ours(&account));
+}
+
+#[test]
+fn a_correction_leaves_the_other_files_of_the_title_alone() {
+    let mut account = Account::default();
+    let mut computer = Computer::default();
+    computer.mark(episode(1), true, 100);
+    computer.holds_until(2, 3);
+    computer.mark(episode(2), true, 110);
+    computer.play(episode(4), 40, 120);
+    computer.sync(&mut account, 200);
+
+    computer.correct(|video| video == episode(1));
+    computer.sync(&mut account, 300);
+
+    let watched = |number| account.known(episode(number)).0;
+    assert_eq!([1, 2, 3].map(watched), [false, true, true]);
+    assert_eq!(account.known(episode(4)), (false, Some(40)));
+    assert!(computer.known(episode(2)).0);
+    assert!(!computer.is_all_ours(&account));
+}
+
+#[test]
+fn a_correction_leaves_a_newer_place_of_another_computer() {
+    let mut account = Account::default();
+    let mut computer = Computer::default();
+    computer.play(MOVIE, 40, 100);
+    computer.sync(&mut account, 200);
+    let mut elsewhere = Computer::default();
+    elsewhere.sync(&mut account, 210);
+    elsewhere.play(MOVIE, 60, 220);
+    elsewhere.sync(&mut account, 230);
+
+    computer.correct(|_| true);
+    computer.sync(&mut account, 300);
+
+    assert_eq!(account.known(MOVIE), (false, Some(60)));
+}
+
+#[test]
+fn a_correction_takes_the_mark_and_leaves_the_place_of_the_website() {
+    let mut account = Account::default();
+    let mut computer = Computer::default();
+    computer.mark(MOVIE, true, 100);
+    computer.sync(&mut account, 200);
+    account.place(MOVIE, 30, 210);
+
+    computer.correct(|_| true);
+    computer.sync(&mut account, 300);
+
+    assert_eq!(account.known(MOVIE), (false, Some(30)));
+}
+
+#[test]
+fn a_correction_works_when_the_answer_is_lost_and_with_a_wrong_clock() {
+    for clock in [-5_000, 0, 5_000] {
+        let mut account = Account::default();
+        let mut computer = Computer {
+            clock,
+            ..Computer::default()
+        };
+        computer.mark(MOVIE, true, 10_000);
+        computer.sync(&mut account, 10_100);
+
+        computer.correct(|_| true);
+        computer.join(&account, 10_200, false);
+        computer.sync_without_an_answer(&mut account, 10_300);
+        assert_eq!(account.known(MOVIE), (false, None), "{clock}");
+        assert_eq!(computer.sync(&mut account, 10_400), []);
+    }
+}
+
+#[test]
+fn a_correction_that_is_taken_back_puts_the_marks_back() {
+    let mut account = Account::default();
+    let mut computer = Computer::default();
+    computer.mark(MOVIE, true, 100);
+    computer.sync(&mut account, 200);
+    let before = computer.here.clone();
+    computer.correct(|_| true);
+    computer.sync(&mut account, 300);
+
+    computer.here = before;
+    computer.is_corrected = false;
+    computer.sync(&mut account, 400);
+
+    assert_eq!(account.known(MOVIE), (true, None));
+    assert!(computer.known(MOVIE).0);
+}
+
+#[test]
+fn a_correction_takes_a_place_away_whose_answer_was_lost() {
+    let mut account = Account::default();
+    let mut computer = Computer::default();
+    computer.play(MOVIE, 40, 100);
+    computer.sync_without_an_answer(&mut account, 200);
+
+    computer.correct(|_| true);
+    assert!(computer.is_all_ours(&account));
+    computer.sync(&mut account, 300);
+
+    assert_eq!(account.known(MOVIE), (false, None));
+}

@@ -2,7 +2,10 @@ import {
   type Account,
   type AccountEvent,
   answerJoining,
+  closeWithoutCodes,
+  codesAreSaved,
   followAccount,
+  newCodes,
   signIn,
   signOut,
   signUp,
@@ -19,10 +22,12 @@ export type AccountState = {
   /** The viewer sent the form, and waits for what comes of it. */
   isSigning: boolean;
   /**
-   * The recovery codes of a new account, until the viewer has saved them. They come only
-   * once, so they have to stay when another page opens.
+   * The recovery codes that were just made, until the viewer has saved them. They come
+   * only once, so they have to stay when another page opens.
    */
   codes: string[] | null;
+  /** The viewer closes the window, and would lose codes. They have to say what they want. */
+  isClosing: boolean;
 };
 
 export type AccountStore = ReturnType<typeof createAccountStore>;
@@ -37,6 +42,7 @@ export function createAccountStore(library: LibraryStore) {
     problem: null,
     isSigning: false,
     codes: null,
+    isClosing: false,
   };
   const listeners = new Set<() => void>();
 
@@ -47,7 +53,29 @@ export function createAccountStore(library: LibraryStore) {
     }
   };
 
-  let isSigningUp = false;
+  /** Codes are on their way. For those of a new account the form has to wait too. */
+  let coming: 'withAccount' | 'alone' | null = null;
+
+  /** Has codes made, and keeps them until the viewer has saved them. */
+  const makeCodes = async (from: typeof coming, ask: () => Promise<string[]>) => {
+    coming = from;
+    try {
+      const codes = await ask();
+      window.addEventListener('beforeunload', askBeforeLeaving);
+      change({ codes, isSigning: false });
+    } catch (thrown) {
+      change({ isClosing: false });
+      throw thrown;
+    } finally {
+      coming = null;
+    }
+  };
+
+  /** Rust hears it too, because the window asks there before it closes. */
+  const forgetCodes = () => {
+    window.removeEventListener('beforeunload', askBeforeLeaving);
+    change({ codes: null, isClosing: false });
+  };
 
   const hear = (event: AccountEvent) => {
     if (event.kind === 'libraryChanged') {
@@ -55,9 +83,17 @@ export function createAccountStore(library: LibraryStore) {
       library.reload().catch(() => {});
       return;
     }
+    if (event.kind === 'askBeforeClosing') {
+      if (state.codes !== null || coming !== null) {
+        change({ isClosing: true });
+      } else {
+        closeWithoutCodes();
+      }
+      return;
+    }
     const { account } = event;
     // The codes of a new account can still be on their way, and they show first.
-    const isOver = account.state !== 'signedOut' && !isSigningUp;
+    const isOver = account.state !== 'signedOut' && coming !== 'withAccount';
     change({ account, problem: null, ...(isOver ? { isSigning: false } : {}) });
   };
 
@@ -97,20 +133,22 @@ export function createAccountStore(library: LibraryStore) {
 
     signIn: (email: string, password: string) => sign(() => signIn(email, password)),
 
-    signUp: async (email: string, password: string) => {
-      isSigningUp = true;
-      try {
-        const codes = await sign(() => signUp(email, password));
-        window.addEventListener('beforeunload', askBeforeLeaving);
-        change({ codes, isSigning: false });
-      } finally {
-        isSigningUp = false;
-      }
-    },
+    signUp: (email: string, password: string) =>
+      makeCodes('withAccount', () => sign(() => signUp(email, password))),
+
+    newCodes: (password: string) => makeCodes('alone', () => newCodes(password)),
 
     codesAreSaved: () => {
-      window.removeEventListener('beforeunload', askBeforeLeaving);
-      change({ codes: null });
+      forgetCodes();
+      codesAreSaved();
+    },
+
+    /** The window stays open after all. */
+    stay: () => change({ isClosing: false }),
+
+    closeAnyway: () => {
+      forgetCodes();
+      closeWithoutCodes();
     },
 
     answerJoining,

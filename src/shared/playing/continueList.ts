@@ -1,4 +1,11 @@
-import type { Episode, Library, Movie, Series, Watch } from '@/shared/bridge/library';
+import type {
+  Episode,
+  Library,
+  Movie,
+  Series,
+  Title,
+  Watch,
+} from '@/shared/bridge/library';
 import type { VideoKey } from '@/shared/bridge/playing';
 import { episodesOf, isTouched, nextOf } from '@/shared/library/episodes';
 import { moviesOf } from '@/shared/library/titles';
@@ -12,14 +19,19 @@ export type Started = {
   watch: Watch;
 };
 
-/** What Continue watching shows. What was played last comes first. */
+/**
+ * What Continue watching shows, without what the viewer took out of it. What was played
+ * last comes first.
+ */
 export function continueList({ movies, series }: Library): Started[] {
   const started = [
-    ...moviesOf(movies).flatMap(startedMovie),
-    ...series.flatMap(startedSeries),
+    ...moviesOf(movies).filter(isThere).flatMap(startedMovie),
+    ...series.filter(isThere).flatMap(startedSeries),
   ];
   return started.sort((a, b) => b.playedAt - a.playedAt).map(({ entry }) => entry);
 }
+
+const isThere = ({ isPutAway }: Title) => !isPutAway;
 
 type Dated = { playedAt: number; entry: Started };
 

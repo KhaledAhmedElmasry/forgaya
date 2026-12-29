@@ -3,7 +3,7 @@
 
 use std::fs;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::AtomicUsize;
 use std::sync::mpsc::{self, Receiver};
 use std::time::Instant;
 
@@ -629,4 +629,119 @@ fn the_sign_in_and_the_password_are_never_in_the_saved_data() {
         assert!(!words.contains(PASSWORD));
         assert!(!words.contains(&sign_in));
     }
+}
+
+#[test]
+fn new_codes_replace_the_old_ones() {
+    let viewer = Viewer::new();
+    let (account, _, screens) = viewer.open();
+    let email = "new@example.com";
+    let old = account.sign_up(email, PASSWORD).unwrap();
+    screens.wait_for_sync("done");
+    assert_eq!(viewer.site.codes(email), old);
+
+    assert_eq!(
+        json_of(&account.new_codes("wrong").unwrap_err()),
+        json!({ "kind": "notYourPassword" })
+    );
+    assert_eq!(viewer.site.codes(email), old);
+    let new = account.new_codes(PASSWORD).unwrap();
+
+    assert_eq!(new.len(), 10);
+    assert_ne!(new, old);
+    assert_eq!(viewer.site.codes(email), new);
+}
+
+#[test]
+fn new_codes_say_what_went_wrong() {
+    let viewer = Viewer::new();
+    let (account, screens) = viewer.signed_in();
+    let new_codes = || account.new_codes(PASSWORD).unwrap_err();
+
+    viewer.site.be_in(Trouble::NotReady);
+    assert_eq!(json_of(&new_codes()), json!({ "kind": "noNewCodesYet" }));
+    viewer.site.be_in(Trouble::LosesAnswers);
+    assert_eq!(json_of(&new_codes()), json!({ "kind": "newCodesUnsure" }));
+    // The new ones are there, and nobody has seen them.
+    assert_eq!(viewer.site.codes(VIEWER).len(), 10);
+    viewer.site.be_in(Trouble::None);
+    account.new_codes(PASSWORD).unwrap();
+
+    // Nothing of this signs anyone out, but TrackIt can have done it.
+    assert!(viewer.store().account().unwrap().unwrap().is_signed_in);
+    viewer.site.end_sign_ins();
+    new_codes();
+    assert_eq!(
+        screens.wait_for_state("signedOut"),
+        json!({ "state": "signedOut", "hasEnded": true })
+    );
+}
+
+#[test]
+fn closing_asks_first_while_codes_are_not_saved() {
+    let viewer = Viewer::new();
+    let (account, _, screens) = viewer.open();
+    let is_question = |event: &Value| *event == json!({ "kind": "askBeforeClosing" });
+    assert!(!account.asks_before_closing());
+
+    account.sign_up("new@example.com", PASSWORD).unwrap();
+    assert!(account.asks_before_closing());
+    screens.wait_for(is_question);
+    // It is asked each time, until the viewer has said something.
+    assert!(account.asks_before_closing());
+    screens.wait_for(is_question);
+    account.codes_are_saved();
+    assert!(!account.asks_before_closing());
+
+    account.new_codes(PASSWORD).unwrap();
+    assert!(account.asks_before_closing());
+    account.codes_are_saved();
+    account.new_codes("wrong").unwrap_err();
+    assert!(!account.asks_before_closing());
+}
+
+#[test]
+fn a_wrong_password_does_not_make_codes_saved_that_wait() {
+    let viewer = Viewer::new();
+    let (account, _, _screens) = viewer.open();
+    account.sign_up("new@example.com", PASSWORD).unwrap();
+
+    account.new_codes("wrong").unwrap_err();
+
+    assert!(account.asks_before_closing());
+}
+
+// The page was loaded anew, so the codes are gone, and nothing is left to ask about.
+#[test]
+fn closing_does_not_ask_when_no_screen_has_the_codes() {
+    let viewer = Viewer::new();
+    let (account, _, screens) = viewer.open();
+    account.sign_up("new@example.com", PASSWORD).unwrap();
+    account.follow(|_| true).unwrap();
+    assert!(!account.asks_before_closing());
+
+    let viewer = Viewer::new();
+    let (account, _, gone) = viewer.open();
+    account.sign_up("new@example.com", PASSWORD).unwrap();
+    drop(gone);
+    assert!(!account.asks_before_closing());
+    drop(screens);
+}
+
+#[test]
+fn closing_asks_also_while_the_codes_are_on_their_way() {
+    let viewer = Viewer::new();
+    let (account, _, screens) = viewer.open();
+    viewer.site.be_in(Trouble::Hangs);
+    let signing = {
+        let account = account.clone();
+        thread::spawn(move || account.sign_up("new@example.com", PASSWORD))
+    };
+    viewer.site.wait_for("POST /api/auth/signup", 1);
+
+    assert!(account.asks_before_closing());
+
+    viewer.site.be_in(Trouble::None);
+    signing.join().unwrap().unwrap();
+    drop(screens);
 }

@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use forgaya_actions::{
     Account, AccountStore, Dated, FileChanges, LibraryFolders, LibraryStore, MatchStore, MediaKind,
-    ProgressStore, SavedMatch, SignIn, SyncEnd, SyncError, answer_joining, end_sign_in,
+    ProgressStore, SavedMatch, SignIn, SyncEnd, SyncError, answer_joining, end_sign_in, keep_name,
     saved_library, set_watched, start_sign_in, sync,
 };
 use forgaya_core::{
@@ -118,6 +118,11 @@ impl Computer {
             read_at: i64::MAX,
         };
         self.store.save_title(kind, &title).unwrap();
+    }
+
+    /// The viewer wants the name of the file, and no title of TMDB.
+    pub fn keep_name(&mut self, kind: TitleKind, name: &str) {
+        keep_name(&mut self.store, &TitleKey::new(kind, name, None), 1).unwrap();
     }
 
     /// 150 movies and a series, `Harbor` with the number 7, with 2,500 episodes. All of

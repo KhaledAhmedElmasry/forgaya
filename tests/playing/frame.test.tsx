@@ -10,6 +10,7 @@ import type { PlayEvent } from '@/shared/bridge/playing';
 import { createLibraryStore } from '@/shared/library/libraryStore';
 import { usePlayingStore } from '@/shared/playing/PlayingContext';
 import type { PlayingStore } from '@/shared/playing/playingStore';
+import { noticeMark } from '../setup/noticeMark';
 import {
   episode,
   madeUpLibrary,
@@ -175,6 +176,7 @@ test('a damaged video says that its minutes can not be saved', async () => {
   expect(screen.getByRole('status')).toHaveTextContent(
     'This file does not say how long it is, so its minutes can not be saved. It may be damaged.',
   );
+  expect(noticeMark(screen.getByRole('status'))).toBe('warning');
 });
 
 test.each<[Problem, string]>([
@@ -190,6 +192,7 @@ test.each<[Problem, string]>([
 
   const alert = screen.getByRole('alert');
   expect(alert).toHaveTextContent(words);
+  expect(noticeMark(alert)).toBe('danger');
   await user.click(screen.getByRole('button', { name: 'Close' }));
   expect(alert).not.toBeInTheDocument();
 });

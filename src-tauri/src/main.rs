@@ -28,7 +28,8 @@ fn main() -> tauri::Result<()> {
         .plugin(tauri_plugin_dialog::init())
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event
-                && hide_until_all_is_done(window)
+                && (window.state::<AppAccount>().asks_before_closing()
+                    || hide_until_all_is_done(window))
             {
                 api.prevent_close();
             }
@@ -49,9 +50,13 @@ fn main() -> tauri::Result<()> {
             commands::keep_name,
             commands::play_video,
             commands::set_watched,
+            commands::put_away,
             commands::follow_account,
             commands::sign_in,
             commands::sign_up,
+            commands::new_codes,
+            commands::codes_are_saved,
+            commands::close_without_codes,
             commands::answer_joining,
             commands::sign_out,
             commands::sync_now,

@@ -25,9 +25,19 @@ fn stopping_in_the_middle_remembers_the_minute_the_copy_and_the_time() {
             position: Some(minute(40)),
             version: Some(COPY.to_owned()),
             changed_at: 1000,
+            played_at: Some(1000),
             unmarked_at: None,
         }
     );
+}
+
+#[test]
+fn a_mark_by_hand_does_not_say_that_it_was_played() {
+    let marked = Watch::default().marked(true, 1000);
+    assert_eq!(marked.played_at, None);
+
+    let played = Watch::default().reached(minute(40), COPY, 1000);
+    assert_eq!(played.marked(true, 2000).played_at, Some(1000));
 }
 
 #[test]
@@ -185,6 +195,16 @@ impl Viewer {
         })
     }
 
+    /// Marks these as watched by hand, all at the same moment.
+    fn ticks(mut self, season: u16, episodes: impl IntoIterator<Item = u16>) -> Self {
+        let now = self.now;
+        for episode in episodes {
+            self.now = now;
+            self = self.change(season, episode, |watch, now| watch.marked(true, now));
+        }
+        self
+    }
+
     fn next(&self) -> Option<(u16, u16)> {
         next_episode(&self.series, &self.progress).map(|place| (place.season, place.episode))
     }
@@ -263,13 +283,44 @@ fn episodes_that_were_watched_before_are_passed_over() {
 
 #[test]
 fn several_episodes_marked_at_the_same_moment_go_on_after_the_last_of_them() {
-    let mut viewer = Viewer::of(&["1: 1 2 3 4"]);
-    for episode in [3, 1, 2] {
-        viewer.now = 0;
-        viewer = viewer.change(1, episode, |watch, now| watch.marked(true, now));
-    }
+    let viewer = Viewer::of(&["1: 1 2 3 4"]).ticks(1, [3, 1, 2]);
 
     assert_eq!(viewer.next(), Some((1, 4)));
+}
+
+#[test]
+fn a_tick_on_an_earlier_episode_does_not_move_the_viewer_back() {
+    let viewer = Viewer::of(&["1: 1 2 3 4", "2: 1 2 3 4"]);
+
+    // In the middle of one, and after one.
+    let viewer = viewer.starts(2, 2);
+    assert_eq!(viewer.next(), Some((2, 2)));
+    let viewer = viewer.ticks(1, [2]);
+    assert_eq!(viewer.next(), Some((2, 2)));
+    let viewer = viewer.finishes(2, 2).ticks(1, [1, 4]);
+    assert_eq!(viewer.next(), Some((2, 3)));
+
+    // Without anything that was played, the furthest tick says where they are.
+    let viewer = Viewer::of(&["1: 1 2 3 4 5"]).ticks(1, [3]).ticks(1, [1]);
+    assert_eq!(viewer.next(), Some((1, 4)));
+}
+
+#[test]
+fn a_tick_on_a_later_episode_moves_the_viewer_on() {
+    let viewer = Viewer::of(&["1: 1 2 3 4 5"]).starts(1, 2);
+
+    // Also on the one that they are in.
+    let viewer = viewer.ticks(1, [2]);
+    assert_eq!(viewer.next(), Some((1, 3)));
+    let viewer = viewer.ticks(1, [4]);
+    assert_eq!(viewer.next(), Some((1, 5)));
+}
+
+#[test]
+fn what_is_played_after_a_tick_says_where_the_viewer_is() {
+    let viewer = Viewer::of(&["1: 1 2 3 4 5"]).ticks(1, [4]).starts(1, 2);
+
+    assert_eq!(viewer.next(), Some((1, 2)));
 }
 
 #[test]
@@ -312,6 +363,37 @@ fn specials_go_on_only_while_the_viewer_is_in_them() {
     // After the last special it goes back to where the seasons were left.
     let viewer = viewer.finishes(0, 3);
     assert_eq!(viewer.next(), Some((1, 2)));
+}
+
+#[test]
+fn a_tick_never_leads_into_the_specials_or_out_of_them() {
+    let viewer = Viewer::of(&["0: 1 2 3", "1: 1 2 3", "2: 1"]);
+
+    let viewer = viewer.finishes(1, 2).ticks(0, [1]);
+    assert_eq!(viewer.next(), Some((1, 3)));
+
+    let viewer = viewer.finishes(0, 2).ticks(1, [1]);
+    assert_eq!(viewer.next(), Some((0, 3)));
+    // This one is further than where they were in the seasons, so they left the specials.
+    let viewer = viewer.ticks(1, [3]);
+    assert_eq!(viewer.next(), Some((2, 1)));
+}
+
+#[test]
+fn a_title_that_was_taken_out_of_continue_watching_comes_back_when_it_is_played() {
+    let mut viewer = Viewer::of(&["1: 1 2 3"]).finishes(1, 1);
+    let title = TitleKey::from(&viewer.series);
+    let is_put_away = |viewer: &Viewer| viewer.progress.is_put_away(&title);
+    assert!(!is_put_away(&viewer));
+
+    viewer.progress.put_away.insert(title.clone(), viewer.now);
+    assert!(is_put_away(&viewer));
+
+    // A mark by hand is no playing.
+    let viewer = viewer.ticks(1, [2]);
+    assert!(is_put_away(&viewer));
+    let viewer = viewer.starts(1, 3);
+    assert!(!is_put_away(&viewer));
 }
 
 #[test]

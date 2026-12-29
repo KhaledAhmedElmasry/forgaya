@@ -181,6 +181,63 @@ test('a series that is all watched can be played again from the start', async ()
   expect(screen.getByRole('button', { name: 'Mark as not watched' })).toBeVisible();
 });
 
+test('marking the whole series asks first, and Cancel leaves it as it is', async () => {
+  const asked = openPage(() => HARBOUR);
+  const user = userEvent.setup();
+  const mark = await screen.findByRole('button', { name: 'Mark as watched' });
+
+  await user.click(mark);
+  const question = screen.getByRole('dialog', {
+    name: 'Mark the whole series as watched?',
+  });
+  expect(question).toHaveTextContent('These are 8 episodes.');
+  await user.click(within(question).getByRole('button', { name: 'Cancel' }));
+
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(mark).toHaveFocus();
+  expect(asked.map(({ command }) => command)).not.toContain('set_watched');
+});
+
+test('taking all marks of a series away asks first too', async () => {
+  const seen = [episode(1, { watch: WATCHED }), episode(2, { watch: WATCHED })];
+  const asked = openPage(
+    () => series('Tide', null, [{ number: 1, zips: 0, episodes: seen }]),
+    { set_watched: () => undefined },
+  );
+  const user = userEvent.setup();
+
+  await user.click(await screen.findByRole('button', { name: 'Mark as not watched' }));
+  const question = screen.getByRole('dialog', {
+    name: 'Mark the whole series as not watched?',
+  });
+  expect(asked.map(({ command }) => command)).not.toContain('set_watched');
+  const takeAway = within(question).getByRole('button', { name: 'Mark as not watched' });
+  expect(takeAway).toHaveClass('border-danger');
+  await user.click(takeAway);
+
+  expect(asked.map(({ command }) => command)).toContain('set_watched');
+  await act(async () => {});
+});
+
+test('a series with one episode is marked without a question', async () => {
+  const asked = openPage(() => series('Tide', null, [season(1, [1])]), {
+    set_watched: () => undefined,
+  });
+  const user = userEvent.setup();
+
+  await user.click(await screen.findByRole('button', { name: 'Mark as watched' }));
+
+  expect(asked.map(({ command }) => command)).toContain('set_watched');
+  await act(async () => {});
+});
+
+/** Presses the button of the series, and says yes to the question. */
+async function markAll(user: UserEvent) {
+  await user.click(await screen.findByRole('button', { name: 'Mark as watched' }));
+  const question = within(screen.getByRole('dialog'));
+  await user.click(question.getByRole('button', { name: 'Mark as watched' }));
+}
+
 test('the whole series can be marked as watched, and the page shows it', async () => {
   let isMarked = false;
   const tide = () => {
@@ -197,7 +254,7 @@ test('the whole series can be marked as watched, and the page shows it', async (
   });
   const user = userEvent.setup();
 
-  await user.click(await screen.findByRole('button', { name: 'Mark as watched' }));
+  await markAll(user);
 
   expect(await screen.findByText('3 of 3 watched')).toBeVisible();
   const place = (season: number, episode: number) => ({
@@ -218,7 +275,7 @@ test('a mark that can not be saved says why', async () => {
   });
   const user = userEvent.setup();
 
-  await user.click(await screen.findByRole('button', { name: 'Mark as watched' }));
+  await markAll(user);
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Forgaya could not use its saved data: the disk is full.',

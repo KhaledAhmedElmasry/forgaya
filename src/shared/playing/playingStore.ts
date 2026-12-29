@@ -1,14 +1,20 @@
-import { type Position, type Problem, problemFrom } from '@/shared/bridge/library';
+import {
+  type Position,
+  type Problem,
+  problemFrom,
+  type TitleKey,
+} from '@/shared/bridge/library';
 import {
   type PlayEvent,
   type PlayRequest,
   playVideo,
+  putAway,
   setWatched,
   type VideoKey,
 } from '@/shared/bridge/playing';
-import type { LibraryStore } from '@/shared/library/libraryStore';
+import type { LibraryChange, LibraryStore } from '@/shared/library/libraryStore';
 import { findTitle } from '@/shared/library/titles';
-import { isSameVideo, markedAs, playingAt } from './watches';
+import { isSameVideo, markedAs, playingAt, putAwayFrom } from './watches';
 
 /** The video that VLC plays. */
 export type OpenVideo = {
@@ -37,6 +43,8 @@ type Session = {
   /** The second that the library shows. */
   shownAt: number | null;
   isSilent: boolean;
+  /** The viewer marked it as watched since it is open, so its minutes do not count. */
+  isMarked: boolean;
   untilSilent?: ReturnType<typeof setTimeout>;
 };
 
@@ -110,7 +118,10 @@ export function createPlayingStore(library: LibraryStore) {
   };
 
   const showPlace = (session: Session, position: Position) => {
-    const { shownAt, now } = session;
+    const { shownAt, now, isMarked } = session;
+    if (isMarked) {
+      return;
+    }
     if (shownAt === null || Math.abs(position.seconds - shownAt) >= SHOW_EVERY) {
       session.shownAt = position.seconds;
       library.showAhead(session, playingAt(now.video, position));
@@ -171,8 +182,25 @@ export function createPlayingStore(library: LibraryStore) {
     }
   };
 
-  /** Marks are saved one after the other, because the last one counts. */
+  /** These are saved one after the other, because the last one counts. */
   let saving = Promise.resolve();
+  /** Shows a change at once, and takes it back if it can not be saved. */
+  const saveAhead = (put: LibraryChange, save: () => Promise<void>, undo = () => {}) => {
+    const owner = {};
+    change({ problem: null });
+    library.showAhead(owner, put);
+    saving = saving.then(async () => {
+      try {
+        await save();
+        await library.reload();
+      } catch (thrown) {
+        undo();
+        change({ problem: problemFrom(thrown) });
+      }
+      library.showAhead(owner, null);
+    });
+    return saving;
+  };
 
   return {
     getState: () => state,
@@ -194,6 +222,7 @@ export function createPlayingStore(library: LibraryStore) {
         now: { video, title: nameOf(video), position: null, hasNoLength: false },
         shownAt: null,
         isSilent: false,
+        isMarked: false,
       };
       sessions = [...sessions, session];
       waitForWord(session);
@@ -218,20 +247,28 @@ export function createPlayingStore(library: LibraryStore) {
       if (videos.length === 0) {
         return saving;
       }
-      const mark = {};
-      change({ problem: null });
-      library.showAhead(mark, markedAs(videos, watched));
-      saving = saving.then(async () => {
-        try {
-          await setWatched(videos, watched);
-          await library.reload();
-        } catch (thrown) {
-          change({ problem: problemFrom(thrown) });
-        }
-        library.showAhead(mark, null);
-      });
-      return saving;
+      const open = sessions.filter(({ now }) =>
+        videos.some((video) => isSameVideo(video, now.video)),
+      );
+      const before = open.map((session) => ({ session, isMarked: session.isMarked }));
+      for (const session of open) {
+        session.isMarked = watched;
+        session.shownAt = null;
+        library.showAhead(session, null);
+      }
+      return saveAhead(
+        markedAs(videos, watched),
+        () => setWatched(videos, watched),
+        () => {
+          for (const { session, isMarked } of before) {
+            session.isMarked = isMarked;
+          }
+        },
+      );
     },
+
+    /** Takes a title out of Continue watching, until it is played again. */
+    putAway: (title: TitleKey) => saveAhead(putAwayFrom(title), () => putAway(title)),
 
     closeNext: () => change({ next: null }),
     closeProblem: () => change({ problem: null }),

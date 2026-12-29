@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import { linkToTitle } from '@/shared/library/titles';
 import type { Started } from '@/shared/playing/continueList';
 import { useText } from '@/shared/text';
@@ -17,13 +17,21 @@ type ContinueWatchingProps = {
 export function ContinueWatching({ started }: ContinueWatchingProps) {
   const { t } = useText();
   const id = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const cards = useRef<HTMLUListElement>(null);
   const { ref, room } = useRoom<HTMLElement>(CARD, GAP);
   const [showsAll, setShowsAll] = useKept('showsAll', false);
+
+  /** From a card that goes away, the keyboard goes on to the next one. */
+  const goOnFrom = (index: number) => {
+    const links = cards.current?.querySelectorAll('a');
+    (links?.[index + 1] ?? links?.[index - 1] ?? heading.current)?.focus();
+  };
 
   return (
     <section ref={ref} aria-labelledby={id} className="flex flex-col gap-2.5">
       <div className="flex items-center justify-between">
-        <h2 id={id} className="font-bold text-xl">
+        <h2 ref={heading} id={id} tabIndex={-1} className="font-bold text-xl">
           {t('home.continueTitle')}
         </h2>
         {started.length > room && (
@@ -44,12 +52,13 @@ export function ContinueWatching({ started }: ContinueWatchingProps) {
         </p>
       ) : (
         <ul
+          ref={cards}
           className="grid"
           style={{ gap: GAP, gridTemplateColumns: `repeat(${room}, minmax(0, 1fr))` }}
         >
-          {started.slice(0, showsAll ? undefined : room).map((entry) => (
+          {started.slice(0, showsAll ? undefined : room).map((entry, index) => (
             <li key={linkToTitle(entry.title.key)}>
-              <ContinueCard started={entry} />
+              <ContinueCard started={entry} onPutAway={() => goOnFrom(index)} />
             </li>
           ))}
         </ul>

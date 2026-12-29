@@ -323,6 +323,48 @@ fn marking_by_hand_works_both_ways() {
 }
 
 #[test]
+fn a_video_that_is_marked_while_vlc_plays_it_stays_watched() {
+    let viewer = Viewer::with(&["Films/Boats.mkv"]);
+    let events = viewer.play(&movie("boats"));
+    viewer.vlc.go_to(40);
+    assert_eq!(events.next(), at(40));
+
+    viewer.mark(&[movie("boats")], true);
+    viewer.vlc.go_to(41);
+    viewer.vlc.close();
+    events.last();
+
+    let watch = &viewer.movie(0)["watch"];
+    assert_eq!(watch["watched"], true);
+    assert_eq!(watch["position"], Value::Null);
+}
+
+#[test]
+fn a_title_that_was_put_away_comes_back_when_it_is_played() {
+    let viewer = Viewer::with(&["Films/Boats.mkv", "Films/The Boats.mkv"]);
+    viewer.match_to("Boats", 5, MatchState::Sure);
+    viewer.match_to("The Boats", 5, MatchState::Sure);
+    let play = |second| {
+        let events = viewer.play(&movie("theboats"));
+        viewer.vlc.go_to(second);
+        viewer.vlc.close();
+        events.last();
+    };
+    play(40);
+    assert_eq!(viewer.movie(0)["isPutAway"], false);
+
+    let key = serde_json::from_value(movie("boats")["title"].clone()).unwrap();
+    viewer.app.put_away(&key).unwrap();
+
+    let boats = viewer.movie(0);
+    assert_eq!(boats["isPutAway"], true);
+    // Its page still goes on from there.
+    assert_eq!(boats["watch"]["position"]["seconds"], 40);
+    play(50);
+    assert_eq!(viewer.movie(0)["isPutAway"], false);
+}
+
+#[test]
 fn two_names_of_one_movie_share_a_card_and_part_again_with_their_own_minutes() {
     let viewer = Viewer::with(&["Films/Boats.mkv", "Films/The Boats.mkv"]);
     viewer.match_to("Boats", 5, MatchState::Sure);

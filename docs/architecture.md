@@ -275,6 +275,15 @@ from that here was changed here, and what is different there was changed there.
 - **A mark takes the minute away** in TrackIt. So when a video that is being watched again gets its
   mark, its minute goes along.
 
+### When a match is corrected
+
+What Forgaya remembers of a title also says what this computer put there: the title itself, a mark
+or a minute. When the viewer picks another title, or keeps the name of the file, the store puts the
+old number in the table `corrected`. The next sync takes back what came from here and is not backed
+by another file, and asks for the title to be removed if nothing else is in it. The correction is
+forgotten when the account has answered. A match that the rules change by themselves corrects
+nothing.
+
 ### More than one account on one computer
 
 What is remembered belongs to one account. When another one signs in, nothing is synced until the
@@ -291,6 +300,10 @@ The sign-in is in Windows Credential Manager, as “TrackIt sign-in”. Like the
 gives it back to the screens. The password is sent to TrackIt once and not kept. Neither is in an
 error or in a log. Redirects are not followed, so they only go to TrackIt’s own address. The window
 does not remember what is typed in its boxes, because `generalAutofillEnabled` is off.
+
+Recovery codes come from TrackIt once, and stay in the memory of the screens until the viewer has
+saved them. Rust only knows that there are some. While there are, closing the window sends
+`askBeforeClosing` to the screens in place of closing. If no screen listens any more, it closes.
 
 Only a 401 with the code `UNAUTHORIZED` ends a sign-in. A page that a hotel or a proxy puts in the
 way does not.
@@ -317,7 +330,11 @@ Known limits:
   the old one with all titles removed. Then only what is watched after that goes to it.
 - If two Forgayas are open at once, which is rare, and another account signs in in one of them, the
   other one can go on with the sign-in of the first account until it is closed.
-- After a match is corrected, the marks that went to the wrong title stay in the account.
+- What version 0.6.0 put in the account counts as the viewer’s own, because it did not save who did
+  it. So it stays when a match is corrected.
+- When two computers had the same wrong match, one can leave the title in the account, with nothing
+  in it.
+- A mark that came from the account for a wrong title goes along to the right one.
 - With “only what is watched from now on”, a video that was watched before and is played again is
   sent with its old mark.
 - The minute of a file with two episodes goes to the first of them. A minute that the account has in

@@ -178,6 +178,10 @@ impl ProgressStore for Memory {
         }
         Ok(())
     }
+
+    fn put_away(&mut self, _: &[TitleKey], _: i64) -> Result<(), StoreError> {
+        Ok(())
+    }
 }
 
 /// The real time. It stops when `until` says so.

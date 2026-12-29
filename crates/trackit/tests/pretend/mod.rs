@@ -59,6 +59,8 @@ struct Site {
     trouble: Trouble,
     /// Its answers have no `addedAt`.
     is_older: bool,
+    /// It does not know `remove` yet.
+    can_not_remove: bool,
     asked: Vec<String>,
 }
 
@@ -141,6 +143,10 @@ impl PretendTrackIt {
         self.site().is_older = true;
     }
 
+    pub fn can_not_remove(&self, can_not: bool) {
+        self.site().can_not_remove = can_not;
+    }
+
     /// Ends all sign-ins, as when the password was changed.
     pub fn end_sign_ins(&self) {
         self.site().sign_ins.clear();
@@ -165,6 +171,11 @@ impl PretendTrackIt {
             thread::sleep(Duration::from_millis(10));
         }
         panic!("{question} was not asked {times} times: {:?}", self.asked());
+    }
+
+    /// The recovery codes that open an account now.
+    pub fn codes(&self, email: &str) -> Vec<String> {
+        self.site().accounts[email].codes.clone()
     }
 
     pub fn title(&self, email: &str, number: Number) -> Option<Title> {
@@ -236,17 +247,48 @@ impl Site {
             let taken = "An account with this email address already exists.";
             return Answer::bad(409, "CONFLICT", taken);
         }
+        let codes = self.make_codes();
         let account = PretendAccount {
             is_verified: false,
+            codes: codes.clone(),
             ..PretendAccount::new(password)
         };
         self.accounts.insert(email.clone(), account);
-        let codes: Vec<_> = (0..10).map(|number| format!("code-{number}")).collect();
         Answer {
             status: 201,
             cookie: Some(self.new_sign_in(&email)),
             ..Answer::good(&json!({ "recoveryCodes": codes }))
         }
+    }
+
+    fn make_codes(&mut self) -> Vec<String> {
+        self.given += 1;
+        let round = self.given;
+        (0..10)
+            .map(|number| format!("code-{round}-{number}"))
+            .collect()
+    }
+
+    fn new_codes(&mut self, sign_in: Option<&String>, password: &str) -> Answer {
+        const MOST_TRIES: usize = 5;
+        let email = sign_in.and_then(|sign_in| self.sign_ins.get(sign_in));
+        let Some(email) = email.cloned() else {
+            return Answer::bad(401, "UNAUTHORIZED", "Sign in first.");
+        };
+        if password.is_empty() {
+            return refusal("Password is required");
+        }
+        let codes = self.make_codes();
+        let account = self.account(&email);
+        if account.wrong_passwords >= MOST_TRIES {
+            return Answer::bad(429, "RATE_LIMIT_EXCEEDED", "Try again later.");
+        }
+        if account.password != password {
+            account.wrong_passwords += 1;
+            return Answer::bad(403, "WRONG_PASSWORD", "That password is not right.");
+        }
+        account.codes.clone_from(&codes);
+        Answer::good(&json!({ "recoveryCodes": codes }))
     }
 
     fn sync(&mut self, question: &Question) -> Answer {
@@ -260,7 +302,7 @@ impl Site {
         else {
             return Answer::bad(401, "UNAUTHORIZED", "Sign in first.");
         };
-        let (now, is_older) = (self.now, self.is_older);
+        let (now, is_older, can_remove) = (self.now, self.is_older, !self.can_not_remove);
         let item = |title| {
             let mut item = Title::item(title);
             if is_older {
@@ -272,7 +314,11 @@ impl Site {
         if question.line.starts_with("GET") {
             let items: Vec<_> = account.titles.iter().map(item).collect();
             let user = json!({ "email": email, "isVerified": account.is_verified });
-            return Answer::good(&json!({ "user": user, "items": items }));
+            let mut everything = json!({ "user": user, "items": items });
+            if can_remove {
+                everything["canRemove"] = true.into();
+            }
+            return Answer::good(&everything);
         }
 
         let Some(changes) = rules::changes_in(&question.body) else {
@@ -280,7 +326,7 @@ impl Site {
         };
         let sent: BTreeSet<_> = changes
             .iter()
-            .filter_map(|change| account.receive(change, now))
+            .filter_map(|change| account.receive(change, now, can_remove))
             .collect();
         let items: Vec<_> = account
             .titles
@@ -312,10 +358,15 @@ impl Shared {
                     .retain(|sign_in, _| Some(sign_in) != question.sign_in.as_ref());
                 Answer::good(&json!({}))
             }
+            "POST /api/auth/recovery-codes" if site.trouble != Trouble::NotReady => {
+                site.new_codes(question.sign_in.as_ref(), &word("password"))
+            }
             "GET /api/sync" | "POST /api/sync" => site.sync(question),
             _ => Answer::bad(404, "NOT_FOUND", "No such page."),
         };
-        let is_lost = site.trouble == Trouble::LosesAnswers && question.line == "POST /api/sync";
+        let changes_something = ["POST /api/sync", "POST /api/auth/recovery-codes"];
+        let is_lost = site.trouble == Trouble::LosesAnswers
+            && changes_something.contains(&question.line.as_str());
         (!is_lost).then_some(answer)
     }
 }

@@ -207,6 +207,7 @@ test('F5 asks before it takes away codes that are not saved', async () => {
   const { store } = await openStore({
     follow_account: () => SIGNED_OUT,
     sign_up: () => CODES,
+    codes_are_saved: () => undefined,
   });
   const leaves = () =>
     window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
@@ -216,4 +217,60 @@ test('F5 asks before it takes away codes that are not saved', async () => {
 
   store.codesAreSaved();
   expect(leaves()).toBe(true);
+});
+
+test('new codes wait for the viewer as the first ones do', async () => {
+  const { asked, store } = await openStore({
+    follow_account: () => signedIn(),
+    new_codes: () => CODES,
+    codes_are_saved: () => undefined,
+  });
+
+  await store.newCodes(PASSWORD);
+
+  expect(asked.at(-1)).toEqual({ command: 'new_codes', args: { password: PASSWORD } });
+  expect(store.getState().codes).toEqual(CODES);
+  expect(JSON.stringify(store.getState())).not.toContain(PASSWORD);
+  store.codesAreSaved();
+  expect(store.getState().codes).toBeNull();
+  expect(asked.at(-1)?.command).toBe('codes_are_saved');
+});
+
+test('closing is a question only while there are codes, or while they come', async () => {
+  const rust = madeUpAccount(signedIn());
+  let answer = (_: string[]) => {};
+  let refuse = (_: unknown) => {};
+  const { asked, store } = await openStore({
+    follow_account: rust.follow_account,
+    new_codes: () =>
+      new Promise<string[]>((resolve, reject) => {
+        answer = resolve;
+        refuse = reject;
+      }),
+    codes_are_saved: () => undefined,
+    close_without_codes: () => undefined,
+  });
+  const closes = () =>
+    asked.filter(({ command }) => command === 'close_without_codes').length;
+
+  // Nothing would be lost, so nobody is asked.
+  await rust.asksBeforeClosing();
+  expect(store.getState().isClosing).toBe(false);
+  expect(closes()).toBe(1);
+
+  const first = store.newCodes(PASSWORD).catch(() => {});
+  await rust.asksBeforeClosing();
+  expect(store.getState().isClosing).toBe(true);
+  refuse({ kind: 'trackitUnreachable' });
+  await first;
+  expect(store.getState().isClosing).toBe(false);
+
+  const second = store.newCodes(PASSWORD);
+  await rust.asksBeforeClosing();
+  answer(CODES);
+  await second;
+  expect(store.getState().isClosing).toBe(true);
+  store.stay();
+  expect(store.getState()).toMatchObject({ isClosing: false, codes: CODES });
+  expect(closes()).toBe(1);
 });

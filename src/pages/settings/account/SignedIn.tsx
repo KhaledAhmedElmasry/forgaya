@@ -4,6 +4,7 @@ import type { Account } from '@/shared/bridge/account';
 import { useText } from '@/shared/text';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmEmail } from './ConfirmEmail';
+import { NewCodes } from './NewCodes';
 import { StepProblem } from './StepProblem';
 import { SyncLine } from './SyncLine';
 import { useStep } from './useStep';
@@ -21,17 +22,20 @@ export function SignedIn({ account, onStep }: SignedInProps) {
   const { syncNow } = useAccount();
   const { isBusy, problem, run } = useStep();
   const { openPage, hasNoBrowser } = useTrackItPage();
-  const [isLeaving, setLeaving] = useState(false);
+  const [open, setOpen] = useState<'leaving' | 'newCodes' | null>(null);
   const [isAsked, setAsked] = useState(false);
   const { email, isVerified, sync } = account;
   const isSyncing = isBusy || sync.state === 'running';
-  const showLeaving = (next: boolean) => {
-    setLeaving(next);
+  const show = (next: typeof open) => {
+    setOpen(next);
     onStep();
   };
 
-  if (isLeaving) {
-    return <SignOutQuestion onStay={() => showLeaving(false)} />;
+  if (open === 'leaving') {
+    return <SignOutQuestion onStay={() => show(null)} />;
+  }
+  if (open === 'newCodes') {
+    return <NewCodes onCancel={() => show(null)} />;
   }
   return (
     <>
@@ -59,7 +63,10 @@ export function SignedIn({ account, onStep }: SignedInProps) {
         <Button look="second" onClick={() => openPage('home')}>
           {t('account.open')}
         </Button>
-        <Button look="second" onClick={() => showLeaving(true)}>
+        <Button look="second" onClick={() => show('newCodes')}>
+          {t('account.newCodes')}
+        </Button>
+        <Button look="second" onClick={() => show('leaving')}>
           {t('account.signOut')}
         </Button>
       </div>

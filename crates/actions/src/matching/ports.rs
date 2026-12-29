@@ -166,7 +166,9 @@ pub trait MatchStore: Send {
     ) -> Result<Vec<(EpisodePlace, String)>, StoreError>;
 
     /// What the viewer picked or kept gives way only to another choice of theirs,
-    /// even when that was made while the rules were still looking.
+    /// even when that was made while the rules were still looking. When their choice takes
+    /// a title of an account away from this name, it is one of the
+    /// [corrected](crate::AccountStore::corrected) titles.
     fn save_match(&mut self, key: &TitleKey, saved: SavedMatch) -> Result<(), StoreError>;
 
     fn save_title(

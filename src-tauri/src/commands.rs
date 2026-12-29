@@ -126,8 +126,15 @@ pub fn pick_title(
 }
 
 #[tauri::command(async)]
-pub fn keep_name(library: State<'_, AppLibrary>, title: KeyMessage) -> Result<(), Problem> {
-    library.keep_name(&title)
+pub fn keep_name(
+    library: State<'_, AppLibrary>,
+    account: State<'_, AppAccount>,
+    title: KeyMessage,
+) -> Result<(), Problem> {
+    library.keep_name(&title)?;
+    // What went to the wrong title has to go from there.
+    account.changed();
+    Ok(())
 }
 
 /// Opens a video in VLC. It answers when VLC has started, and the events follow until
@@ -163,6 +170,12 @@ pub fn set_watched(
     Ok(())
 }
 
+/// Takes a title out of Continue watching until it is played again.
+#[tauri::command(async)]
+pub fn put_away(library: State<'_, AppLibrary>, title: KeyMessage) -> Result<(), Problem> {
+    library.put_away(&title)
+}
+
 /// Gives the account as it is now. The events follow for as long as the window is open.
 #[tauri::command(async)]
 pub fn follow_account(
@@ -190,6 +203,26 @@ pub fn sign_up(
     password: String,
 ) -> Result<Vec<String>, Problem> {
     account.sign_up(&email, &password)
+}
+
+/// Makes new recovery codes. The answer is these codes, and the old ones stop working.
+#[tauri::command(async)]
+pub fn new_codes(account: State<'_, AppAccount>, password: String) -> Result<Vec<String>, Problem> {
+    account.new_codes(&password)
+}
+
+/// The viewer has saved the recovery codes, so closing does not ask about them any more.
+#[tauri::command]
+pub fn codes_are_saved(account: State<'_, AppAccount>) {
+    account.codes_are_saved();
+}
+
+/// Closes the window, also when recovery codes are not saved.
+#[tauri::command]
+pub fn close_without_codes(account: State<'_, AppAccount>, window: WebviewWindow) {
+    account.codes_are_saved();
+    // If it stays open, the viewer closes it again, and is not asked any more.
+    let _ = window.close();
 }
 
 /// Whether what was watched here so far goes to the account that is new here.

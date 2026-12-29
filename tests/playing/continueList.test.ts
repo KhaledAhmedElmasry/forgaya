@@ -72,3 +72,15 @@ test('a mark that was taken back is no start', () => {
 
   expect(continueList(library)).toEqual([]);
 });
+
+test('what the viewer took out is not in it', () => {
+  const watch = stopped(60, 100);
+  const seasons = [{ number: 1, zips: 0, episodes: [episode(1, { watch })] }];
+  const next = { season: 1, episode: 1 };
+  const library = madeUpLibrary({
+    movies: [{ movie: movie('Paper Boats', 2011, { watch, isPutAway: true }) }],
+    series: [series('Tide', 2013, seasons, { next, isPutAway: true })],
+  });
+
+  expect(continueList(library)).toEqual([]);
+});

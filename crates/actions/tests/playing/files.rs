@@ -3,7 +3,8 @@
 use std::path::{Path, PathBuf};
 
 use forgaya_actions::{
-    LibraryFolders, ProgressStore, VideoMissing, VideoToPlay, WantedVideo, find_video, set_watched,
+    LibraryFolders, ProgressStore, VideoMissing, VideoToPlay, WantedVideo, find_video, put_away,
+    set_watched,
 };
 use forgaya_core::{
     CatalogTitle, EpisodePlace, FoundFile, Knowledge, KnownTitle, Library, MatchState, Progress,
@@ -278,4 +279,20 @@ fn marking_a_joined_title_counts_for_each_of_its_files() {
         assert!(!store.progress.about(&movie(name)).watched);
     }
     assert!(store.progress.about(&episode(tide(), 1)).watched);
+}
+
+#[test]
+fn a_title_is_put_away_under_each_of_its_names() {
+    let Shelf { library, same } = shelf();
+    let mut store = FakeProgress::default();
+    let videos = [episode(tide(), 1), movie(boats())];
+    set_watched(&mut store, &library, &same, &videos, true, 1000).unwrap();
+
+    put_away(&mut store, &same, &tide(), 2000).unwrap();
+
+    let progress = store.progress().unwrap();
+    let names: Vec<_> = progress.put_away.keys().cloned().collect();
+    assert_eq!(names, [tide(), tide_again()]);
+    assert!(progress.is_put_away(&tide()));
+    assert!(!progress.is_put_away(&boats()));
 }

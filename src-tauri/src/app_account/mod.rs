@@ -5,6 +5,7 @@
 mod runner;
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
@@ -52,6 +53,8 @@ struct Shared {
     signing: Mutex<()>,
     /// Why the last sync failed.
     problem: Mutex<Option<Problem>>,
+    /// Recovery codes that the viewer has not saved yet, or that are on their way.
+    has_new_codes: AtomicBool,
     listeners: Mutex<Listeners>,
 }
 
@@ -73,6 +76,7 @@ impl AppAccount {
             parts,
             signing: Mutex::default(),
             problem: Mutex::default(),
+            has_new_codes: AtomicBool::default(),
             listeners: Mutex::default(),
         }))
     }
@@ -95,6 +99,8 @@ impl AppAccount {
     ) -> Result<AccountMessage, Problem> {
         let mut listeners = locked(&self.0.listeners);
         let account = self.0.message()?;
+        // A screen that begins anew has no codes to save any more.
+        self.codes_are_saved();
         listeners.all.push(Box::new(listener));
         listeners.told = Some(account.clone());
         Ok(account)
@@ -115,10 +121,60 @@ impl AppAccount {
         let mut store = self.0.store()?;
         self.0.parts.vault.key()?;
 
-        let new = self.0.trackit.sign_up(email.trim(), password)?;
+        let trackit = &self.0.trackit;
+        let new = self.ask_for_codes(|| trackit.sign_up(email.trim(), password))?;
         let _ = forget_deleted_account(&mut store, email);
         let _ = self.0.keep(email, &new.sign_in, false);
         Ok(new.recovery_codes)
+    }
+
+    /// Makes new recovery codes for the account that is signed in. The old ones stop
+    /// working. These too come only once.
+    pub fn new_codes(&self, password: &str) -> Result<Vec<String>, Problem> {
+        let visit = self.0.store()?.account()?.map_or(0, |saved| saved.visit);
+        let codes = match self.0.parts.vault.key()?.map(SignIn::new) {
+            Some(sign_in) => self.ask_for_codes(|| self.0.trackit.new_codes(&sign_in, password)),
+            None => Err(AccountError::Ended),
+        };
+        codes.map_err(|error| match error {
+            AccountError::NotReady => Problem::NoNewCodesYet,
+            AccountError::WrongPassword => Problem::NotYourPassword,
+            AccountError::Ended => {
+                let ended = self.0.end(visit);
+                self.0.tell();
+                ended.err().unwrap_or_else(|| error.into())
+            }
+            error => error.into(),
+        })
+    }
+
+    /// Closing asks first from the moment that there may be codes. If there are none, it is
+    /// as before.
+    fn ask_for_codes<T>(
+        &self,
+        ask: impl FnOnce() -> Result<T, AccountError>,
+    ) -> Result<T, AccountError> {
+        let before = self.0.has_new_codes.swap(true, Ordering::SeqCst);
+        let answer = ask();
+        if answer.is_err() {
+            self.0.has_new_codes.store(before, Ordering::SeqCst);
+        }
+        answer
+    }
+
+    /// The viewer has the recovery codes, or does without them.
+    pub fn codes_are_saved(&self) {
+        self.0.has_new_codes.store(false, Ordering::SeqCst);
+    }
+
+    /// Whether the window has to stay open, because a screen asks about recovery codes that
+    /// are not saved yet. If no screen hears it, nobody could answer.
+    pub fn asks_before_closing(&self) -> bool {
+        self.0.has_new_codes.load(Ordering::SeqCst) && {
+            let mut listeners = locked(&self.0.listeners);
+            listeners.send(&AccountEventMessage::AskBeforeClosing);
+            !listeners.all.is_empty()
+        }
     }
 
     pub fn answer_joining(&self, add: bool) -> Result<(), Problem> {
