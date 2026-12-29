@@ -1,78 +1,58 @@
 import { useDeferredValue, useLayoutEffect, useMemo, useRef } from 'react';
+import { Navigate, useOutletContext } from 'react-router';
 import type { Library } from '@/shared/bridge/library';
 import { CardGrid } from '@/shared/library/cards/CardGrid';
 import { MovieCard, SeriesCard, SetCard } from '@/shared/library/cards/cards';
 import { useSavedLibrary } from '@/shared/library/LibraryContext';
 import { linkToTitle } from '@/shared/library/titles';
 import { useText } from '@/shared/text';
-import { EmptyState } from '@/shared/ui/EmptyState';
 import { Page } from '@/shared/ui/Page';
 import { Section } from '@/shared/ui/Section';
-import { TextBox } from '@/shared/ui/TextBox';
-import { useKept } from '@/shared/visits/visit';
 import { type Found, findTitles, listNames } from './findTitles';
 
+/** The titles that have the letters of the search bar in their names. */
 export function SearchPage() {
   const { t } = useText();
+  const text = useOutletContext<string>();
   const library = useSavedLibrary();
-  const hasTitles = library && library.movies.length + library.series.length > 0;
 
+  // The bar opens this page, so there is nothing to look for without it.
+  if (text === '') {
+    return <Navigate to="/" replace />;
+  }
   return (
     <Page title={t('search.title')}>
-      {hasTitles ? (
-        <SearchIn library={library} />
-      ) : (
-        library !== undefined && (
-          <EmptyState
-            icon="search"
-            title={t('search.emptyTitle')}
-            text={t('search.emptyText')}
-          />
-        )
-      )}
+      {library && <SearchIn library={library} text={text} />}
     </Page>
   );
 }
 
-function SearchIn({ library }: { library: Library }) {
-  const { t } = useText();
-  const [text, setText] = useKept('text', '');
-  const box = useRef<HTMLInputElement>(null);
+type SearchInProps = {
+  library: Library;
+  text: string;
+};
 
+function SearchIn({ library, text }: SearchInProps) {
   // The cards may come a moment later, but a letter never waits for them.
   const typed = useDeferredValue(text);
   const names = useMemo(() => listNames(library), [library]);
   const found = useMemo(() => findTitles(names, typed), [names, typed]);
 
-  // Who comes back to what they typed goes on from the card they pressed.
+  // Other letters find other titles, so the page starts at its top again.
+  const top = useRef<HTMLDivElement>(null);
+  const shown = useRef(typed);
   useLayoutEffect(() => {
-    if (box.current?.value === '') {
-      box.current.focus({ preventScroll: true });
+    const page = top.current?.closest('main');
+    if (page && shown.current !== typed) {
+      shown.current = typed;
+      page.scrollTop = 0;
     }
-  }, []);
+  }, [typed]);
 
   return (
-    <>
-      <div className="max-w-xl">
-        <TextBox
-          ref={box}
-          type="search"
-          aria-label={t('search.label')}
-          placeholder={t('search.label')}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-        />
-      </div>
-      {typed.trim() === '' ? (
-        <EmptyState
-          icon="search"
-          title={t('search.hintTitle')}
-          text={t('search.hintText')}
-        />
-      ) : (
-        <Results found={found} />
-      )}
-    </>
+    <div ref={top} className="flex flex-col gap-6">
+      <Results found={found} />
+    </div>
   );
 }
 

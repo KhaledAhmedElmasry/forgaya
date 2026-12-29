@@ -293,11 +293,11 @@ test('Movies opens at its top from the sidebar', async () => {
   await app.resize(NORMAL);
 });
 
-test('the search finds movies, sets and series, and is still there on the way back', async () => {
-  await app.open('Search');
-  await app.see('//h2[. = "Find a title by its name"]');
-  await app.takePictures('search-start');
+const typed = () =>
+  app.page.executeScript<string>('return document.querySelector("search input").value');
 
+test('the search finds movies, sets and series, and is still there on the way back', async () => {
+  await app.open('Movies');
   await app.type('//input[@type = "search"]', 'lantern');
   await app.see('//p[@role = "status" and . = "4 titles"]');
   await app.takePictures('search');
@@ -305,9 +305,7 @@ test('the search finds movies, sets and series, and is still there on the way ba
   await app.press('//main//a[. = "Back to search"]');
 
   await app.see('//p[@role = "status" and . = "4 titles"]');
-  expect(
-    await app.page.executeScript('return document.querySelector("input").value'),
-  ).toBe('lantern');
+  expect(await typed()).toBe('lantern');
 
   // Another name of the file, and one of a series.
   await app.type('//input[@type = "search"]', 'NÖRTHERN');
@@ -316,6 +314,12 @@ test('the search finds movies, sets and series, and is still there on the way ba
   await app.type('//input[@type = "search"]', 'nothing like this');
   await app.see('//p[@role = "status" and starts-with(., "Nothing has this name.")]');
   await app.takePictures('search-nothing');
+
+  // The cross leads back to the page before the search.
+  await app.press('//button[@aria-label = "Clear the search"]');
+  await app.see('//h1[. = "Movies"]');
+  expect(await typed()).toBe('');
+  await app.takePicture('search-bar');
 });
 
 test('the keyboard alone goes to a poster, opens it and comes back to it', async () => {

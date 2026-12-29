@@ -121,7 +121,7 @@ test('every page says what plays and how far it is, until VLC closes', async () 
 
   await say(at(1660, 2770));
   expect(bar).toHaveTextContent('27:40 of 46:10');
-  await user.click(screen.getByRole('link', { name: 'Search' }));
+  await user.click(screen.getByRole('link', { name: 'Movies' }));
   expect(screen.getByRole('region', { name: 'Playing in VLC' })).toBeVisible();
 
   await say({ kind: 'closed', isFinished: false, next: null });
@@ -247,7 +247,7 @@ test('the next episode waits while the viewer is typing', async () => {
   const { vlc, play, say } = await openFrame();
   const user = userEvent.setup();
   await play(tide(1, 1));
-  const box = screen.getByRole('searchbox');
+  const box = within(screen.getByRole('main')).getByRole('searchbox');
 
   await user.type(box, 'paper');
   await say(finished(1, 2));

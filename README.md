@@ -33,7 +33,7 @@ Forgaya only reads your files. It never renames, moves or deletes them.
 
 Version 1 is built in seven phases. Only the ticked lines exist today.
 
-- [x] The app window, the sidebar and the five pages
+- [x] The app window, the sidebar and a search bar on every page
 - [x] A small trial that checks VLC on your computer
 - [x] Finds movies, movie sets, series, seasons, episodes and subtitles in your folders
 - [x] Looks only for what changed since the last time
@@ -90,9 +90,9 @@ The app today, with made-up titles:
 | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | <img src="docs/assets/app-movies.png" alt="The Movies page, with posters in a grid" /> | <img src="docs/assets/app-movie.png" alt="The page of a movie, with its poster, its description and a Play button" /> |
 
-| When an episode ends                                                                                 | Search                                                                                                     |
-| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| <img src="docs/assets/app-next.png" alt="The next episode, with a Play button and a Close button" /> | <img src="docs/assets/app-search.png" alt="The Search page with four titles that have the word lantern" /> |
+| When an episode ends                                                                                 | Search                                                                                                               |
+| ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| <img src="docs/assets/app-next.png" alt="The next episode, with a Play button and a Close button" /> | <img src="docs/assets/app-search.png" alt="The search bar at the top, and four titles that have the word lantern" /> |
 
 | A set, with the part that is missing                                                                           | Needs your help                                                                          |
 | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |

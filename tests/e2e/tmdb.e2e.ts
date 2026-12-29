@@ -226,7 +226,7 @@ test('a title that was not found is found with other words', async () => {
   await app.see('//p[starts-with(., "TMDB has nothing for these words.")]');
   await app.takePicture('tmdb-not-found');
 
-  await app.type('//input[@type = "search"]', 'letters nobody 2017');
+  await app.type('//main//input[@type = "search"]', 'letters nobody 2017');
   await app.press('//button[. = "Search"]');
   await app.press(`${FOUND}//button[@aria-label = "Letters for Nobody 2017"]`);
 

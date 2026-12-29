@@ -29,6 +29,9 @@ A phase is finished when its tests pass **and** it works when the owner tries it
 | 3   | The missing series of the same universe. The owner chose “Same story world”, not all of a brand            | Built, with a list of 87 story worlds, and tested in the real window on Linux. **Never tried with the real TMDB** |
 | 4   | A full check of every feature and button, CI on every pull request, version 1                              | Started. Every control of the screens has a test. **To try by the owner: 0.8.0**                                  |
 
+On 29 December the owner also asked for the search bar at the top, like the one of the new TrackIt.
+It is in 0.8.0. See [docs/design.md](docs/design.md#the-search-bar).
+
 The licenses of the libraries and the Inter font are in the app since step 4, on a page that About
 leads to. The build collects them.
 

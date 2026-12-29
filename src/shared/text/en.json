@@ -8,7 +8,6 @@
     "home": "Home",
     "movies": "Movies",
     "series": "Series",
-    "search": "Search",
     "settings": "Settings"
   },
   "count": {
@@ -128,14 +127,11 @@
   "search": {
     "title": "Search",
     "back": "Back to search",
-    "label": "Name of a movie, a set or a series",
-    "hintTitle": "Find a title by its name",
-    "hintText": "Type any part of it, as it is on the poster or in your files.",
+    "label": "Search your movies and series",
+    "clear": "Clear the search",
     "nothing": "Nothing has this name. Try fewer letters, or the name in another language.",
     "more_one": "And {{count}} more. Type more of the name to find it.",
-    "more_other": "And {{count}} more. Type more of the name to find them.",
-    "emptyTitle": "Nothing to search yet",
-    "emptyText": "Once your library has titles, you can find them here by name."
+    "more_other": "And {{count}} more. Type more of the name to find them."
   },
   "settings": {
     "title": "Settings",

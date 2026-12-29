@@ -50,6 +50,7 @@ The tests in `tests/palette` hold this:
 | ------------- | ------------------------------------------------------------------ |
 | Sidebar       | 202 wide, 16 from the left, 30 from the top and bottom, corners 18 |
 | Sidebar row   | 42 high, corners 10                                                |
+| Search bar    | 48 high, corners 10, as wide as the page                           |
 | Page          | 32 after the sidebar, 40 from the right, 30 from the top           |
 | Card          | Corners 14                                                         |
 | Button        | Corners 8                                                          |
@@ -68,7 +69,7 @@ changed. See [tmdb.md](tmdb.md#tmdbs-rules).
 | A movie, a series | The poster, the description, Play or Continue, “Mark as watched”. A series has [its seasons and episodes](#the-episodes-of-a-series) under it, and the other series of its story world. What is missing is dashed and can not be pressed |
 | A set             | Its movies, and the parts that are missing                                                                                                                                                                                               |
 | Settings          | The folders, the TMDB key, the TrackIt account and About                                                                                                                                                                                 |
-| Search            | Movies, sets and series, while the viewer types                                                                                                                                                                                          |
+| Search            | Movies, sets and series, while the viewer types in [the bar at the top](#the-search-bar)                                                                                                                                                 |
 | “Wrong title?”    | Picks another title of TMDB                                                                                                                                                                                                              |
 
 ![The app with a video that plays](assets/app-playing.png)
@@ -79,6 +80,17 @@ owner’s word:
 - **The bar “Playing in VLC”**, under the page while a video plays. Problems with playing show there
   too.
 - **The two questions** in the middle of the window: the next episode, and which copy to play.
+
+## The search bar
+
+The owner asked for it on 29 December 2026: at the top, as in the new design of TrackIt. It took the
+place of “Search” in the sidebar.
+
+- It is on every page and stays there when the page scrolls. While the library has no titles, it is
+  not there.
+- The first letter opens the page of the search, and what is found changes with each letter.
+- The cross, Escape, or taking the letters away leads back to the page that was open before.
+- “Back to search” on a title brings the letters back. Any other page has an empty bar.
 
 ### The episodes of a series
 

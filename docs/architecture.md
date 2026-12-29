@@ -56,7 +56,7 @@ to `core` or `actions`.
 ## The screens
 
 ```text
-src/app       the frame: router, sidebar
+src/app       the frame: router, sidebar, search bar
 src/pages     one folder per page
 src/shared    ui (building blocks), text (every word), bridge (every call to Rust)
 src/styles    tokens.css (the palette), base.css

@@ -20,7 +20,6 @@ test('the app opens on Home', async () => {
 test.each([
   ['Movies', 'Movies', 'No movies yet'],
   ['Series', 'Series', 'No series yet'],
-  ['Search', 'Search', 'Nothing to search yet'],
   ['Settings', 'Settings', 'Your folders'],
 ])(
   'pressing %s opens its page and marks it in the sidebar',

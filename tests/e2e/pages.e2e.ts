@@ -26,7 +26,6 @@ test('the window opens on Home', async () => {
 test.each([
   ['Movies', 'No movies yet'],
   ['Series', 'No series yet'],
-  ['Search', 'Nothing to search yet'],
   ['Settings', 'Your folders'],
 ])('pressing %s in the sidebar opens its page', async (link, says) => {
   await app.open(link);

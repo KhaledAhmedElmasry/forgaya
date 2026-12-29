@@ -124,7 +124,7 @@ test('of two links to one page, the keyboard comes back to the one it pressed', 
 });
 
 test('back in the search, the keyboard goes on from the card it left', async () => {
-  const user = openWith('#/search');
+  const user = openWith('#/');
   await user.type(await screen.findByRole('searchbox'), 'boats');
   (await card('Paper Boats 2011')).focus();
 
