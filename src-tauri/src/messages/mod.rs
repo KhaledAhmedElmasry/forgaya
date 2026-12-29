@@ -7,6 +7,7 @@ mod library;
 mod playing;
 mod problem;
 mod titles;
+mod updates;
 
 pub use account::{AccountEventMessage, AccountMessage, SyncMessage, TrackItPageMessage};
 pub use folders::{CheckMessage, FoldersMessage, PickedFolderMessage, UnclearMessage};
@@ -14,3 +15,4 @@ pub use library::{LibraryMessage, Shown};
 pub use playing::{PlayEventMessage, PlayRequestMessage, VideoKeyMessage};
 pub use problem::Problem;
 pub use titles::{HitMessage, KeyMessage, MatchProgressMessage, OverviewMessage, TitleKindMessage};
+pub use updates::{UpdateMessage, UpdateProgressMessage};
