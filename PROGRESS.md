@@ -1,10 +1,10 @@
 # Progress
 
-Last updated: 28 December 2026
+Last updated: 29 December 2026
 
-**Now:** phase 6 is built on Forgaya’s side, as version 0.6.0. The changes that TrackIt needs are
-written too, and wait for the owner to review and merge them there. Until those are live, everything
-in 0.6.0 works but the syncing. **Next:** the owner’s try, and then phase 7 on their word.
+**Now:** version 0.7.0 brings the owner’s [seven answers](#seven-answers-for-version-070) of 29
+December. The owner merged the sync into TrackIt that day, and it is live. **Next:** the owner’s
+try, and then phase 7 on their word.
 
 ## Phases
 
@@ -15,7 +15,7 @@ in 0.6.0 works but the syncing. **Next:** the owner’s try, and then phase 7 on
 | 3   | Matching   | TMDB names and posters, the missing parts of movie sets, saved data, the “Needs your help” list                      | Done, 27 December 2026 |
 | 4   | Library    | The home, movies, series, search and settings screens, with the names, pictures and descriptions of episodes         | Done, 27 December 2026 |
 | 5   | Playing    | VLC, saved minutes, resume, Continue watching                                                                        | Done, 27 December 2026 |
-| 6   | TrackIt    | The TrackIt pull request, accounts and sync                                                                          | Waiting for TrackIt    |
+| 6   | TrackIt    | The TrackIt pull request, accounts and sync                                                                          | Waiting for the try    |
 | 7   | Version 1  | A full check of every feature and button, CI/CD switched on, automatic updates, the installer, the merge into `main` | Not started            |
 
 A phase is finished when its tests pass **and** it works when the owner tries it on their PC.
@@ -30,7 +30,7 @@ The calls, and how both sides become the same, are in [docs/trackit.md](docs/tra
 | Watched marks and minutes, both ways                            | Tested against a pretend TrackIt, and **against the real new code of TrackIt on a test computer**, with a real MongoDB: marks from the buttons of the website, minutes between two computers, thousands of marks, and random stories |
 | No internet, a slow TrackIt, its database away                  | Nobody is signed out, nothing waits, and both sides agree afterwards. Tested the same way                                                                                                                                            |
 | The sign-in in Windows Credential Manager                       | Tried under Wine only. **Not proven on Windows**                                                                                                                                                                                     |
-| The live TrackIt                                                | **Never contacted.** It does not have the new calls yet                                                                                                                                                                              |
+| The live TrackIt                                                | **Never contacted from here.** It has the sync since 29 December. New recovery codes and taking out a wrong title wait for its next changes                                                                                          |
 
 ### Decided by the owner
 
@@ -49,12 +49,38 @@ Ten choices, approved on 27 December 2026: “All ten are good”.
 10. Signing up shows the recovery codes once, and reminds to confirm the email, because TrackIt
     deletes an account that is not confirmed after 7 days.
 
+### Seven answers for version 0.7.0
+
+The owner answered these on 29 December 2026.
+
+| Question                                                  | Their answer                                                                                                                                 |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Marking a whole series                                    | Forgaya asks first. It also asks before taking all marks away, and not for a series with one file                                            |
+| A damaged AVI file                                        | VLC repairs it by itself, without its own question                                                                                           |
+| A video that is marked as watched while it plays          | It stays watched                                                                                                                             |
+| Marking an earlier episode by hand                        | Continue stays where the viewer was. A mark on a later episode still moves it forward                                                        |
+| Correcting a wrong match                                  | What Forgaya put on the wrong title goes from TrackIt. What the viewer did in TrackIt stays                                                  |
+| Closing while recovery codes are not saved, or lost codes | Forgaya asks first, and Settings can generate new codes. That needs the password, and the old codes stop working                             |
+| Taking a title out of Continue watching                   | A button on its card. It is not marked as watched, keeps its minute, and comes back when it is played again. In TrackIt it stays where it is |
+
+| Piece                                        | State                                                                                                             |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| All seven                                    | Tested, also in the real window on Linux, the AVI file with the real VLC. **Not proven on Windows**               |
+| New recovery codes                           | Tested against a pretend TrackIt. The live one does not have the call yet, and Forgaya says so                    |
+| Taking the wrong title itself out of TrackIt | The same. Until TrackIt can do it, the marks go and the empty title stays. See [docs/trackit.md](docs/trackit.md) |
+| A title that 0.6.0 put in TrackIt            | It is not known who made its marks, so they all stay                                                              |
+
+### A question for the owner
+
+It stops nothing. When TrackIt says that a wrong title is watched, the file here is marked too.
+After the match is corrected, that mark goes along to the right title. Should it, or should the file
+be unwatched again?
+
 ### Waiting for the owner
 
-- [ ] Review and merge the pull request in TrackIt. Every push to its `master` goes live
-- [ ] Install version 0.6.0 over the old one. Folders, key and progress should still be there
+- [ ] Install version 0.7.0 over the old one. Folders, key and progress should still be there
 - [ ] Try the new rows of episodes in a series
-- [ ] When TrackIt is live: sign in under Settings, and look at both sides after a minute
+- [ ] Correct any wrong titles, then sign in under Settings, and look at both sides after a minute
 - [ ] Mark something on each side, and see it on the other
 - [ ] Stop a movie in the middle, and see it in TrackIt under Watching
 
@@ -90,20 +116,6 @@ in the same colors.
 - Nothing stays behind after a press. That was a fault in 0.5.0.
 - The description of an episode is under its name, and the seasons are in one list that opens.
 - The tick only marks.
-
-### Questions for the owner
-
-None of these stops the work. Each has the smallest answer for now.
-
-| Question                                                                                           | Now                                    |
-| -------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| VLC asks its own question before a broken AVI. Should Forgaya have VLC repair the index by itself? | VLC asks                               |
-| Should a video that is marked as watched while it plays stay marked?                               | Its minute comes back at the next save |
-| When an earlier episode is marked by hand, should Continue go on from there?                       | Yes, because it was marked last        |
-| When a wrong match is corrected, should the mark on the wrong title go from TrackIt?               | It stays there                         |
-| Should Forgaya ask before it closes while new recovery codes are not saved yet?                    | It closes, and the codes are gone      |
-| Should there be a way to take a title out of Continue watching without marking it as watched?      | No                                     |
-| Should marking a whole series ask first? Taking the mark away does not bring the old marks back    | It does not ask                        |
 
 ### Speed
 
@@ -190,7 +202,7 @@ The owner tried it on their Windows PC on 27 December 2026.
 | Account        | Optional. The same account and database as TrackIt, created in either place, always through TrackIt’s website                                                                                                                     |
 | Watched        | At 90% of the video                                                                                                                                                                                                               |
 | Language       | English only, with text kept apart so Arabic can be added                                                                                                                                                                         |
-| Look           | Deep water palette, floating sidebar, Inter. Dark only in version 1                                                                                                                                                               |
+| Look           | Deep water palette, floating sidebar, Inter. Dark only in version 1. Soft amber `#D9BC8A` for warnings and soft red `#D98C97` for errors and deleting, only as small marks and outlines                                           |
 | Work           | Tests first. Feature branches by pull request into `develop`, then `main` for a release                                                                                                                                           |
 | CI/CD          | Written early, switched off until version 1 is finished, runs on GitHub’s own machines because the repository is public                                                                                                           |
 | Movie sets     | One poster that opens to show the movies of the set that are there. Inside it, Forgaya says which parts are missing. Parts that are not released yet do not count. A single movie of a set also shows as a set with missing parts |
@@ -262,8 +274,6 @@ The TMDB key and the login are kept in Windows’ own password store, never in a
 
 ## Notes for later phases
 
-- **Every phase:** the warning and danger colors are not approved yet, so ask before using them.
-  Phases 3 to 6 did without them.
 - **TrackIt’s own problems and its new design** are a task of their own. The owner wants to fix them
   and give it this design, and will send a list.
 - **Phase 7:** ask the owner what people may do with the installed app, because the code’s copyright

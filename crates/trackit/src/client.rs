@@ -235,15 +235,13 @@ fn accepted(mut answer: Response<Body>, about: About) -> Result<Response<Body>, 
     });
 
     Err(match (about, code.as_str(), status) {
-        (About::Password, "UNAUTHORIZED", _) => AccountError::WrongPassword,
-        (About::Password, "CONFLICT", _) => AccountError::EmailTaken,
-        (About::Password, "VALIDATION_ERROR", _) => AccountError::Refused(words),
-        (About::Password, "RATE_LIMIT_EXCEEDED", _) | (About::Password, _, 429) => {
-            AccountError::TooManyTries
+        (About::Password, "UNAUTHORIZED", _) | (About::NewCodes, "WRONG_PASSWORD", _) => {
+            AccountError::WrongPassword
         }
-        (About::NewCodes, "WRONG_PASSWORD", _) => AccountError::WrongPassword,
-        (About::NewCodes, "VALIDATION_ERROR", _) => AccountError::Refused(words),
-        (About::NewCodes, _, 429) => AccountError::TooManyTries,
+        (About::Password, "CONFLICT", _) => AccountError::EmailTaken,
+        (About::Password | About::NewCodes, "VALIDATION_ERROR", _) => AccountError::Refused(words),
+        (About::Password | About::NewCodes, "RATE_LIMIT_EXCEEDED", _)
+        | (About::Password | About::NewCodes, _, 429) => AccountError::TooManyTries,
         (About::NewCodes | About::Sync, "UNAUTHORIZED", 401) => AccountError::Ended,
         (About::NewCodes | About::Sync, _, 404) => AccountError::NotReady,
         (About::NewCodes, ..) => AccountError::MaybeDone,

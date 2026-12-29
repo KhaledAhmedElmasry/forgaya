@@ -22,6 +22,7 @@ import {
   makeVideo,
   makeVideoWithoutLength,
   missingForPlaying,
+  type OpenVlc,
   openIn,
   playing,
   vlcToOpen,
@@ -59,6 +60,15 @@ const missing = missingForPlaying();
 if (missing !== null) {
   console.warn(`The tests of playing are left out, because ${missing}.`);
 }
+
+/**
+ * VLC began there. Right after it opens it can say a moment before the second that it was
+ * given, such as 59.99, so it gets a second to be there. From the start it would not be.
+ */
+const goesOnAt = (viewer: OpenVlc, second: number) =>
+  expect
+    .poll(async () => (await viewer.status()).time, { interval: 100, timeout: 1000 })
+    .toBeGreaterThanOrEqual(second);
 
 describe.skipIf(missing !== null)('playing in the real VLC', () => {
   const disk = makeTestFolder();
@@ -301,7 +311,7 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
     await openPage('Series', 'Northern Lights 2015');
     await app.pointAt(row(2), 'press');
     const viewer = await vlcWith(at(lights(2)));
-    expect((await viewer.status()).time).toBeGreaterThanOrEqual(20);
+    await goesOnAt(viewer, 20);
     await viewer.close();
     await untilBarIsGone();
 
@@ -334,7 +344,7 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
     await untilBarIsGone();
     await app.press(CONTINUE);
     const again = await vlcWith(at(HARBOR_SMALL));
-    expect((await again.status()).time).toBeGreaterThanOrEqual(60);
+    await goesOnAt(again, 60);
     await again.close();
     await untilBarIsGone();
   });
@@ -354,7 +364,7 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
     expect(openIn(disk.path)).toBe(0);
     await app.press(CONTINUE);
     const viewer = await vlcWith(at(HARBOR_SMALL));
-    expect((await viewer.status()).time).toBeGreaterThanOrEqual(60);
+    await goesOnAt(viewer, 60);
     await viewer.close();
     await untilBarIsGone();
   });
@@ -391,7 +401,7 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
     await app.press('//main//a[starts-with(@aria-label, "Foggy Harbor ")]');
     await app.press(CONTINUE);
     const again = await vlcWith(at(HARBOR_SMALL));
-    expect((await again.status()).time).toBeGreaterThanOrEqual(80);
+    await goesOnAt(again, 80);
     await again.close();
     await untilBarIsGone();
   });
@@ -620,7 +630,7 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
     await openPage('Movies', 'The Night Bakery 2023');
     await app.press(CONTINUE);
     const viewer = await vlcWith(at(BAKERY));
-    expect((await viewer.status()).time).toBeGreaterThanOrEqual(45);
+    await goesOnAt(viewer, 45);
     await wait(2000);
     await viewer.close();
     await untilBarIsGone();
