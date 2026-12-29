@@ -370,6 +370,24 @@ test('a sign-in that is almost over is renewed', async () => {
   expect((await everything()).status).toBe(401);
 });
 
+test('new recovery codes need the password, and end the old ones', async () => {
+  const { cookie, account } = await signIn();
+  const newCodes = (password: string) =>
+    ask('POST', '/api/auth/recovery-codes', { password }, cookie);
+
+  const first = (await newCodes(PASSWORD)).body.data?.recoveryCodes;
+  expect(account.recoveryCodes()).toEqual(first);
+  const wrong = await newCodes('madeup9999');
+  expect(wrong.status).toBe(403);
+  expect(wrong.body.error?.code).toBe('WRONG_PASSWORD');
+  expect(account.recoveryCodes()).toEqual(first);
+
+  const second = (await newCodes(PASSWORD)).body.data?.recoveryCodes;
+  expect(second).toHaveLength(10);
+  expect(second).not.toEqual(first);
+  expect(account.recoveryCodes()).toEqual(second);
+});
+
 test('a title is removed only when nothing is left in it', async () => {
   const { send, account } = await signIn();
   const first = { season: 1, episode: 1, at: 1000 };

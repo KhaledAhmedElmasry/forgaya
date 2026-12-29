@@ -12,6 +12,7 @@ import { type FakeTmdb, MADE_UP_KEY, startFakeTmdb } from './fakeTmdb';
 import { type FakeTrackIt, startFakeTrackIt } from './fakeTrackIt';
 import { fillInFolders, getNames } from './folders';
 import { makeMedia } from './madeUpMedia';
+import { isRunning, pressClose, untilEnded } from './processes';
 import { closeAllIn, makeVideo, missingForPlaying, vlcToOpen, vlcWith } from './vlc';
 
 const EMAIL = 'viewer@example.com';
@@ -74,6 +75,7 @@ afterAll(async () => {
 /** Longer than the few marks that become one sync, and than one call. */
 const SOON = { timeout: 15_000, interval: 200 };
 
+const QUESTION = '//dialog[h2[. = "Your recovery codes are not saved yet"]]';
 const CARD = '//section[h2[. = "TrackIt account"]]';
 const SYNCED = `${CARD}//p[. = "Last synced just now."]`;
 const press = (name: string) => app.press(`${CARD}//button[. = "${name}"]`);
@@ -172,6 +174,15 @@ test('a new account shows its codes until they are saved', async () => {
   await app.open('Settings');
   expect(await app.lines(`${CARD}//ul`)).toEqual(codes);
 
+  // The X of the window, while nobody has saved them.
+  await app.open('Home');
+  pressClose(app.program);
+  expect(await app.lines(`${QUESTION}//ul`)).toEqual(codes);
+  await app.takePictures('account-close-question');
+  await app.press(`${QUESTION}//button[. = "Go back"]`);
+  await app.open('Settings');
+  expect(isRunning(app.program)).toBe(true);
+
   await press('Copy the codes');
   await app.see(`${CARD}//p[@role = "status" and starts-with(., "The codes are ")]`);
   await press('I saved them');
@@ -197,6 +208,32 @@ test('the reminder to confirm the email goes away once that is done', async () =
 
   await expect.poll(app.words, SOON).not.toContain('7 days');
   await takePictures('account-signed-in');
+});
+
+test('new codes come for the password, and the old ones end', async () => {
+  const old = account().recoveryCodes();
+  await press('Generate new codes');
+  await app.type(`${CARD}//input[@name = "password"]`, 'madeup9999');
+  await press('Generate them');
+  await app.see(`${CARD}//p[starts-with(., "This is not your TrackIt password.")]`);
+  await takePictures('account-new-codes');
+
+  trackit.trouble('noSync');
+  await app.type(`${CARD}//input[@name = "password"]`, PASSWORD);
+  await press('Generate them');
+  await app.see(
+    `${CARD}//p[starts-with(., "TrackIt can not generate new codes from here")]`,
+  );
+  expect(account().recoveryCodes()).toEqual(old);
+
+  trackit.trouble(null);
+  await press('Generate them');
+  await app.see(`${CARD}//h3[. = "Your recovery codes"]`);
+  const codes = await app.lines(`${CARD}//ul`);
+  expect(codes).toEqual(account().recoveryCodes());
+  expect(codes).not.toEqual(old);
+  await press('I saved them');
+  await app.see(`${CARD}//span[. = "${EMAIL}"]`);
 });
 
 test('a mark made here is soon in the account, and so is taking it away', async () => {
@@ -413,6 +450,21 @@ test('passwords, sign-ins, the key and the files are in none of the wrong places
   expect(sent).not.toContain(MADE_UP_KEY);
   expect(sent).not.toContain(disk.path);
   expect(sent).not.toContain('.mkv');
+});
+
+test('closing anyway closes, and then the codes are gone', async () => {
+  await app.open('Settings');
+  await press('Generate new codes');
+  await app.type(`${CARD}//input[@name = "password"]`, PASSWORD);
+  await press('Generate them');
+  await app.see(`${CARD}//h3[. = "Your recovery codes"]`);
+
+  pressClose(app.program);
+  const close = await app.see(`${QUESTION}//button[. = "Close anyway"]`);
+  // A moment later, or the window is gone before it can say that this was pressed.
+  await app.page.executeScript('setTimeout(() => arguments[0].click(), 100)', close);
+
+  expect(await untilEnded(app.program)).toBe(true);
 });
 
 function rememberSignIns() {

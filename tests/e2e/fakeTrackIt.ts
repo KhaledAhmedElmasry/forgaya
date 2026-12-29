@@ -42,6 +42,8 @@ type User = {
   email: string;
   password: string;
   isVerified: boolean;
+  /** They open the account when the password is forgotten. */
+  recoveryCodes: string[];
   signIns: SignIn[];
   items: Map<string, Item>;
 };
@@ -71,6 +73,8 @@ export type FakeTrackIt = {
   stop: () => Promise<void>;
 };
 
+/** What an older TrackIt does not have. */
+const NEW_CALLS = ['/api/sync', '/api/auth/recovery-codes'];
 const COOKIE = 'wt_session';
 const DAY = 24 * 60 * 60;
 const SIGN_IN_LASTS = 30 * DAY;
@@ -98,7 +102,7 @@ export async function startFakeTrackIt(): Promise<FakeTrackIt> {
     if (trouble === 'tries') {
       return refusal(429, 'RATE_LIMIT_EXCEEDED', 'Too many tries. Try again later.');
     }
-    if (trouble === 'noSync' && path === '/api/sync') {
+    if (trouble === 'noSync' && NEW_CALLS.includes(path)) {
       return NOT_THERE;
     }
     const cookie = cookieOf(request);
@@ -109,6 +113,8 @@ export async function startFakeTrackIt(): Promise<FakeTrackIt> {
         return logIn(users, body);
       case 'POST /api/auth/logout':
         return logOut(users, cookie);
+      case 'POST /api/auth/recovery-codes':
+        return withUser(users, cookie, (user) => newCodes(user, body));
       case 'GET /api/sync':
         return withUser(users, cookie, everything);
       case 'POST /api/sync':
@@ -211,9 +217,20 @@ const cookieOf = ({ headers }: IncomingMessage) =>
 
 const newUser = (email: string, password: string, isVerified: boolean): User => ({
   ...{ email, password, isVerified },
+  recoveryCodes: [],
   signIns: [],
   items: new Map(),
 });
+
+function giveCodes(user: User) {
+  user.recoveryCodes = Array.from({ length: 10 }, () => randomBytes(5).toString('hex'));
+  return { recoveryCodes: user.recoveryCodes };
+}
+
+const newCodes = (user: User, { password }: Form) =>
+  password === user.password
+    ? success(giveCodes(user))
+    : refusal(403, 'WRONG_PASSWORD', 'This password is not right.');
 
 function newSignIn(user: User) {
   const signIn = {
@@ -257,8 +274,7 @@ function signUp(users: Map<string, User>, form: Form) {
   }
   const user = newUser(email, String(form.password), false);
   users.set(email, user);
-  const recoveryCodes = Array.from({ length: 10 }, () => randomBytes(5).toString('hex'));
-  return { ...success({ recoveryCodes }, newSignIn(user)), status: 201 };
+  return { ...success(giveCodes(user), newSignIn(user)), status: 201 };
 }
 
 function logIn(users: Map<string, User>, form: Form) {
@@ -495,6 +511,7 @@ function webAccount(user: User) {
     remove: (mediaType: MediaType, tmdbId: number) => {
       user.items.delete(idOf(mediaType, tmdbId));
     },
+    recoveryCodes: () => user.recoveryCodes,
     confirmEmail: () => {
       user.isVerified = true;
     },
