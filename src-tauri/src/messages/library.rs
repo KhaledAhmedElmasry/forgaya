@@ -2,8 +2,8 @@ use std::path::PathBuf;
 
 use forgaya_core::{
     CatalogEpisode, CollectionPart, Episode, EpisodePlace, Knowledge, KnownMovie, KnownTitle,
-    MatchState, MovieCard, MovieSet, Progress, Season, Series, TitleKey, VideoFile, VideoKey,
-    next_episode,
+    KnownUniverse, MatchState, MissingEpisodes, MissingSeason, MovieCard, MovieSet, Progress,
+    Season, Series, TitleKey, VideoFile, VideoKey, next_episode,
 };
 use forgaya_store::SavedPosters;
 use serde::Serialize;
@@ -16,6 +16,7 @@ pub struct LibraryMessage {
     pub folders: FoldersMessage,
     pub movies: Vec<MovieCardMessage>,
     pub series: Vec<SeriesMessage>,
+    pub universes: Vec<UniverseMessage>,
     pub unclear: Vec<UnclearMessage>,
 }
 
@@ -55,6 +56,17 @@ pub struct SetMessage {
     missing: Vec<PartMessage>,
 }
 
+/// Series that tell one story world.
+#[derive(Debug, Serialize)]
+pub struct UniverseMessage {
+    name: String,
+    /// Those of the viewer.
+    series: Vec<KeyMessage>,
+    /// Those that the viewer does not have.
+    missing: Vec<PartMessage>,
+}
+
+/// A movie of a set, or a series of a story world.
 #[derive(Debug, Serialize)]
 struct PartMessage {
     title: String,
@@ -72,6 +84,23 @@ pub struct SeriesMessage {
     seasons: Vec<SeasonMessage>,
     /// The episode that Continue plays.
     next: Option<PlaceMessage>,
+    /// The seasons with episodes that the viewer does not have.
+    missing: Vec<MissingSeasonMessage>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct MissingSeasonMessage {
+    number: u16,
+    /// The viewer has nothing of this season.
+    is_whole: bool,
+    episodes: Vec<MissingEpisodeMessage>,
+}
+
+#[derive(Debug, Serialize)]
+struct MissingEpisodeMessage {
+    number: u16,
+    title: Option<String>,
 }
 
 /// A movie or a series of the viewer, by its real name if that is known.
@@ -120,6 +149,7 @@ pub struct Shown<'a> {
     pub knowledge: &'a Knowledge,
     pub progress: &'a Progress,
     pub posters: &'a SavedPosters,
+    pub missing: &'a MissingEpisodes<'a>,
 }
 
 impl Shown<'_> {
@@ -150,6 +180,12 @@ impl Shown<'_> {
                 .seasons
                 .iter()
                 .map(|season| self.season(&key, season, episodes))
+                .collect(),
+            missing: self
+                .missing
+                .in_series(series)
+                .into_iter()
+                .map(MissingSeasonMessage::from)
                 .collect(),
             title: self.title(&key, &series.title, series.year, &known, files),
         }
@@ -187,6 +223,18 @@ impl Shown<'_> {
                 .map(|movie| self.movie(movie))
                 .collect(),
             missing: set
+                .missing
+                .into_iter()
+                .map(|part| self.part(part))
+                .collect(),
+        }
+    }
+
+    pub fn universe(&self, universe: KnownUniverse) -> UniverseMessage {
+        UniverseMessage {
+            name: universe.name,
+            series: universe.series.into_iter().map(KeyMessage::from).collect(),
+            missing: universe
                 .missing
                 .into_iter()
                 .map(|part| self.part(part))
@@ -286,6 +334,23 @@ impl Shown<'_> {
 impl SeriesMessage {
     pub fn title(&self) -> &str {
         &self.title.title
+    }
+}
+
+impl From<MissingSeason> for MissingSeasonMessage {
+    fn from(season: MissingSeason) -> Self {
+        Self {
+            number: season.number,
+            is_whole: season.is_whole,
+            episodes: season
+                .episodes
+                .into_iter()
+                .map(|episode| MissingEpisodeMessage {
+                    number: episode.number,
+                    title: episode.title,
+                })
+                .collect(),
+        }
     }
 }
 

@@ -4,7 +4,7 @@ use forgaya_core::{
     CatalogEpisode, CatalogTitle, EpisodePlace, MatchState, TitleKind, WantedTitle,
 };
 
-use super::match_library::{LOOK_AGAIN_AFTER, READ_AGAIN_AFTER, Run};
+use super::match_library::{GUIDE_AGAIN_AFTER, LOOK_AGAIN_AFTER, READ_AGAIN_AFTER, Run, locked};
 use super::{CatalogError, Dated, MatchError, PictureKind, SeriesDetails};
 
 /// What comes after the names, because nobody has to wait for it: descriptions,
@@ -19,6 +19,7 @@ impl Run<'_, '_> {
         };
 
         self.has_to_read(title, id)
+            || self.lacks_guide(title.key.kind, &about.value)
             || self.pictures.lacks(about.value.backdrop.as_ref())
             || self
                 .known_episodes(title, id)
@@ -49,7 +50,35 @@ impl Run<'_, '_> {
             self.pictures
                 .save(PictureKind::Still, episode.still.as_ref())?;
         }
+        if self.lacks_guide(kind, &saved.value) && locked(&self.guides).insert(id) {
+            self.read_guide(id)?;
+        }
         Ok(())
+    }
+
+    /// Whether it is time to ask again which episodes there are.
+    fn lacks_guide(&self, kind: TitleKind, about: &CatalogTitle) -> bool {
+        let limit = if about.last_year.is_some() {
+            READ_AGAIN_AFTER
+        } else {
+            GUIDE_AGAIN_AFTER
+        };
+        kind == TitleKind::Series
+            && self
+                .saved
+                .guides
+                .get(&about.id)
+                .is_none_or(|guide| self.parts.now - guide.read_at >= limit)
+    }
+
+    fn read_guide(&self, series: u32) -> Result<(), MatchError> {
+        let guide = match self.catalog.guide(series) {
+            Ok(guide) => guide,
+            // Then nothing is known to be missing, and it is not asked for each time.
+            Err(CatalogError::Gone) => Vec::new(),
+            Err(problem) => return Err(problem.into()),
+        };
+        Ok(self.store().save_guide(series, &self.dated(guide))?)
     }
 
     /// Reads a title again, with the episodes that are missing, and saves both.
@@ -85,7 +114,7 @@ impl Run<'_, '_> {
     }
 
     /// The number in the catalog of a title that has one.
-    fn id_of(&self, title: &WantedTitle) -> Option<u32> {
+    pub(super) fn id_of(&self, title: &WantedTitle) -> Option<u32> {
         let saved = self.saved.matches.get(&title.key)?;
         matches!(saved.state, MatchState::Sure | MatchState::Picked)
             .then_some(saved.id)

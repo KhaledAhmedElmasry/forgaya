@@ -26,8 +26,8 @@ owner has decided. Then read the file in `docs/` for the part you are touching.
    finished releases only.
 9. **CI/CD stays off** until version 1 is finished. It will run on GitHub’s own machines. See
    [docs/ci.md](docs/ci.md).
-10. **All rights reserved.** Nobody may use this code. Never add an open source license. The
-    words are in [LICENSE](LICENSE).
+10. **The license is AGPL-3.0-only**, chosen by the owner. [LICENSE](LICENSE) holds its words,
+    unchanged. A new library must be allowed to go with it.
 11. **This repository is public.** Never commit a key, a password, a personal detail or a
     private address. The names of the owner’s own movies and files are private too, so tests
     and pictures use made-up titles. The history keeps everything, even after a delete.

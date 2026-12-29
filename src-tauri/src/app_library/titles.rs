@@ -130,9 +130,14 @@ impl AppLibrary {
             let parts = set.value.parts.iter().map(|part| &part.poster);
             parts.chain([&set.value.poster])
         });
+        let worlds = catalog.universes.values().flat_map(|world| {
+            let series = world.value.series.iter();
+            series.map(|part| &part.poster)
+        });
         let shown = titles
             .chain(stills)
             .chain(sets)
+            .chain(worlds)
             .flatten()
             .cloned()
             .collect();
@@ -147,6 +152,7 @@ impl AppLibrary {
             catalog: tmdb,
             posters: &self.posters,
             store: Mutex::new(store),
+            universes: &self.parts.universes,
             now: now(),
         }
     }

@@ -226,7 +226,7 @@ test('a title that was not found is found with other words', async () => {
   await app.see('//p[starts-with(., "TMDB has nothing for these words.")]');
   await app.takePicture('tmdb-not-found');
 
-  await app.type('//input[@type = "search"]', 'letters nobody 2017');
+  await app.type('//main//input[@type = "search"]', 'letters nobody 2017');
   await app.press('//button[. = "Search"]');
   await app.press(`${FOUND}//button[@aria-label = "Letters for Nobody 2017"]`);
 
@@ -327,6 +327,18 @@ const MATCHED = [
   ...withPoster('The Last Ferry to Morning', 'The Night Bakery', 'Twelve Violins'),
   ...withPoster('Under the Marble Bridge'),
 ];
+
+test('About leads to the licenses of what Forgaya is made with', async () => {
+  await app.open('Settings');
+  await app.press('//a[. = "Licenses of the parts in Forgaya"]');
+
+  await app.see(
+    '//main//p[contains(., "SIL OPEN FONT LICENSE") and contains(., "tauri 2")]',
+  );
+  await app.takePicture('settings-licenses');
+  await app.press('//main//a[. = "Settings"]');
+  await app.see('//h1[. = "Settings"]');
+});
 
 test('after a restart without TMDB, the names and posters still show', async () => {
   await app.close();

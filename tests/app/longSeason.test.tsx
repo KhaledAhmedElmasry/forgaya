@@ -59,7 +59,7 @@ test('who comes back to a long season lands where they were', async () => {
   await user.click(await screen.findByRole('link', { name: 'Tide' }));
   await allRows();
   main().scrollTop = 9000;
-  await user.click(inSidebar('Search'));
+  await user.click(inSidebar('Movies'));
   await waitFor(() => expect(rows()).toBe(0));
   const later = watchLater();
 

@@ -2,8 +2,9 @@
 
 Last updated: 29 December 2026
 
-**Now:** phase 7 has started, on the owner’s word of 29 December: “You start working on it now.” They
-may say stop at any moment. Its steps are [below](#phase-7). Nothing goes to `main` without a new yes.
+**Now:** phase 7 has started, on the owner’s word of 29 December: “You start working on it now.”
+They may say stop at any moment. Its steps are [below](#phase-7). Nothing goes to `main` without a
+new yes.
 
 ## Phases
 
@@ -21,12 +22,18 @@ A phase is finished when its tests pass **and** it works when the owner tries it
 
 ## Phase 7
 
-| #   | Step                                                                                                       | State                                                                  |
-| --- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| 1   | Automatic updates: looks when it opens, asks first, a button in Settings, a release on each push to `main` | Built. **Needs the owner’s signing key, and is not proven on Windows** |
-| 2   | The missing seasons and episodes of a series, as the missing parts of a movie set                          | Next                                                                   |
-| 3   | The missing series of the same universe. The owner chose “Same story world”, not all of a brand            | After that                                                             |
-| 4   | A full check of every feature and button, CI on every pull request, version 1                              | At the end                                                             |
+| #   | Step                                                                                                       | State                                                                                                             |
+| --- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| 1   | Automatic updates: looks when it opens, asks first, a button in Settings, a release on each push to `main` | Built. **Needs the owner’s signing key, and is not proven on Windows**                                            |
+| 2   | The missing seasons and episodes of a series, as the missing parts of a movie set                          | Built, and tested in the real window on Linux. **Never tried with the real TMDB**                                 |
+| 3   | The missing series of the same universe. The owner chose “Same story world”, not all of a brand            | Built, with a list of 87 story worlds, and tested in the real window on Linux. **Never tried with the real TMDB** |
+| 4   | A full check of every feature and button, CI on every pull request, version 1                              | Started. Every control of the screens has a test. **To try by the owner: 0.8.0**                                  |
+
+On 29 December the owner also asked for the search bar at the top, like the one of the new TrackIt.
+It is in 0.8.0. See [docs/design.md](docs/design.md#the-search-bar).
+
+The licenses of the libraries and the Inter font are in the app since step 4, on a page that About
+leads to. The build collects them.
 
 How updates work, and how the owner makes the key, is in [docs/ci.md](docs/ci.md#automatic-updates).
 Tested on Linux in the real window: the question, “Later”, the progress, a changed file that is
@@ -222,7 +229,7 @@ The owner tried it on their Windows PC on 27 December 2026.
 | Movie sets     | One poster that opens to show the movies of the set that are there. Inside it, Forgaya says which parts are missing. Parts that are not released yet do not count. A single movie of a set also shows as a set with missing parts |
 | Zipped seasons | Shown with a note to unzip them. Forgaya never opens a zip                                                                                                                                                                        |
 | Logo           | The F of film strip, resume bar and play button. See [docs/design.md](docs/design.md)                                                                                                                                             |
-| Copyright      | All rights reserved. Nobody may use the code                                                                                                                                                                                      |
+| License        | AGPL-3.0, chosen on 29 December in place of “all rights reserved”. “Version 3 only” is our reading, not the owner’s word                                                                                                          |
 | Repository     | Public, with no secrets in it                                                                                                                                                                                                     |
 | Updates        | The app looks for updates when it opens and by a button in Settings, and asks before installing. Every push to `main` is an update                                                                                                |
 
@@ -290,7 +297,3 @@ The TMDB key and the login are kept in Windows’ own password store, never in a
 
 - **TrackIt’s own problems and its new design** are a task of their own. The owner wants to fix them
   and give it this design, and will send a list.
-- **Phase 7:** ask the owner what people may do with the installed app, because the code’s copyright
-  allows no use at all. Ship the license texts of the libraries and the Inter font with the
-  installer.
-- **Phase 7, too:** read TMDB’s terms again before version 1 is out.

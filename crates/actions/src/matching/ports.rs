@@ -1,8 +1,8 @@
 use std::collections::{HashMap, HashSet};
 
 use forgaya_core::{
-    Candidate, CatalogEpisode, CatalogTitle, Collection, EpisodePlace, Knowledge, KnownTitle,
-    MatchState, TitleKey, TitleKind,
+    Candidate, CatalogEpisode, CatalogTitle, Collection, CollectionPart, EpisodePlace,
+    GuideEpisode, Knowledge, KnownTitle, MatchState, TitleKey, TitleKind,
 };
 use thiserror::Error;
 
@@ -12,6 +12,8 @@ use crate::StoreError;
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct SearchHit {
     pub candidate: Candidate,
+    /// A date such as `1999-10-15`.
+    pub released: Option<String>,
     pub poster: Option<String>,
 }
 
@@ -74,6 +76,9 @@ pub trait TitleCatalog: Sync {
     /// not have is left out.
     fn series(&self, id: u32, seasons: &[u16]) -> Result<SeriesDetails, CatalogError>;
 
+    /// All episodes of a series, also those that are not out yet.
+    fn guide(&self, id: u32) -> Result<Vec<GuideEpisode>, CatalogError>;
+
     /// The picture behind a name.
     fn picture(&self, kind: PictureKind, name: &str) -> Result<Vec<u8>, CatalogError>;
 }
@@ -111,6 +116,15 @@ pub struct SavedMatch {
     pub decided_at: i64,
 }
 
+/// What the catalog has of one story world.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct SavedUniverse {
+    /// How many series it was asked about.
+    pub asked: usize,
+    /// Those that it has.
+    pub series: Vec<CollectionPart>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct SavedCatalog {
     pub matches: HashMap<TitleKey, SavedMatch>,
@@ -121,6 +135,10 @@ pub struct SavedCatalog {
     /// The episodes that the viewer has, by the number of their series. One that the
     /// catalog does not know is here with nothing but its place.
     pub episodes: HashMap<u32, Vec<Dated<CatalogEpisode>>>,
+    /// All episodes of each series that was matched.
+    pub guides: HashMap<u32, Dated<Vec<GuideEpisode>>>,
+    /// The story worlds that the viewer has a series of, by their names.
+    pub universes: HashMap<String, Dated<SavedUniverse>>,
 }
 
 impl SavedCatalog {
@@ -145,11 +163,21 @@ impl SavedCatalog {
             let episodes = episodes.iter().map(|episode| episode.value.clone());
             (*series, episodes.collect())
         });
+        let guides = self
+            .guides
+            .iter()
+            .map(|(series, guide)| (*series, guide.value.clone()));
+        let universes = self
+            .universes
+            .iter()
+            .map(|(name, universe)| (name.clone(), universe.value.series.clone()));
 
         Knowledge {
             titles: titles.collect(),
             collections: collections.collect(),
             episodes: episodes.collect(),
+            guides: guides.collect(),
+            universes: universes.collect(),
         }
     }
 }
@@ -185,6 +213,20 @@ pub trait MatchStore: Send {
         &mut self,
         series: u32,
         episodes: &Dated<Vec<CatalogEpisode>>,
+    ) -> Result<(), StoreError>;
+
+    /// Saves all episodes of a series, in the place of what was saved before.
+    fn save_guide(
+        &mut self,
+        series: u32,
+        guide: &Dated<Vec<GuideEpisode>>,
+    ) -> Result<(), StoreError>;
+
+    /// Saves the series of a story world, in the place of what was saved before.
+    fn save_universe(
+        &mut self,
+        name: &str,
+        universe: &Dated<SavedUniverse>,
     ) -> Result<(), StoreError>;
 
     /// Forgets what the catalog said before this time, and keeps the matches.

@@ -34,6 +34,16 @@ pub struct CatalogEpisode {
     pub minutes: Option<u16>,
 }
 
+/// One episode in the list of all episodes of a series, whether the viewer has it or not.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct GuideEpisode {
+    pub season: u16,
+    pub number: u16,
+    pub title: Option<String>,
+    /// A date such as `2011-07-12`. An episode without one is only planned.
+    pub released: Option<String>,
+}
+
 /// A set of movies, as the catalog knows it.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Collection {
@@ -82,6 +92,10 @@ pub struct Knowledge {
     pub collections: HashMap<u32, Collection>,
     /// The episodes of a series, by the number of the series in the catalog.
     pub episodes: HashMap<u32, Vec<CatalogEpisode>>,
+    /// All episodes of a series, by the number of the series in the catalog.
+    pub guides: HashMap<u32, Vec<GuideEpisode>>,
+    /// The series that the catalog has of each story world, by the name of the world.
+    pub universes: HashMap<String, Vec<CollectionPart>>,
 }
 
 impl Knowledge {
@@ -111,15 +125,23 @@ impl KnownTitle {
 
 impl CollectionPart {
     pub(crate) fn is_out(&self, today: &str) -> bool {
-        self.released
-            .as_deref()
-            .is_some_and(|date| !date.is_empty() && date <= today)
+        is_out(self.released.as_deref(), today)
     }
 
     #[must_use]
     pub fn year(&self) -> Option<u16> {
         self.released.as_deref()?.get(..4)?.parse().ok()
     }
+}
+
+impl GuideEpisode {
+    pub(crate) fn is_out(&self, today: &str) -> bool {
+        is_out(self.released.as_deref(), today)
+    }
+}
+
+fn is_out(released: Option<&str>, today: &str) -> bool {
+    released.is_some_and(|date| !date.is_empty() && date <= today)
 }
 
 /// A poster is called something like `/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg`. The name is used in

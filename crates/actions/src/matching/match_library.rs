@@ -1,7 +1,9 @@
 use std::collections::HashSet;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use forgaya_core::{CatalogTitle, Collection, MatchState, Names, TitleKey, TitleKind, WantedTitle};
+use forgaya_core::{
+    CatalogTitle, Collection, MatchState, Names, TitleKey, TitleKind, Universes, WantedTitle,
+};
 use thiserror::Error;
 
 use super::find_title::{Found, find_title};
@@ -21,6 +23,8 @@ pub const KEEP_FOR: i64 = 180 * DAY;
 pub(super) const READ_AGAIN_AFTER: i64 = 150 * DAY;
 /// A new film or episode may be added to the catalog later.
 pub(super) const LOOK_AGAIN_AFTER: i64 = 30 * DAY;
+/// A series that goes on may have a new episode each week.
+pub(super) const GUIDE_AGAIN_AFTER: i64 = 7 * DAY;
 const DAY: i64 = 24 * 60 * 60;
 
 /// How far matching has come. The names count first, and then the titles that get
@@ -60,14 +64,15 @@ pub struct Matching<'a> {
     pub catalog: &'a dyn TitleCatalog,
     pub posters: &'a dyn PosterFolder,
     pub store: Mutex<&'a mut dyn MatchStore>,
+    pub universes: &'a Universes,
     /// Seconds since 1970.
     pub now: i64,
 }
 
 impl Matching<'_> {
     /// Finds the names, posters and sets of all titles that still need them, and
-    /// then their descriptions, wide pictures and episodes. It saves each one as
-    /// soon as it is known.
+    /// then their descriptions, wide pictures and episodes, and the other series of
+    /// their story worlds. It saves each one as soon as it is known.
     ///
     /// It stops when the catalog refuses the key or can not be reached, or when
     /// `go_on` says no. What was saved until then stays, and the next call goes
@@ -110,7 +115,10 @@ impl Matching<'_> {
             .iter()
             .filter(|title| run.lacks_details(title))
             .collect();
-        work_through(&bare, |title| run.add_details(title), count)
+        work_through(&bare, |title| run.add_details(title), count)?;
+
+        let worlds = run.universes_due(titles);
+        work_through(&worlds, |universe| run.add_universe(universe), count)
     }
 
     /// Saves the title that the viewer chose. The rules never change it again.
@@ -147,6 +155,8 @@ pub(super) struct Run<'r, 'a> {
     pub(super) saved: SavedCatalog,
     pub(super) pictures: Pictures<'r>,
     collections: Mutex<HashSet<u32>>,
+    /// The series whose guide was read, because two folders can hold the same one.
+    pub(super) guides: Mutex<HashSet<u32>>,
 }
 
 impl<'r, 'a> Run<'r, 'a> {
@@ -159,6 +169,7 @@ impl<'r, 'a> Run<'r, 'a> {
             saved,
             pictures,
             collections: Mutex::default(),
+            guides: Mutex::default(),
         })
     }
 

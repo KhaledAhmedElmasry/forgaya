@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import tmdbLogo from '@/shared/assets/tmdb-logo.png';
 import { useAppVersion } from '@/shared/bridge/appVersion';
 import { useText } from '@/shared/text';
@@ -24,6 +25,13 @@ export function About() {
           <img src={tmdbLogo} alt="TMDB" width={90} height={12} draggable={false} />
           <p className="text-info text-sm">{t('tmdb.credit')}</p>
         </div>
+        <Link
+          to="/settings/licenses"
+          draggable={false}
+          className="self-start text-info text-sm hover:text-text"
+        >
+          {t('settings.licenses')}
+        </Link>
       </div>
     </Section>
   );

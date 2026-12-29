@@ -4,7 +4,9 @@
 use std::collections::BTreeMap;
 
 use forgaya_actions::{SearchHit, SeriesDetails, TitleDetails};
-use forgaya_core::{Candidate, CatalogEpisode, CatalogTitle, Collection, CollectionPart};
+use forgaya_core::{
+    Candidate, CatalogEpisode, CatalogTitle, Collection, CollectionPart, GuideEpisode,
+};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -51,6 +53,7 @@ struct EpisodeAnswer {
     overview: Option<String>,
     still_path: Option<String>,
     runtime: Option<u32>,
+    air_date: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -89,6 +92,7 @@ impl SearchAnswer {
             .into_iter()
             .filter_map(|title| {
                 Some(SearchHit {
+                    released: title.released(),
                     poster: title.poster_path.clone(),
                     candidate: title.into_candidate()?,
                 })
@@ -146,19 +150,24 @@ impl TitleAnswer {
     fn into_part(self) -> Option<CollectionPart> {
         Some(CollectionPart {
             id: self.id,
+            released: self.released(),
             title: self.title.or(self.name)?,
-            released: self.release_date.filter(|date| !date.is_empty()),
             poster: self.poster_path,
         })
     }
 
-    /// `1999-10-15` came out in 1999. TMDB writes an unknown date as nothing.
+    /// `1999-10-15` came out in 1999.
     fn year(&self) -> Option<u16> {
-        year_of(
-            self.release_date
-                .as_ref()
-                .or(self.first_air_date.as_ref())?,
-        )
+        year_of(&self.released()?)
+    }
+
+    /// The day a movie came out, or the one of the first episode. TMDB writes an unknown
+    /// date as nothing.
+    fn released(&self) -> Option<String> {
+        self.release_date
+            .clone()
+            .or_else(|| self.first_air_date.clone())
+            .and_then(filled_in)
     }
 
     /// Every series has a last date, but most only of their newest episode.
@@ -170,13 +179,12 @@ impl TitleAnswer {
 
 impl SeriesAnswer {
     pub(crate) fn into_details(self) -> Option<SeriesDetails> {
-        let episodes = self
-            .others
-            .into_iter()
-            .filter_map(|(name, season)| {
-                Some((name.strip_prefix("season/")?.parse().ok()?, season))
+        let episodes = seasons_in(self.others)
+            .flat_map(|(season, answer)| {
+                episodes_of(answer)
+                    .into_iter()
+                    .map(move |episode| episode.into_catalog(season))
             })
-            .flat_map(|(number, season)| episodes_of(number, season))
             .collect();
 
         Some(SeriesDetails {
@@ -184,25 +192,62 @@ impl SeriesAnswer {
             episodes,
         })
     }
+
+    /// The numbers of all seasons that there are, whether they are in this answer or not.
+    pub(crate) fn seasons(&self) -> impl Iterator<Item = u16> {
+        self.series
+            .seasons
+            .iter()
+            .flatten()
+            .filter_map(|season| season.season_number)
+    }
+
+    pub(crate) fn into_guide(self) -> impl Iterator<Item = GuideEpisode> {
+        seasons_in(self.others).flat_map(|(season, answer)| {
+            episodes_of(answer)
+                .into_iter()
+                .map(move |episode| episode.into_guide(season))
+        })
+    }
+}
+
+fn seasons_in(others: BTreeMap<String, Value>) -> impl Iterator<Item = (u16, Value)> {
+    others
+        .into_iter()
+        .filter_map(|(name, season)| Some((name.strip_prefix("season/")?.parse().ok()?, season)))
+}
+
+impl EpisodeAnswer {
+    fn into_catalog(self, season: u16) -> CatalogEpisode {
+        CatalogEpisode {
+            season,
+            number: self.episode_number,
+            title: self.name.and_then(filled_in),
+            overview: self.overview.and_then(filled_in),
+            still: self.still_path,
+            minutes: self.runtime.and_then(minutes),
+        }
+    }
+
+    fn into_guide(self, season: u16) -> GuideEpisode {
+        GuideEpisode {
+            season,
+            number: self.episode_number,
+            title: self.name.and_then(filled_in),
+            released: self.air_date.and_then(filled_in),
+        }
+    }
 }
 
 /// A season that TMDB does not have holds no episodes, and an odd episode does not
 /// hide the others.
-fn episodes_of(season: u16, mut answer: Value) -> Vec<CatalogEpisode> {
+fn episodes_of(mut answer: Value) -> Vec<EpisodeAnswer> {
     let Some(Value::Array(episodes)) = answer.get_mut("episodes").map(Value::take) else {
         return Vec::new();
     };
     episodes
         .into_iter()
-        .filter_map(|episode| serde_json::from_value::<EpisodeAnswer>(episode).ok())
-        .map(|episode| CatalogEpisode {
-            season,
-            number: episode.episode_number,
-            title: episode.name.and_then(filled_in),
-            overview: episode.overview.and_then(filled_in),
-            still: episode.still_path,
-            minutes: episode.runtime.and_then(minutes),
-        })
+        .filter_map(|episode| serde_json::from_value(episode).ok())
         .collect()
 }
 

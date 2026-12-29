@@ -26,12 +26,15 @@ fn with_backdrop(mut entry: TitleDetails) -> TitleDetails {
     entry
 }
 
-/// A catalog with one series: two specials and three seasons of three episodes.
+/// A catalog with one series that has ended: two specials and three seasons of three
+/// episodes.
 fn harbor() -> FakeCatalog {
     let specials = (1..=2).map(|number| episode(0, number));
     let others = (1..=3).flat_map(|season| (1..=3).map(move |number| episode(season, number)));
+    let mut harbor = with_backdrop(entry(5, "Harbor Patrol", 2008));
+    harbor.about.last_year = Some(2013);
     FakeCatalog {
-        series: vec![with_backdrop(entry(5, "Harbor Patrol", 2008))],
+        series: vec![harbor],
         episodes: [(5, specials.chain(others).collect())].into(),
         ..FakeCatalog::default()
     }
@@ -77,6 +80,7 @@ fn only_the_seasons_and_episodes_that_are_there_are_asked_for() {
         catalog.questions(),
         [
             "backdrop /wide5.jpg",
+            "guide 5",
             "poster /5.jpg",
             "search Harbor Patrol",
             "series 5 [0, 2]",
@@ -160,6 +164,7 @@ fn details_and_their_pictures_are_read_again_long_before_six_months() {
         catalog.questions(),
         [
             "backdrop /wide5.jpg",
+            "guide 5",
             "poster /5.jpg",
             "series 5 [1]",
             "still /s1e1.jpg",
@@ -248,6 +253,7 @@ fn what_an_older_forgaya_saved_stays_and_gets_its_details() {
         [
             "backdrop /wide1.jpg",
             "backdrop /wide5.jpg",
+            "guide 5",
             "series 5 [1]",
             "still /s1e1.jpg",
             "title 1",
@@ -321,8 +327,8 @@ fn it_stops_between_the_pictures_of_one_series_and_goes_on_the_next_time() {
 
     app.run(&catalog, &titles, NOW);
     assert_eq!(app.posters.names().len(), 102);
-    // Only the pictures that were not there yet.
-    assert_eq!(catalog.questions().len(), 102 - there);
+    // Only the pictures that were not there yet, and the guide.
+    assert_eq!(catalog.questions().len(), 102 - there + 1);
 }
 
 #[test]
@@ -353,4 +359,69 @@ fn a_date_belongs_to_each_episode_alone() {
     dates.sort_unstable();
 
     assert_eq!(dates, [(1, NOW), (2, NOW + 9 * DAY)]);
+}
+
+/// The episodes of the guide that the app knows of a series.
+fn guide(app: &App) -> usize {
+    app.matches.0.knowledge().guides[&5].len()
+}
+
+#[test]
+fn all_episodes_of_a_series_are_known_also_those_without_a_file() {
+    let catalog = harbor();
+    let mut app = App::default();
+
+    app.run(&catalog, &harbor_files(&[(1, 1)]), NOW);
+
+    assert_eq!(guide(&app), 11);
+}
+
+// It is asked for on its own, because an older Forgaya saved all the rest.
+#[test]
+fn a_guide_that_is_not_there_is_asked_for_alone() {
+    let catalog = harbor();
+    let titles = harbor_files(&[(1, 1)]);
+    let mut app = App::default();
+    app.run(&catalog, &titles, NOW);
+    app.matches.0.guides.clear();
+    catalog.take_questions();
+
+    app.run(&catalog, &titles, NOW + DAY);
+
+    assert_eq!(catalog.questions(), ["guide 5"]);
+}
+
+#[test]
+fn a_series_that_goes_on_is_asked_each_week_for_new_episodes() {
+    let mut catalog = harbor();
+    catalog.series[0].about.last_year = None;
+    let titles = harbor_files(&[(1, 1)]);
+    let mut app = App::default();
+    app.run(&catalog, &titles, NOW);
+    catalog.take_questions();
+
+    app.run(&catalog, &titles, NOW + 6 * DAY);
+    assert_eq!(catalog.questions(), [] as [&str; 0]);
+
+    let new = episode(4, 1);
+    catalog.episodes.get_mut(&5).unwrap().push(new);
+    app.run(&catalog, &titles, NOW + 7 * DAY);
+    assert_eq!(catalog.questions(), ["guide 5"]);
+    assert_eq!(guide(&app), 12);
+}
+
+#[test]
+fn two_folders_of_the_same_series_need_its_guide_once() {
+    let mut catalog = harbor();
+    catalog.series[0].candidate.other_titles = vec!["Harbor Watch".to_owned()];
+    let titles = [
+        series("Harbor Patrol", &[(1, 1)]),
+        series("Harbor Watch", &[(2, 1)]),
+    ];
+    let mut app = App::default();
+
+    app.run(&catalog, &titles, NOW);
+
+    let asked = catalog.questions();
+    assert_eq!(asked.iter().filter(|asked| *asked == "guide 5").count(), 1);
 }

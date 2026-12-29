@@ -6,14 +6,18 @@ import { NextEpisode } from './NextEpisode';
 import { PageFrame, type Visits } from './PageFrame';
 import { PlayingBar } from './PlayingBar';
 import { ProblemNotice } from './ProblemNotice';
+import { SearchBar } from './SearchBar';
 import { Sidebar } from './Sidebar';
 import { UpdateQuestion } from './UpdateQuestion';
+import { useSearch } from './useSearch';
 
 /** The floating sidebar, beside it the page that is open, and under that what plays. */
 export function AppShell() {
-  const { pathname, search, state } = useLocation();
+  const location = useLocation();
+  const { pathname, search, state } = location;
   const isStepBack = useNavigationType() === 'POP';
   const [visits] = useState<Visits>(() => ({ pages: new Map(), hadFocus: false }));
+  const { found, typed, type } = useSearch(location);
   const address = `${pathname}${search}`;
 
   return (
@@ -22,6 +26,7 @@ export function AppShell() {
         <Sidebar />
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
+        <SearchBar text={typed} onType={type} />
         {/* A new one for each page, so none opens where the last was scrolled to. */}
         <PageFrame
           key={address}
@@ -30,7 +35,7 @@ export function AppShell() {
           visits={visits}
         >
           <ProblemNotice />
-          <Outlet />
+          <Outlet context={found} />
         </PageFrame>
         <PlayingBar />
       </div>

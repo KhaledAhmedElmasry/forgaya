@@ -3,10 +3,11 @@ use std::sync::Mutex;
 
 use forgaya_actions::{
     CatalogError, Dated, MatchStore, PictureKind, PosterError, PosterFolder, SavedCatalog,
-    SavedMatch, SearchHit, SeriesDetails, StoreError, TitleCatalog, TitleDetails,
+    SavedMatch, SavedUniverse, SearchHit, SeriesDetails, StoreError, TitleCatalog, TitleDetails,
 };
 use forgaya_core::{
-    Candidate, CatalogEpisode, CatalogTitle, Collection, EpisodePlace, TitleKey, TitleKind,
+    Candidate, CatalogEpisode, CatalogTitle, Collection, EpisodePlace, GuideEpisode, TitleKey,
+    TitleKind,
 };
 
 /// A catalog kept in memory. It writes down everything it is asked.
@@ -103,6 +104,7 @@ impl TitleCatalog for FakeCatalog {
                     last_season: None,
                     ..entry.candidate.clone()
                 },
+                released: entry.about.year.map(|year| format!("{year}-01-01")),
                 poster: entry.about.poster.clone(),
             })
             .collect())
@@ -140,6 +142,22 @@ impl TitleCatalog for FakeCatalog {
                 .cloned()
                 .collect(),
         })
+    }
+
+    fn guide(&self, id: u32) -> Result<Vec<GuideEpisode>, CatalogError> {
+        self.ask(format!("guide {id}"))?;
+        if self.removed.contains(&id) {
+            return Err(CatalogError::Gone);
+        }
+        let episodes = self.episodes.get(&id).into_iter().flatten();
+        Ok(episodes
+            .map(|episode| GuideEpisode {
+                season: episode.season,
+                number: episode.number,
+                title: episode.title.clone(),
+                released: Some("2020-01-01".to_owned()),
+            })
+            .collect())
     }
 
     fn picture(&self, kind: PictureKind, name: &str) -> Result<Vec<u8>, CatalogError> {
@@ -226,6 +244,24 @@ impl MatchStore for FakeMatches {
                 read_at: episodes.read_at,
             });
         }
+        Ok(())
+    }
+
+    fn save_guide(
+        &mut self,
+        series: u32,
+        guide: &Dated<Vec<GuideEpisode>>,
+    ) -> Result<(), StoreError> {
+        self.0.guides.insert(series, guide.clone());
+        Ok(())
+    }
+
+    fn save_universe(
+        &mut self,
+        name: &str,
+        universe: &Dated<SavedUniverse>,
+    ) -> Result<(), StoreError> {
+        self.0.universes.insert(name.to_owned(), universe.clone());
         Ok(())
     }
 

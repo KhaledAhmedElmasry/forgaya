@@ -3,10 +3,10 @@
 use std::path::Path;
 use std::thread;
 
-use forgaya_actions::{Dated, LibraryFolders, LibraryStore, MatchStore, SavedMatch};
+use forgaya_actions::{Dated, LibraryFolders, LibraryStore, MatchStore, SavedMatch, SavedUniverse};
 use forgaya_core::{
-    CatalogEpisode, CatalogTitle, Collection, CollectionPart, EpisodePlace, MatchState, TitleKey,
-    TitleKind,
+    CatalogEpisode, CatalogTitle, Collection, CollectionPart, EpisodePlace, GuideEpisode,
+    MatchState, TitleKey, TitleKind,
 };
 use forgaya_store::SqliteStore;
 
@@ -81,6 +81,76 @@ fn saved_episodes(store: &SqliteStore, series: u32) -> Vec<(u16, u16, i64)> {
     saved
         .map(|episode| (episode.value.season, episode.value.number, episode.read_at))
         .collect()
+}
+
+fn guide(read_at: i64, places: &[(u16, u16)]) -> Dated<Vec<GuideEpisode>> {
+    let episodes = places.iter().map(|&(season, number)| GuideEpisode {
+        season,
+        number,
+        title: (number > 1).then(|| format!("Part {number}")),
+        released: (number > 1).then(|| "2020-01-02".to_owned()),
+    });
+    Dated {
+        value: episodes.collect(),
+        read_at,
+    }
+}
+
+#[test]
+fn a_newer_guide_of_a_series_replaces_the_old_one() {
+    let disk = tempfile::tempdir().unwrap();
+    let mut store = open(disk.path());
+    let others = guide(8, &[(1, 1)]);
+    // A series that the catalog removed has a guide with nothing in it.
+    let empty = guide(9, &[]);
+    store.save_guide(4, &others).unwrap();
+    store.save_guide(6, &empty).unwrap();
+    store
+        .save_guide(5, &guide(7, &[(1, 1), (1, 2), (3, 1)]))
+        .unwrap();
+    let newer = guide(10, &[(1, 1), (1, 2), (2, 1)]);
+
+    store.save_guide(5, &newer).unwrap();
+
+    let saved = open(disk.path()).catalog().unwrap().guides;
+    assert_eq!(saved, [(4, others), (5, newer), (6, empty)].into());
+}
+
+fn universe(read_at: i64, ids: &[u32]) -> Dated<SavedUniverse> {
+    let series = ids.iter().map(|&id| CollectionPart {
+        id,
+        title: format!("Series {id}"),
+        released: (id > 1).then(|| "2020-01-02".to_owned()),
+        poster: (id > 1).then(|| format!("/{id}.jpg")),
+    });
+    Dated {
+        value: SavedUniverse {
+            asked: 5,
+            series: series.collect(),
+        },
+        read_at,
+    }
+}
+
+#[test]
+fn a_newer_answer_about_a_story_world_replaces_the_old_one() {
+    let disk = tempfile::tempdir().unwrap();
+    let mut store = open(disk.path());
+    let empty = universe(9, &[]);
+    store.save_universe("Lanterns", &empty).unwrap();
+    store
+        .save_universe("Tides", &universe(7, &[1, 2, 3]))
+        .unwrap();
+    // The order is the one of the list.
+    let newer = universe(10, &[4, 1]);
+
+    store.save_universe("Tides", &newer).unwrap();
+
+    let saved = open(disk.path()).catalog().unwrap().universes;
+    assert_eq!(
+        saved,
+        [("Lanterns".to_owned(), empty), ("Tides".to_owned(), newer)].into()
+    );
 }
 
 #[test]
@@ -275,6 +345,10 @@ fn old_answers_are_forgotten_but_the_choices_stay() {
     store.save_collection(&collection(71, 100, &[1])).unwrap();
     store.save_episodes(1, &episodes(99, &[(1, 1)])).unwrap();
     store.save_episodes(1, &episodes(100, &[(1, 2)])).unwrap();
+    store.save_guide(1, &guide(99, &[(1, 1)])).unwrap();
+    store.save_guide(2, &guide(100, &[(1, 1)])).unwrap();
+    store.save_universe("Old", &universe(99, &[1])).unwrap();
+    store.save_universe("New", &universe(100, &[2])).unwrap();
 
     store.forget_catalog_before(100).unwrap();
 
@@ -286,6 +360,11 @@ fn old_answers_are_forgotten_but_the_choices_stay() {
     );
     assert_eq!(catalog.collections.keys().collect::<Vec<_>>(), [&71]);
     assert_eq!(saved_episodes(&store, 1), [(1, 2, 100)]);
+    assert_eq!(catalog.guides, [(2, guide(100, &[(1, 1)]))].into());
+    assert_eq!(
+        catalog.universes,
+        [("New".to_owned(), universe(100, &[2]))].into()
+    );
 
     // Nothing of the old set may come back when the set is read again.
     store.save_collection(&collection(70, 101, &[5])).unwrap();
@@ -414,6 +493,10 @@ fn only_the_choices_of_the_viewer_stay_when_the_rest_is_forgotten() {
     store
         .save_episodes(5, &episodes(i64::MAX, &[(1, 1)]))
         .unwrap();
+    store.save_guide(5, &guide(i64::MAX, &[(1, 1)])).unwrap();
+    store
+        .save_universe("Tides", &universe(i64::MAX, &[1]))
+        .unwrap();
 
     store.forget_all_but_choices().unwrap();
 
@@ -423,4 +506,6 @@ fn only_the_choices_of_the_viewer_stay_when_the_rest_is_forgotten() {
     assert_eq!(matches, ["kept", "picked"]);
     assert!(left.titles.is_empty());
     assert!(left.episodes.is_empty());
+    assert!(left.guides.is_empty());
+    assert!(left.universes.is_empty());
 }

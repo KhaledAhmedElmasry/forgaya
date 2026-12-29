@@ -3,9 +3,11 @@
 mod account;
 mod catalog;
 mod episodes;
+mod guides;
 mod posters;
 mod progress;
 mod schema;
+mod universes;
 
 pub use posters::{PosterFiles, SavedPosters};
 

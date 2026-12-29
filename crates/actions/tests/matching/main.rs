@@ -2,6 +2,7 @@
 
 mod details;
 mod fakes;
+mod universes;
 
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -10,7 +11,7 @@ use forgaya_actions::{
     CatalogError, MatchError, MatchProgress, Matching, TitleDetails, keep_name, search_titles,
 };
 use forgaya_core::{
-    Collection, CollectionPart, KnownTitle, MatchState, TitleKey, TitleKind, WantedTitle,
+    Collection, CollectionPart, KnownTitle, MatchState, TitleKey, TitleKind, Universes, WantedTitle,
 };
 
 use fakes::{FakeCatalog, FakeMatches, FakePosters, entry};
@@ -23,6 +24,8 @@ const NOW: i64 = 20_000 * DAY;
 struct App {
     matches: FakeMatches,
     posters: FakePosters,
+    /// None of them, unless a test is about them.
+    universes: Universes,
 }
 
 impl App {
@@ -32,6 +35,7 @@ impl App {
             catalog,
             posters: &self.posters,
             store: Mutex::new(&mut self.matches),
+            universes: &self.universes,
             now,
         }
     }

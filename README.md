@@ -11,15 +11,14 @@ A fast Windows app for the videos already on your computer.
 ![Status: in development](https://img.shields.io/badge/status-in%20development-2F39A9)
 ![Platform: Windows 10 and 11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-2E6FA0)
 ![Built with Rust, Tauri 2 and React](https://img.shields.io/badge/built%20with-Rust%20%C2%B7%20Tauri%202%20%C2%B7%20React-24364F)
-![All rights reserved](https://img.shields.io/badge/code-all%20rights%20reserved-24364F)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-24364F)](LICENSE)
 
 <img src="docs/assets/app-home.png" alt="The home page of Forgaya, with a movie to go on with and the titles that were started" />
 
 </div>
 
-> [!NOTE] Forgaya is **in development**. It shows a library, plays it in VLC and remembers the
-> minute. The new pages and playing were tested on Linux, and not yet on Windows. There is nothing
-> to download until version 1.
+> [!NOTE] Forgaya is **in development**. Its owner uses it on Windows, and the newest features were
+> tested on Linux only. There is nothing to download until version 1.
 
 ## What it is
 
@@ -34,12 +33,14 @@ Forgaya only reads your files. It never renames, moves or deletes them.
 
 Version 1 is built in seven phases. Only the ticked lines exist today.
 
-- [x] The app window, the sidebar and the five pages
+- [x] The app window, the sidebar and a search bar on every page
 - [x] A small trial that checks VLC on your computer
 - [x] Finds movies, movie sets, series, seasons, episodes and subtitles in your folders
 - [x] Looks only for what changed since the last time
 - [x] Real names and posters from TMDB, with your own free key
 - [x] One poster for a movie set, which also says which part you do not have
+- [x] The seasons and episodes of a series that you do not have
+- [x] The other series of the same universe, for more than 80 story worlds
 - [x] A “Needs your help” list, where you pick the right title when a name is unclear
 - [x] Names and posters stay on your computer, so they show without the internet
 - [x] Home, movies, series and search, with the names and pictures of episodes
@@ -89,13 +90,17 @@ The app today, with made-up titles:
 | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | <img src="docs/assets/app-movies.png" alt="The Movies page, with posters in a grid" /> | <img src="docs/assets/app-movie.png" alt="The page of a movie, with its poster, its description and a Play button" /> |
 
-| When an episode ends                                                                                 | Search                                                                                                     |
-| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| <img src="docs/assets/app-next.png" alt="The next episode, with a Play button and a Close button" /> | <img src="docs/assets/app-search.png" alt="The Search page with four titles that have the word lantern" /> |
+| When an episode ends                                                                                 | Search                                                                                                               |
+| ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| <img src="docs/assets/app-next.png" alt="The next episode, with a Play button and a Close button" /> | <img src="docs/assets/app-search.png" alt="The search bar at the top, and four titles that have the word lantern" /> |
 
 | A set, with the part that is missing                                                                           | Needs your help                                                                          |
 | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | <img src="docs/assets/app-set.png" alt="A movie set that is open, with a card for the part that is missing" /> | <img src="docs/assets/app-help.png" alt="The list of titles and files that need help" /> |
+
+| The episodes that are missing                                                                                          | The same universe                                                                                                            |
+| ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| <img src="docs/assets/app-missing.png" alt="The page of a series, with a dashed row for an episode that is missing" /> | <img src="docs/assets/app-universe.png" alt="Series of the same story world, two of them dashed because they are missing" /> |
 
 | Choosing the folders                                                                                        | Settings                                                                                              |
 | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -150,13 +155,14 @@ docs              architecture, TMDB, TrackIt, design, development, CI/CD
 This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved
 by TMDB.
 
-## Copyright
+## License
 
-**Copyright © 2026 Khaled Elmasry. All rights reserved.**
+**Copyright © 2026 Khaled Elmasry.** Forgaya has the
+[GNU Affero General Public License, version 3 only](LICENSE) (AGPL-3.0-only).
 
-This code is public so that it can be seen, not so that it can be used. It is not open source.
-Without written permission, you may not use, run, copy, change, share or build on any part of it.
-The full words are in [LICENSE](LICENSE).
+You may use, change and share this code. If you share it, or run a changed copy as a service, keep
+the copyright and give the people who use it your full code under this same license. It comes with
+no warranty.
 
 Libraries, the Inter font, the TMDB logo and the names VLC, TMDB and Windows belong to their owners.
 Forgaya is not connected to any of them.

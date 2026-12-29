@@ -1,14 +1,13 @@
 {
   "app": {
     "name": "Forgaya",
-    "rights": "Copyright © 2026 Khaled Elmasry. All rights reserved."
+    "rights": "Copyright © 2026 Khaled Elmasry. Free software under the AGPL-3.0 license, with no warranty."
   },
   "sidebar": {
     "label": "Main",
     "home": "Home",
     "movies": "Movies",
     "series": "Series",
-    "search": "Search",
     "settings": "Settings"
   },
   "count": {
@@ -85,7 +84,19 @@
     "seasonWatched": "$t(count.episodes, {\"count\": {{episodes}} }), watched",
     "seasonZipped": "still zipped",
     "years": "{{from}} to {{to}}",
-    "watched": "{{watched}} of {{all}} watched"
+    "watched": "{{watched}} of {{all}} watched",
+    "episodesMissing_one": "{{count}} episode missing",
+    "episodesMissing_other": "{{count}} episodes missing",
+    "seasonsMissing_one": "{{count}} season missing",
+    "seasonsMissing_other": "{{count}} seasons missing",
+    "bothMissing": "$t(count.seasons, {\"count\": {{seasons}} }) and $t(count.episodes, {\"count\": {{episodes}} }) missing",
+    "withMissing": "{{facts}}, {{missing}}",
+    "seasonEpisodesMissing": "$t(count.episodes, {\"count\": {{episodes}} }), {{missing}} missing",
+    "seasonMissing": "you don’t have it",
+    "missingSeason": "You don’t have this season.",
+    "missingEpisode": "You don’t have it",
+    "universe": "In the same universe",
+    "universeHolds": "{{name}}: you have {{have}} of {{all}} series"
   },
   "episode": {
     "short": "S{{season}} E{{numbers}}",
@@ -116,14 +127,11 @@
   "search": {
     "title": "Search",
     "back": "Back to search",
-    "label": "Name of a movie, a set or a series",
-    "hintTitle": "Find a title by its name",
-    "hintText": "Type any part of it, as it is on the poster or in your files.",
+    "label": "Search your movies and series",
+    "clear": "Clear the search",
     "nothing": "Nothing has this name. Try fewer letters, or the name in another language.",
     "more_one": "And {{count}} more. Type more of the name to find it.",
-    "more_other": "And {{count}} more. Type more of the name to find them.",
-    "emptyTitle": "Nothing to search yet",
-    "emptyText": "Once your library has titles, you can find them here by name."
+    "more_other": "And {{count}} more. Type more of the name to find them."
   },
   "settings": {
     "title": "Settings",
@@ -139,7 +147,9 @@
     "found_one": "{{count}} file added, {{changed}} changed, {{removed}} removed. The scan took {{seconds, number(maximumFractionDigits: 2; minimumFractionDigits: 1)}} seconds.",
     "found_other": "{{count}} files added, {{changed}} changed, {{removed}} removed. The scan took {{seconds, number(maximumFractionDigits: 2; minimumFractionDigits: 1)}} seconds.",
     "aboutTitle": "About",
-    "version": "Version {{version}}"
+    "version": "Version {{version}}",
+    "licenses": "Licenses of the parts in Forgaya",
+    "licensesMissing": "The licenses can not be read. Install Forgaya again."
   },
   "updates": {
     "readyTitle": "Forgaya {{version}} is ready",

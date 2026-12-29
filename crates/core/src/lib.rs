@@ -6,11 +6,13 @@
 mod account;
 mod library;
 mod matching;
+mod missing;
 mod names;
 mod playback;
 mod same_titles;
 mod shelf;
 mod subtitles;
+mod universes;
 mod watching;
 
 pub use account::{
@@ -23,11 +25,13 @@ pub use library::{
     VideoFile, sort_library,
 };
 pub use matching::{
-    Candidate, CatalogEpisode, CatalogTitle, Collection, CollectionPart, Knowledge, KnownTitle,
-    MatchState, TitleKey, TitleKind, Verdict, WantedTitle, decide, is_poster_name,
+    Candidate, CatalogEpisode, CatalogTitle, Collection, CollectionPart, GuideEpisode, Knowledge,
+    KnownTitle, MatchState, TitleKey, TitleKind, Verdict, WantedTitle, decide, is_poster_name,
 };
+pub use missing::{MissingEpisodes, MissingSeason};
 pub use playback::PlaybackPosition;
 pub use same_titles::{Names, SameTitles, join_same_titles};
 pub use shelf::{KnownMovie, MovieCard, MovieSet, arrange_movies};
 pub use subtitles::english_first;
+pub use universes::{KnownUniverse, Universe, UniverseSeries, Universes};
 pub use watching::{EpisodePlace, Progress, VideoKey, Watch, episode_after, next_episode};

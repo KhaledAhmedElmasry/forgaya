@@ -17,7 +17,6 @@ export function Sidebar() {
       <SidebarLink to="/" icon="home" label={t('sidebar.home')} />
       <SidebarLink to="/movies" icon="movies" label={t('sidebar.movies')} />
       <SidebarLink to="/series" icon="series" label={t('sidebar.series')} />
-      <SidebarLink to="/search" icon="search" label={t('sidebar.search')} />
       <div className="flex-1" />
       <SidebarLink to="/settings" icon="settings" label={t('sidebar.settings')} />
     </nav>

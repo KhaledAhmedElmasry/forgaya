@@ -1,5 +1,5 @@
-import { screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { expect, test } from 'vitest';
 import type { Library } from '@/shared/bridge/library';
 import {
@@ -25,30 +25,76 @@ const LIBRARY: Partial<Library> = {
   series: [series('Lantern Street', 2013, [season(1, [1])])],
 };
 
-async function openSearch(parts = LIBRARY) {
+async function openSearch(parts = LIBRARY, address = '#/') {
   rustAnswers({
     library: () => madeUpLibrary(parts),
     check_library: () => NOTHING_NEW,
   });
-  openApp('#/search');
-  return {
-    user: userEvent.setup(),
-    box: await screen.findByRole('searchbox', {
-      name: 'Name of a movie, a set or a series',
-    }),
-  };
+  openApp(address);
+  return { user: userEvent.setup(), box: await findBox() };
 }
+
+const findBox = () =>
+  screen.findByRole('searchbox', { name: 'Search your movies and series' });
+const title = () => screen.getByRole('heading', { level: 1 });
+const inSidebar = (name: string) =>
+  within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name });
 
 const found = (kind = 'Movies') =>
   within(screen.getByRole('region', { name: kind }))
     .getAllByRole('link')
     .map((card) => card.getAttribute('aria-label'));
 
-test('the page is ready to type on, and says what to type', async () => {
-  const { box } = await openSearch();
+test.each(['#/movies', '#/series/title/lanternstreet?year=2013', '#/settings'])(
+  'the bar is on every page, and the first letter opens the search: %s',
+  async (address) => {
+    const { user, box } = await openSearch(LIBRARY, address);
 
+    await user.type(box, 'ferry');
+
+    expect(title()).toHaveTextContent('Search');
+    expect(found()).toEqual(['The Long Ferry 2019']);
+    expect(box).toHaveValue('ferry');
+    expect(box).toHaveFocus();
+  },
+);
+
+test('without titles there is no bar', async () => {
+  rustAnswers({ library: () => madeUpLibrary(), check_library: () => NOTHING_NEW });
+  openApp('#/movies');
+
+  expect(await screen.findByText('No movies yet')).toBeVisible();
+  expect(screen.queryByRole('searchbox')).toBeNull();
+});
+
+test.each([
+  [
+    'the cross',
+    (user: UserEvent) =>
+      user.click(screen.getByRole('button', { name: 'Clear the search' })),
+  ],
+  ['Escape', (user: UserEvent) => user.keyboard('{Escape}')],
+  ['taking the letters away', (user: UserEvent) => user.keyboard('{Backspace>3}')],
+])('%s leads back to the page before the search', async (_, clear) => {
+  const { user, box } = await openSearch(LIBRARY, '#/movies');
+  await user.type(box, 'fer');
+  expect(title()).toHaveTextContent('Search');
+
+  await clear(user);
+
+  expect(title()).toHaveTextContent('Movies');
+  expect(box).toHaveValue('');
   expect(box).toHaveFocus();
-  expect(screen.getByText('Find a title by its name')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Clear the search' })).toBeNull();
+});
+
+test('Escape in an empty bar stays on the page', async () => {
+  const { user, box } = await openSearch(LIBRARY, '#/movies');
+
+  await user.click(box);
+  await user.keyboard('{Escape} ');
+
+  expect(title()).toHaveTextContent('Movies');
 });
 
 test('movies, sets and series are found while typing, the closest first', async () => {
@@ -96,20 +142,48 @@ test('what was typed is still there after going back', async () => {
   await user.click(screen.getByRole('link', { name: 'Lantern II 2004' }));
   await user.click(await screen.findByRole('link', { name: 'Back to search' }));
 
-  const again = await screen.findByRole('searchbox');
-  expect(again).toHaveValue('lantern');
+  expect(await findBox()).toHaveValue('lantern');
   expect(found()).toContain('Lantern II 2004');
 });
 
-test('a search opened from the sidebar starts empty', async () => {
+test('another page has an empty bar, and its search starts anew', async () => {
   const { user, box } = await openSearch();
   await user.type(box, 'lantern');
 
-  await user.click(screen.getByRole('link', { name: 'Settings' }));
-  await user.click(screen.getByRole('link', { name: 'Search' }));
+  await user.click(inSidebar('Settings'));
+  expect(title()).toHaveTextContent('Settings');
+  expect(box).toHaveValue('');
 
-  expect(await screen.findByRole('searchbox')).toHaveValue('');
-  expect(screen.getByRole('searchbox')).toHaveFocus();
+  await user.type(box, 'ferry');
+  expect(found()).toEqual(['The Long Ferry 2019']);
+  await user.keyboard('{Escape}');
+  expect(title()).toHaveTextContent('Settings');
+});
+
+test('a title that was opened from the search has an empty bar', async () => {
+  const { user, box } = await openSearch();
+  await user.type(box, 'ferry');
+
+  await user.click(screen.getByRole('link', { name: 'The Long Ferry 2019' }));
+
+  expect(await screen.findByRole('heading', { name: 'The Long Ferry' })).toBeVisible();
+  expect(box).toHaveValue('');
+});
+
+test('other letters start at the top of what they find', async () => {
+  const { user, box } = await openSearch();
+  await user.type(box, 'lan');
+  screen.getByRole('main').scrollTop = 500;
+
+  await user.type(box, 't');
+
+  await waitFor(() => expect(screen.getByRole('main').scrollTop).toBe(0));
+});
+
+test('the address of the search without letters leads to Home', async () => {
+  await openSearch(LIBRARY, '#/search');
+
+  expect(inSidebar('Home')).toHaveAttribute('aria-current', 'page');
 });
 
 test('a word that is in very many names shows the first of them', async () => {

@@ -1,5 +1,5 @@
 import { type KeyboardEvent, useId, useLayoutEffect, useRef, useState } from 'react';
-import type { Season } from '@/shared/bridge/library';
+import type { MissingSeason, Season } from '@/shared/bridge/library';
 import { countEpisodes } from '@/shared/library/episodes';
 import { useText } from '@/shared/text';
 import { Icon } from '@/shared/ui/Icon';
@@ -8,7 +8,9 @@ import { useRoom } from './useRoom';
 import { useSeasonName } from './useSeasonName';
 
 type SeasonChoiceProps = {
+  /** With those that the viewer does not have. */
   seasons: Season[];
+  missing: MissingSeason[];
   /** The season that shows. */
   open: Season;
   onChoose: (season: number) => void;
@@ -21,11 +23,11 @@ const ONE_WORD = 700;
  * A drop-down list of the seasons. The list of the system itself would open in the colors
  * of the system. The keyboard stays on the button, as it does there.
  */
-export function SeasonChoice({ seasons, open, onChoose }: SeasonChoiceProps) {
+export function SeasonChoice({ seasons, missing, open, onChoose }: SeasonChoiceProps) {
   const { t } = useText();
   const id = useId();
   const nameOf = useSeasonName();
-  const factsOf = useFacts();
+  const factsOf = useFacts(missing);
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const typed = useRef({ letters: '', at: 0 });
@@ -154,7 +156,9 @@ export function SeasonChoice({ seasons, open, onChoose }: SeasonChoiceProps) {
               onClick={() => choose(index)}
               className="flex items-baseline justify-between gap-10 whitespace-nowrap rounded-control px-4 py-2 aria-selected:font-bold data-current:bg-raised"
             >
-              <span>{nameOf(season)}</span>
+              <span className={isMissing(season, missing) ? 'text-info' : ''}>
+                {nameOf(season)}
+              </span>
               <span className="sr-only">, </span>
               <span className="font-normal text-sm">{factsOf(season)}</span>
             </li>
@@ -164,6 +168,9 @@ export function SeasonChoice({ seasons, open, onChoose }: SeasonChoiceProps) {
     </div>
   );
 }
+
+const isMissing = ({ number }: Season, missing: MissingSeason[]) =>
+  missing.some((season) => season.isWhole && season.number === number);
 
 /** Scrolls the list, and never the page, until all of this one shows. */
 function showInList(list: HTMLElement | null, index: number) {
@@ -180,14 +187,24 @@ function showInList(list: HTMLElement | null, index: number) {
 }
 
 /** `8 episodes, watched` */
-function useFacts() {
+function useFacts(missing: MissingSeason[]) {
   const { t } = useText();
 
-  return ({ episodes, zips }: Season) => {
+  return ({ number, episodes, zips }: Season) => {
+    const lacks = missing.find((season) => season.number === number);
+    if (lacks?.isWhole) {
+      return t('series.seasonMissing');
+    }
     if (zips > 0) {
       return t('series.seasonZipped');
     }
     const count = countEpisodes(episodes);
+    if (lacks) {
+      return t('series.seasonEpisodesMissing', {
+        episodes: count,
+        missing: lacks.episodes.length,
+      });
+    }
     return episodes.every(({ watch }) => watch.watched)
       ? t('series.seasonWatched', { episodes: count })
       : t('count.episodes', { count });

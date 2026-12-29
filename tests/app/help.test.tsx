@@ -193,7 +193,9 @@ test('without a key, a title leads to the place to add one', async () => {
   openApp('#/movies/match/paperboats?year=2011');
 
   expect(await screen.findByRole('link', { name: 'Add your TMDB key' })).toBeVisible();
-  expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('searchbox', { name: 'Search TMDB' }),
+  ).not.toBeInTheDocument();
   await waitFor(() => expect(asked.at(-1)?.command).not.toBe('search_titles'));
 });
 

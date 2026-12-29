@@ -121,8 +121,8 @@ fn missing_parts(
     missing
 }
 
-/// A movie without a title of the catalog, so only its file says what it is.
-struct Unmatched {
+/// A movie or series without a title of the catalog, so only its file says what it is.
+pub(crate) struct Unmatched {
     words: TitleWords,
     year: Option<u16>,
     is_settled: bool,
@@ -131,15 +131,22 @@ struct Unmatched {
 impl Unmatched {
     fn of(movie: &KnownMovie) -> Option<Self> {
         movie.known.about.is_none().then(|| Self {
-            words: TitleWords::of(movie.title()),
-            year: movie.year(),
             is_settled: movie.known.is_settled(),
+            ..Self::named(movie.title(), movie.year())
         })
+    }
+
+    pub(crate) fn named(title: &str, year: Option<u16>) -> Self {
+        Self {
+            words: TitleWords::of(title),
+            year,
+            is_settled: false,
+        }
     }
 }
 
 /// Whether one of the files is named after the part, and of about the same year.
-fn may_be_there(part: &CollectionPart, unmatched: &[Unmatched]) -> bool {
+pub(crate) fn may_be_there(part: &CollectionPart, unmatched: &[Unmatched]) -> bool {
     let (words, year) = (TitleWords::of(&part.title), part.year());
 
     unmatched

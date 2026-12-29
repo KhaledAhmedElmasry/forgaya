@@ -1,7 +1,7 @@
 //! Descriptions, wide pictures and the episodes of a series.
 
 use forgaya_actions::{CatalogError, PictureKind, SeriesDetails, TitleCatalog};
-use forgaya_core::{CatalogEpisode, CatalogTitle, TitleKind};
+use forgaya_core::{CatalogEpisode, CatalogTitle, GuideEpisode, TitleKind};
 
 use super::server::{Answer, Server};
 use super::{KEY, tmdb};
@@ -9,6 +9,15 @@ use super::{KEY, tmdb};
 /// A series in the shape of TMDB's documentation, with this in the place of its status
 /// and its seasons.
 fn series_with(status: &str, seasons: &str) -> Answer {
+    let list = r#""seasons": [{"air_date": "2008-01-20", "episode_count": 7, "id": 1,
+        "name": "Season 1", "overview": "", "poster_path": null, "season_number": 1,
+        "vote_average": 8.3}],"#;
+    // A test can bring a list of its own.
+    let list = if seasons.contains(r#""seasons":"#) {
+        ""
+    } else {
+        list
+    };
     Answer::json(&format!(
         r#"{{
           "adult": false, "backdrop_path": "/wide.jpg", "created_by": [], "episode_run_time": [],
@@ -19,8 +28,7 @@ fn series_with(status: &str, seasons: &str) -> Answer {
           "name": "Harbor Patrol", "next_episode_to_air": null, "networks": [],
           "number_of_episodes": 62, "number_of_seasons": 5, "original_name": "Harbor Patrol",
           "overview": "Two boats keep a harbor safe.", "popularity": 1.5, "poster_path": "/h.jpg",
-          "seasons": [{{"air_date": "2008-01-20", "episode_count": 7, "id": 1, "name": "Season 1",
-            "overview": "", "poster_path": null, "season_number": 1, "vote_average": 8.3}}],
+          {list}
           "status": {status}, "tagline": "", "type": "Scripted", "vote_count": 20 {seasons}
         }}"#
     ))
@@ -270,4 +278,61 @@ fn twenty_long_seasons_fit_in_one_answer() {
     let server = Server::with(vec![series_with("null", &padding)]);
 
     assert!(tmdb(&server).series(5, &[1]).is_ok());
+}
+
+#[test]
+fn the_guide_of_a_series_has_all_its_episodes_and_their_dates() {
+    let server = Server::with(vec![series_with(
+        r#""Returning Series""#,
+        r#", "seasons": [{"season_number": 0}, {"season_number": 1}, {"season_number": 2}],
+        "season/1": {"episodes": [
+            {"episode_number": 1, "name": "Low Water", "air_date": "2009-03-08"},
+            {"episode_number": 2, "name": "", "air_date": ""}]},
+        "season/2": {"episodes": [{"episode_number": 1, "air_date": null}]}"#,
+    )]);
+
+    let guide = tmdb(&server).guide(5).unwrap();
+
+    let episode = |season, number, title: Option<&str>, released: Option<&str>| GuideEpisode {
+        season,
+        number,
+        title: title.map(str::to_owned),
+        released: released.map(str::to_owned),
+    };
+    assert_eq!(
+        guide,
+        [
+            episode(1, 1, Some("Low Water"), Some("2009-03-08")),
+            episode(1, 2, None, None),
+            episode(2, 1, None, None),
+        ]
+    );
+    let asked = server.asked();
+    assert_eq!(asked.len(), 1);
+    assert!(asked[0].contains("season%2F1%2C") && asked[0].contains("season%2F20&"));
+}
+
+// Some shows call their seasons by the year.
+#[test]
+fn the_guide_asks_again_only_for_seasons_that_were_not_in_the_first_answer() {
+    let season =
+        |number: u16| format!(r#""season/{number}": {{"episodes": [{{"episode_number": 1}}]}}"#);
+    let server = Server::with(vec![
+        series_with(
+            "null",
+            &format!(
+                r#", "seasons": [{{"season_number": 1}}, {{"season_number": 2024}}], {}"#,
+                season(1)
+            ),
+        ),
+        series_with("null", &format!(", {}", season(2024))),
+    ]);
+
+    let guide = tmdb(&server).guide(5).unwrap();
+
+    let seasons: Vec<_> = guide.iter().map(|episode| episode.season).collect();
+    assert_eq!(seasons, [1, 2024]);
+    let asked = server.asked();
+    assert_eq!(asked.len(), 2);
+    assert!(asked[1].contains("append_to_response=season%2F2024&"));
 }

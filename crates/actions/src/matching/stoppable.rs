@@ -1,4 +1,4 @@
-use forgaya_core::{Collection, TitleKind};
+use forgaya_core::{Collection, GuideEpisode, TitleKind};
 
 use super::{CatalogError, PictureKind, SearchHit, SeriesDetails, TitleCatalog, TitleDetails};
 
@@ -39,6 +39,10 @@ impl TitleCatalog for Stoppable<'_> {
 
     fn series(&self, id: u32, seasons: &[u16]) -> Result<SeriesDetails, CatalogError> {
         self.catalog()?.series(id, seasons)
+    }
+
+    fn guide(&self, id: u32) -> Result<Vec<GuideEpisode>, CatalogError> {
+        self.catalog()?.guide(id)
     }
 
     fn picture(&self, kind: PictureKind, name: &str) -> Result<Vec<u8>, CatalogError> {

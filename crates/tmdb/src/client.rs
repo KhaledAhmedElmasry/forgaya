@@ -1,10 +1,11 @@
 use std::fmt;
+use std::ops::RangeInclusive;
 use std::time::Duration;
 
 use forgaya_actions::{
     CatalogError, PictureKind, SearchHit, SeriesDetails, TitleCatalog, TitleDetails,
 };
-use forgaya_core::{Collection, TitleKind, is_poster_name};
+use forgaya_core::{Collection, GuideEpisode, TitleKind, is_poster_name};
 use serde::de::DeserializeOwned;
 use ureq::http::{Response, StatusCode};
 use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
@@ -22,6 +23,8 @@ const TIMEOUT: Duration = Duration::from_secs(20);
 const PATIENCE: Duration = Duration::from_secs(10);
 /// TMDB adds no more than this to one answer.
 const SEASONS_AT_ONCE: usize = 20;
+/// Those that most series have.
+const FIRST_SEASONS: RangeInclusive<u16> = 1..=20;
 const MEGABYTE: u64 = 1024 * 1024;
 const LARGEST_ANSWER: u64 = 10 * MEGABYTE;
 /// Seasons are long, because everyone who worked on an episode is named in them.
@@ -122,7 +125,7 @@ impl Tmdb {
 
 impl Tmdb {
     /// A series with all episodes of up to 20 seasons, in one question.
-    fn some_seasons(&self, id: u32, seasons: &[u16]) -> Result<SeriesDetails, CatalogError> {
+    fn some_seasons(&self, id: u32, seasons: &[u16]) -> Result<SeriesAnswer, CatalogError> {
         let added: Vec<_> = seasons.iter().map(|n| format!("season/{n}")).collect();
         let added = added.join(",");
         let mut words = vec![("language", "en-US")];
@@ -130,7 +133,11 @@ impl Tmdb {
             words.push(("append_to_response", &added));
         }
 
-        self.read::<SeriesAnswer>(&format!("tv/{id}"), &words, LARGEST_SERIES)?
+        self.read(&format!("tv/{id}"), &words, LARGEST_SERIES)
+    }
+
+    fn some_details(&self, id: u32, seasons: &[u16]) -> Result<SeriesDetails, CatalogError> {
+        self.some_seasons(id, seasons)?
             .into_details()
             .ok_or_else(without_a_name)
     }
@@ -182,13 +189,29 @@ impl TitleCatalog for Tmdb {
 
     fn series(&self, id: u32, seasons: &[u16]) -> Result<SeriesDetails, CatalogError> {
         let (first, others) = seasons.split_at(seasons.len().min(SEASONS_AT_ONCE));
-        let mut details = self.some_seasons(id, first)?;
+        let mut details = self.some_details(id, first)?;
         for seasons in others.chunks(SEASONS_AT_ONCE) {
             details
                 .episodes
-                .extend(self.some_seasons(id, seasons)?.episodes);
+                .extend(self.some_details(id, seasons)?.episodes);
         }
         Ok(details)
+    }
+
+    /// Most series have fewer seasons than fit in one question, so the first one asks for
+    /// that many without knowing how many there are.
+    fn guide(&self, id: u32) -> Result<Vec<GuideEpisode>, CatalogError> {
+        let answer = self.some_seasons(id, &FIRST_SEASONS.collect::<Vec<_>>())?;
+        let others: Vec<_> = answer
+            .seasons()
+            .filter(|season| *season > *FIRST_SEASONS.end())
+            .collect();
+
+        let mut guide: Vec<_> = answer.into_guide().collect();
+        for seasons in others.chunks(SEASONS_AT_ONCE) {
+            guide.extend(self.some_seasons(id, seasons)?.into_guide());
+        }
+        Ok(guide)
     }
 
     fn picture(&self, kind: PictureKind, name: &str) -> Result<Vec<u8>, CatalogError> {

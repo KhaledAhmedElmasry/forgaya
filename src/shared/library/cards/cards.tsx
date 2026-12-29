@@ -2,6 +2,7 @@ import { memo } from 'react';
 import type { Movie, MovieSet, Series } from '@/shared/bridge/library';
 import { useText } from '@/shared/text';
 import { isAllWatched } from '../episodes';
+import { useMissingWords } from '../missing';
 import { Poster } from '../Poster';
 import { linkToSet, linkToTitle, needsHelp } from '../titles';
 import { Card, COVER } from './Card';
@@ -34,20 +35,30 @@ type SeriesCardProps = {
   isFromSearch?: boolean;
 };
 
-export const SeriesCard = memo(({ series, isFromSearch = false }: SeriesCardProps) => (
-  <Card
-    to={linkToTitle(series.key)}
-    title={series.title}
-    detail={series.year}
-    isWatched={isAllWatched(series)}
-    asksForHelp={needsHelp(series)}
-    isFromSearch={isFromSearch}
-  >
-    <span className={`${COVER} aspect-2/3`}>
-      <Poster file={series.poster} icon="series" />
-    </span>
-  </Card>
-));
+export const SeriesCard = memo(({ series, isFromSearch = false }: SeriesCardProps) => {
+  const { t } = useText();
+  const missing = useMissingWords().short(series);
+  const { year } = series;
+  const detail =
+    year === null || missing === null
+      ? (missing ?? year)
+      : t('series.withMissing', { facts: year, missing });
+
+  return (
+    <Card
+      to={linkToTitle(series.key)}
+      title={series.title}
+      detail={detail}
+      isWatched={isAllWatched(series)}
+      asksForHelp={needsHelp(series)}
+      isFromSearch={isFromSearch}
+    >
+      <span className={`${COVER} aspect-2/3`}>
+        <Poster file={series.poster} icon="series" />
+      </span>
+    </Card>
+  );
+});
 
 type SetCardProps = {
   set: MovieSet;

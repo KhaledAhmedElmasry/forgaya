@@ -1,5 +1,5 @@
 import { Navigate } from 'react-router';
-import type { Series } from '@/shared/bridge/library';
+import type { Season, Series } from '@/shared/bridge/library';
 import { Actions } from '@/shared/library/details/Actions';
 import { HowFar } from '@/shared/library/details/HowFar';
 import { TitleDetails } from '@/shared/library/details/TitleDetails';
@@ -14,6 +14,7 @@ import {
   usePlaceWords,
   videoOf,
 } from '@/shared/library/episodes';
+import { useMissingWords } from '@/shared/library/missing';
 import { linkToTitle } from '@/shared/library/titles';
 import { useOpenTitle } from '@/shared/library/useOpenTitle';
 import { WayBack } from '@/shared/library/WayBack';
@@ -23,6 +24,7 @@ import { useText } from '@/shared/text';
 import { useKept } from '@/shared/visits/visit';
 import { SeasonChoice } from './SeasonChoice';
 import { SeasonPart } from './SeasonPart';
+import { UniversePart } from './UniversePart';
 import { useOverviews } from './useOverviews';
 
 /** What a series is, how far the viewer is with it, and its episodes. */
@@ -47,11 +49,12 @@ function SeriesDetails({ series }: SeriesDetailsProps) {
   const [chosen, choose] = useKept<number | null>('season', null);
   const overviewOf = useOverviews(series);
 
-  const seasons = inOrder(series.seasons);
+  const seasons = withMissing(series);
   const numbered = (number: number | null | undefined) =>
     seasons.find((season) => season.number === number);
   // Until the viewer chooses one, the page follows the episode that comes next.
-  const open = numbered(chosen) ?? numbered(series.next?.season) ?? seasons[0];
+  const open =
+    numbered(chosen) ?? numbered(series.next?.season) ?? inOrder(series.seasons)[0];
 
   return (
     <div className="flex flex-col gap-8">
@@ -65,7 +68,12 @@ function SeriesDetails({ series }: SeriesDetailsProps) {
       {open && (
         <div className="flex flex-col gap-5">
           {seasons.length > 1 && (
-            <SeasonChoice seasons={seasons} open={open} onChoose={choose} />
+            <SeasonChoice
+              seasons={seasons}
+              missing={series.missing}
+              open={open}
+              onChoose={choose}
+            />
           )}
           <SeasonPart
             key={open.number}
@@ -78,8 +86,19 @@ function SeriesDetails({ series }: SeriesDetailsProps) {
           />
         </div>
       )}
+      <UniversePart series={series} />
     </div>
   );
+}
+
+/** All seasons, and in their places those that are missing, with no episodes in them. */
+function withMissing({ seasons, missing }: Series): Season[] {
+  const whole = missing.filter(({ isWhole }) => isWhole);
+  const all = [
+    ...seasons,
+    ...whole.map(({ number }) => ({ number, episodes: [], zips: 0 })),
+  ];
+  return inOrder(all.sort((a, b) => a.number - b.number));
 }
 
 function useHolds(seasons: number, episodes: number) {
@@ -93,8 +112,16 @@ function useHolds(seasons: number, episodes: number) {
     : t('series.holds', { seasons, episodes });
 }
 
-/** `2021 to 2024, 3 seasons, 26 episodes` */
+/** `2021 to 2024, 3 seasons, 26 episodes, 1 season missing` */
 function useFacts(series: Series) {
+  const { t } = useText();
+  const missing = useMissingWords().all(series);
+  const facts = useYearsAndHolds(series);
+
+  return missing === null ? facts : t('series.withMissing', { facts, missing });
+}
+
+function useYearsAndHolds(series: Series) {
   const { t } = useText();
   const { year, lastYear } = series;
 

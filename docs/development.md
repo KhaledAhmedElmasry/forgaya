@@ -1,8 +1,5 @@
 # Development
 
-These commands are for the owner and for anyone with their written permission. See
-[LICENSE](../LICENSE).
-
 You need [Rust](https://rustup.rs), [Node.js 22](https://nodejs.org) or newer,
 [pnpm](https://pnpm.io/installation), and Microsoft’s C++ Build Tools, as
 [Tauri explains](https://v2.tauri.app/start/prerequisites/). Then:
@@ -118,12 +115,13 @@ matches the installed Edge. Pictures of each page are saved in `tests/e2e/pictur
 The tests make their own folders and keep their data apart. These names in the environment do this,
 and only a debug build looks for them:
 
-| Name                   | What it does                                                                                                                                             |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `FORGAYA_TEST_DATA`    | The folder for the saved data. With it, the TMDB key and the sign-in to TrackIt are kept in memory only, so no test touches the real password store      |
-| `FORGAYA_TEST_TMDB`    | The address of the server to ask in place of TMDB, such as `http://127.0.0.1:5000`. It counts only beside the first. Without it, TMDB can not be reached |
-| `FORGAYA_TEST_TRACKIT` | The address of the server to ask in place of TrackIt. It counts only beside the first. Without it, TrackIt can not be reached                            |
-| `FORGAYA_TEST_VLC`     | The full path of a program to open in place of VLC. It counts only beside the first. Without it, VLC is not there                                        |
+| Name                     | What it does                                                                                                                                             |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FORGAYA_TEST_DATA`      | The folder for the saved data. With it, the TMDB key and the sign-in to TrackIt are kept in memory only, so no test touches the real password store      |
+| `FORGAYA_TEST_TMDB`      | The address of the server to ask in place of TMDB, such as `http://127.0.0.1:5000`. It counts only beside the first. Without it, TMDB can not be reached |
+| `FORGAYA_TEST_TRACKIT`   | The address of the server to ask in place of TrackIt. It counts only beside the first. Without it, TrackIt can not be reached                            |
+| `FORGAYA_TEST_UNIVERSES` | The story worlds to know, in the shape of `crates/core/src/universes.txt`. It counts only beside the first. Without it, there are none                   |
+| `FORGAYA_TEST_VLC`       | The full path of a program to open in place of VLC. It counts only beside the first. Without it, VLC is not there                                        |
 
 `FORGAYA_TEST_UPDATES`, `FORGAYA_TEST_UPDATE_KEY` and `FORGAYA_TEST_PROGRAM` do the same for
 updates: where `latest.json` is, the public key to check with, and a file that stands in for the

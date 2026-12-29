@@ -12,7 +12,9 @@ use forgaya_actions::{
     FolderReader, KeyVault, LibraryFolders, LibraryStore, MatchStore, NowPlaying, Player,
     ProgressStore, check_library, choose_folders, saved_library,
 };
-use forgaya_core::{Knowledge, Library, arrange_movies, join_same_titles};
+use forgaya_core::{
+    Knowledge, Library, MissingEpisodes, Universes, arrange_movies, join_same_titles,
+};
 use forgaya_folders::DiskFolders;
 use forgaya_store::{PosterFiles, SqliteStore};
 use forgaya_tmdb::Addresses;
@@ -33,6 +35,8 @@ pub struct AppParts {
     pub vault: Box<dyn KeyVault>,
     pub tmdb: Addresses,
     pub find_player: FindPlayer,
+    /// The story worlds whose series are looked for.
+    pub universes: Universes,
 }
 
 pub struct AppLibrary {
@@ -73,17 +77,26 @@ impl AppLibrary {
             return Ok(None);
         };
         let progress = store.progress()?;
-        let (library, same) = join_same_titles(library, &knowledge, &progress);
+        let (mut library, same) = join_same_titles(library, &knowledge, &progress);
         let progress = progress.joined(&same);
         let posters = self.posters.list()?;
         let today = OffsetDateTime::now_utc().date().to_string();
 
+        let movies = std::mem::take(&mut library.movies);
         let shown = Shown {
             knowledge: &knowledge,
             progress: &progress,
             posters: &posters,
+            missing: &MissingEpisodes::of(&library, &knowledge, &today),
         };
 
+        let universes = self
+            .parts
+            .universes
+            .in_library(&library, &knowledge, &today)
+            .into_iter()
+            .map(|universe| shown.universe(universe))
+            .collect();
         let mut series: Vec<_> = library
             .series
             .iter()
@@ -93,11 +106,12 @@ impl AppLibrary {
 
         Ok(Some(LibraryMessage {
             folders: (&folders).into(),
-            movies: arrange_movies(library.movies, &knowledge, &today)
+            movies: arrange_movies(movies, &knowledge, &today)
                 .into_iter()
                 .map(|card| shown.card(card))
                 .collect(),
             series,
+            universes,
             unclear: library
                 .unclear
                 .into_iter()

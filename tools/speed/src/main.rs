@@ -37,7 +37,7 @@ use forgaya_actions::{
     PlayerSession, ProgressStore, check_library, choose_folders, saved_library,
 };
 use forgaya_core::{
-    EpisodePlace, Library, PlaybackPosition, Series, TitleKey, VideoKey, sort_library,
+    EpisodePlace, Library, PlaybackPosition, Series, TitleKey, Universes, VideoKey, sort_library,
 };
 use forgaya_folders::DiskFolders;
 use forgaya_store::SqliteStore;
@@ -125,6 +125,7 @@ fn measure_answers(data: &Path, library: &Library) -> Answer<()> {
             pictures: String::new(),
         },
         find_player: Box::new(move || Some(Box::new(ShortPlayer(opened.clone())))),
+        universes: Universes::real().clone(),
     });
 
     show(

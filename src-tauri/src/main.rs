@@ -18,6 +18,7 @@ use std::thread;
 use app_account::{AccountParts, AppAccount, Pace};
 use app_library::{AppLibrary, AppParts, FindPlayer, posters_folder, saved_data};
 use app_updates::{AppUpdates, UpdateParts};
+use forgaya_core::Universes;
 use forgaya_tmdb::Addresses;
 use forgaya_trackit::ADDRESS as TRACKIT;
 use forgaya_vault::SystemVault;
@@ -152,6 +153,7 @@ fn real_parts(app: &App) -> tauri::Result<(AppParts, AccountParts)> {
         tmdb: Addresses::default(),
         // It is looked for each time, so it can be installed while Forgaya is open.
         find_player: vlc_at(find_vlc),
+        universes: Universes::real().clone(),
     };
     Ok((library, account))
 }
@@ -161,7 +163,7 @@ fn vlc_at(find: impl Fn() -> Option<PathBuf> + Send + Sync + 'static) -> FindPla
 }
 
 /// The tests of the window keep their data in a folder of their own, their passwords in
-/// memory, and ask their own small servers instead of TMDB and TrackIt. In place of VLC they can name
+/// memory, know only story worlds that are made up, and ask their own small servers instead of TMDB and TrackIt. In place of VLC they can name
 /// another program, and without one there is no VLC. So they never touch a real library,
 /// a real key or a real account. An installed app does not have this.
 #[cfg(debug_assertions)]
@@ -183,6 +185,9 @@ fn test_parts() -> Option<(AppParts, AccountParts)> {
             pictures: format!("{tmdb}/t/p"),
         },
         find_player: vlc_at(move || vlc.clone().filter(|vlc| vlc.is_file())),
+        universes: Universes::from_list(
+            &std::env::var("FORGAYA_TEST_UNIVERSES").unwrap_or_default(),
+        ),
     };
     Some((library, account))
 }
