@@ -26,6 +26,9 @@ pub(crate) fn arguments(request: &PlayRequest, endpoint: &Endpoint) -> Vec<OsStr
         "--no-play-and-pause".into(),
         "--playlist-autostart".into(),
         "--play-and-exit".into(),
+        // It makes the list of pictures anew in its memory, when a damaged AVI has none. By
+        // itself it asks first. The file stays as it is.
+        "--avi-index=3".into(),
         "--extraintf=http".into(),
         "--http-host=127.0.0.1".into(),
         format!("--http-port={}", endpoint.port),
@@ -171,6 +174,13 @@ mod tests {
                  #file:///films/%D8%B5%D9%88%D8%AA.srt",
             ]
         );
+    }
+
+    #[test]
+    fn vlc_repairs_a_damaged_video_by_itself_and_only_that() {
+        let arguments = arguments_for(Duration::ZERO);
+
+        assert_eq!(value_of(&arguments, "--avi-index"), Some("3"));
     }
 
     #[test]
