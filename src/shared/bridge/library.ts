@@ -84,6 +84,21 @@ export type Series = Title & {
   seasons: Season[];
   /** The episode that Continue plays, or `null` when all is watched. */
   next: EpisodePlace | null;
+  /** The seasons with episodes that came out and that the viewer does not have. */
+  missing: MissingSeason[];
+};
+
+export type MissingSeason = {
+  number: number;
+  /** The viewer has nothing of this season. */
+  isWhole: boolean;
+  /** In their order, and never empty. */
+  episodes: MissingEpisode[];
+};
+
+export type MissingEpisode = {
+  number: number;
+  title: string | null;
 };
 
 /** One copy of a movie or an episode. */

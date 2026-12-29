@@ -85,7 +85,17 @@
     "seasonWatched": "$t(count.episodes, {\"count\": {{episodes}} }), watched",
     "seasonZipped": "still zipped",
     "years": "{{from}} to {{to}}",
-    "watched": "{{watched}} of {{all}} watched"
+    "watched": "{{watched}} of {{all}} watched",
+    "episodesMissing_one": "{{count}} episode missing",
+    "episodesMissing_other": "{{count}} episodes missing",
+    "seasonsMissing_one": "{{count}} season missing",
+    "seasonsMissing_other": "{{count}} seasons missing",
+    "bothMissing": "$t(count.seasons, {\"count\": {{seasons}} }) and $t(count.episodes, {\"count\": {{episodes}} }) missing",
+    "withMissing": "{{facts}}, {{missing}}",
+    "seasonEpisodesMissing": "$t(count.episodes, {\"count\": {{episodes}} }), {{missing}} missing",
+    "seasonMissing": "you don’t have it",
+    "missingSeason": "You don’t have this season.",
+    "missingEpisode": "You don’t have it"
   },
   "episode": {
     "short": "S{{season}} E{{numbers}}",

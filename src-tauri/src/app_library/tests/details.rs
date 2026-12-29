@@ -9,7 +9,7 @@ fn harbor() -> FakeTmdb {
     let episode = |season: u16, number: u16| {
         json!({
             "episode_number": number, "season_number": season, "runtime": 42,
-            "name": format!("Watch {number}"), "overview": "Something happens.",
+            "name": format!("Watch {number}"), "air_date": "2008-01-20", "overview": "Something happens.",
             "still_path": format!("/s{season}e{number}.jpg"),
         })
     };
@@ -19,6 +19,7 @@ fn harbor() -> FakeTmdb {
         "poster_path": "/5.jpg", "backdrop_path": "/wide5.jpg", "overview": "Two boats.",
         "season/0": { "episodes": [episode(0, 1)] },
         "season/1": { "episodes": [episode(1, 1), episode(1, 2), episode(1, 3)] },
+        "season/2": { "episodes": [episode(2, 1)] },
     });
     let movie = json!({
         "id": 1, "title": "Paper Boats", "original_title": "Paper Boats", "runtime": 139,
@@ -37,12 +38,19 @@ fn harbor() -> FakeTmdb {
 }
 
 fn harbor_app(tmdb: &FakeTmdb) -> (TempDir, AppLibrary) {
-    let (disk, _) = app_with(&[
-        "Films/Paper Boats (2011).mkv",
-        "Shows/Harbor Patrol/S00E01.mkv",
-        "Shows/Harbor Patrol/S01E02.mkv",
-        "Shows/Harbor Patrol/S01E09.mkv",
-    ]);
+    harbor_app_with(
+        tmdb,
+        &[
+            "Films/Paper Boats (2011).mkv",
+            "Shows/Harbor Patrol/S00E01.mkv",
+            "Shows/Harbor Patrol/S01E02.mkv",
+            "Shows/Harbor Patrol/S01E09.mkv",
+        ],
+    )
+}
+
+fn harbor_app_with(tmdb: &FakeTmdb, files: &[&str]) -> (TempDir, AppLibrary) {
+    let (disk, _) = app_with(files);
     let app = start(&disk, &tmdb.address);
     app.choose(&folders(&disk)).unwrap();
     app.check().unwrap();
@@ -205,5 +213,39 @@ fn an_update_from_version_0_3_keeps_the_names_and_brings_the_details() {
             .iter()
             .any(|asked| asked.contains("search") || asked.ends_with("/w342/1.jpg")),
         "{asked:?}"
+    );
+}
+
+#[test]
+fn the_seasons_and_episodes_that_are_missing_are_on_the_screen() {
+    let tmdb = harbor();
+    let (_disk, app) = harbor_app_with(
+        &tmdb,
+        &[
+            "Films/Paper Boats (2011).mkv",
+            "Shows/Harbor Patrol/S01E02.mkv",
+        ],
+    );
+    assert_eq!(library(&app)["series"][0]["missing"], json!([]));
+
+    app.match_titles(&|_| {}).unwrap();
+
+    assert_eq!(
+        library(&app)["series"][0]["missing"],
+        json!([
+            {
+                "number": 1,
+                "isWhole": false,
+                "episodes": [
+                    { "number": 1, "title": "Watch 1" },
+                    { "number": 3, "title": "Watch 3" },
+                ],
+            },
+            {
+                "number": 2,
+                "isWhole": true,
+                "episodes": [{ "number": 1, "title": "Watch 1" }],
+            },
+        ])
     );
 }

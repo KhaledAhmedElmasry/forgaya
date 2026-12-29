@@ -162,6 +162,7 @@ fn from_choosing_the_folders_to_the_library_on_the_screen() {
                 "isPutAway": false,
                 "lastYear": null,
                 "next": { "season": 1, "episode": 1 },
+                "missing": [],
                 "seasons": [{
                     "number": 1,
                     "episodes": [{

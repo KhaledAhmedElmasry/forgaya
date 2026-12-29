@@ -2,8 +2,8 @@ use std::path::PathBuf;
 
 use forgaya_core::{
     CatalogEpisode, CollectionPart, Episode, EpisodePlace, Knowledge, KnownMovie, KnownTitle,
-    MatchState, MovieCard, MovieSet, Progress, Season, Series, TitleKey, VideoFile, VideoKey,
-    next_episode,
+    MatchState, MissingEpisodes, MissingSeason, MovieCard, MovieSet, Progress, Season, Series,
+    TitleKey, VideoFile, VideoKey, next_episode,
 };
 use forgaya_store::SavedPosters;
 use serde::Serialize;
@@ -72,6 +72,23 @@ pub struct SeriesMessage {
     seasons: Vec<SeasonMessage>,
     /// The episode that Continue plays.
     next: Option<PlaceMessage>,
+    /// The seasons with episodes that the viewer does not have.
+    missing: Vec<MissingSeasonMessage>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct MissingSeasonMessage {
+    number: u16,
+    /// The viewer has nothing of this season.
+    is_whole: bool,
+    episodes: Vec<MissingEpisodeMessage>,
+}
+
+#[derive(Debug, Serialize)]
+struct MissingEpisodeMessage {
+    number: u16,
+    title: Option<String>,
 }
 
 /// A movie or a series of the viewer, by its real name if that is known.
@@ -120,6 +137,7 @@ pub struct Shown<'a> {
     pub knowledge: &'a Knowledge,
     pub progress: &'a Progress,
     pub posters: &'a SavedPosters,
+    pub missing: &'a MissingEpisodes<'a>,
 }
 
 impl Shown<'_> {
@@ -150,6 +168,12 @@ impl Shown<'_> {
                 .seasons
                 .iter()
                 .map(|season| self.season(&key, season, episodes))
+                .collect(),
+            missing: self
+                .missing
+                .in_series(series)
+                .into_iter()
+                .map(MissingSeasonMessage::from)
                 .collect(),
             title: self.title(&key, &series.title, series.year, &known, files),
         }
@@ -286,6 +310,23 @@ impl Shown<'_> {
 impl SeriesMessage {
     pub fn title(&self) -> &str {
         &self.title.title
+    }
+}
+
+impl From<MissingSeason> for MissingSeasonMessage {
+    fn from(season: MissingSeason) -> Self {
+        Self {
+            number: season.number,
+            is_whole: season.is_whole,
+            episodes: season
+                .episodes
+                .into_iter()
+                .map(|episode| MissingEpisodeMessage {
+                    number: episode.number,
+                    title: episode.title,
+                })
+                .collect(),
+        }
     }
 }
 

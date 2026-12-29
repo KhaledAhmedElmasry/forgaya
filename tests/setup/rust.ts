@@ -119,6 +119,7 @@ export function series(
   return {
     lastYear: null,
     next: null,
+    missing: [],
     ...madeUpTitle('series', title, year, known),
     seasons,
   };
