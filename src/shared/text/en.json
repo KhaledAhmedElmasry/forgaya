@@ -46,7 +46,9 @@
     "episodes": "Episodes",
     "details": "Details",
     "showAll": "Show all {{count}}",
-    "showFewer": "Show fewer"
+    "showFewer": "Show fewer",
+    "putAway": "Remove {{title}} from Continue watching",
+    "putAwayShort": "Remove from Continue watching"
   },
   "folders": {
     "title": "Choose your folders",
@@ -289,6 +291,10 @@
     "close": "Close",
     "markWatched": "Mark as watched",
     "markNotWatched": "Mark as not watched",
+    "allWatched": "Mark the whole series as watched?",
+    "allWatchedText": "These are $t(count.episodes, {\"count\": {{episodes}} }). The minutes where you stopped are forgotten, and taking the mark away later does not bring your old marks back.",
+    "allNotWatched": "Mark the whole series as not watched?",
+    "allNotWatchedText": "These are $t(count.episodes, {\"count\": {{episodes}} }). Forgaya then no longer knows which of them you watched.",
     "whichCopy": "Which copy do you want to play?",
     "cancel": "Cancel",
     "gigabytes": "{{size, number(maximumFractionDigits: 1)}} GB",

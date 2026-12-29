@@ -44,3 +44,6 @@ export function playVideo(request: PlayRequest, onEvent: (event: PlayEvent) => v
 /** Marks movies and episodes as watched or not, by hand. */
 export const setWatched = (videos: VideoKey[], watched: boolean) =>
   invoke<void>('set_watched', { videos, watched });
+
+/** Takes a title out of Continue watching. Its minutes stay. */
+export const putAway = (title: TitleKey) => invoke<void>('put_away', { title });

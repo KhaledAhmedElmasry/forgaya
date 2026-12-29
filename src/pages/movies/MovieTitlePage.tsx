@@ -8,6 +8,7 @@ import { linkToSet, linkToTitle, setWith } from '@/shared/library/titles';
 import { useOpenTitle } from '@/shared/library/useOpenTitle';
 import { useTimeWords } from '@/shared/library/useTimeWords';
 import { WayBack } from '@/shared/library/WayBack';
+import { MarkButton } from '@/shared/playing/MarkButton';
 import { PlayButton } from '@/shared/playing/PlayButton';
 import { useText } from '@/shared/text';
 
@@ -49,10 +50,11 @@ function MovieDetails({ movie, shelf }: MovieDetailsProps) {
           {time.left(position)}
         </HowFar>
       )}
-      <Actions videos={[video]} isWatched={watch.watched}>
+      <Actions>
         <PlayButton video={video} watch={watch} versions={versions}>
           {position ? t('play.continue') : t('play.play')}
         </PlayButton>
+        <MarkButton videos={[video]} watched={watch.watched} />
       </Actions>
     </TitleDetails>
   );

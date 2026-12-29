@@ -60,6 +60,8 @@ export type Title = {
   fileTitle: string;
   /** The time of its newest file, in milliseconds since 1970. */
   addedAt: number;
+  /** The viewer took it out of Continue watching, and did not play it since. */
+  isPutAway: boolean;
 };
 
 /**

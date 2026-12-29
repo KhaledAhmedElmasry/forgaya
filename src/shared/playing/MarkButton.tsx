@@ -4,13 +4,12 @@ import { Button } from '@/shared/ui/Button';
 import { usePlayingStore } from './PlayingContext';
 
 type MarkButtonProps = {
-  /** Such as a movie, or every episode of a season. */
   videos: VideoKey[];
   /** Whether all of them are watched now. Pressing it makes them the opposite. */
   watched: boolean;
 };
 
-/** Marks a whole movie, season or series by hand. */
+/** Marks a whole movie by hand, or the only episode of a series. */
 export function MarkButton({ videos, watched }: MarkButtonProps) {
   const { t } = useText();
   const { mark } = usePlayingStore();

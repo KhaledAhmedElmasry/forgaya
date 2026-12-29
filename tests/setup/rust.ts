@@ -86,6 +86,7 @@ function madeUpTitle(
     backdrop: null,
     overview: null,
     addedAt: 0,
+    isPutAway: false,
     state: 'waiting',
     fileTitle: title,
     ...known,

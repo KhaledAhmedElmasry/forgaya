@@ -1,10 +1,12 @@
 import type {
   EpisodePlace,
   Library,
+  Movie,
   MovieCard,
   Position,
   Season,
   Series,
+  Title,
   TitleKey,
   Watch,
 } from '@/shared/bridge/library';
@@ -31,18 +33,31 @@ export function playingAt({ title, episode }: VideoKey, position: Position) {
     position,
     changedAt,
   }));
-  if (episode === null) {
-    return follow;
-  }
+  const show = changeTitle(title, (one) => ({
+    ...one,
+    isPutAway: false,
+    ...('next' in one ? { next: episode } : {}),
+  }));
+  return (library: Library) => show(follow(library));
+}
 
+/** The library after the viewer took a title out of Continue watching. */
+export const putAwayFrom = (title: TitleKey) =>
+  changeTitle(title, (one) => ({ ...one, isPutAway: true }));
+
+function changeTitle(
+  title: TitleKey,
+  change: <One extends Title>(one: One) => One,
+): LibraryChange {
   const id = idOf(title, null);
-  return (library: Library) => {
-    const followed = follow(library);
-    const series = mapSame(followed.series, (one) =>
-      idOf(one.key, null) === id ? { ...one, next: episode } : one,
-    );
-    return { ...followed, series };
-  };
+  const changeOne = <One extends Title>(one: One) =>
+    idOf(one.key, null) === id ? change(one) : one;
+
+  return (library) => ({
+    ...library,
+    movies: mapMovies(library.movies, changeOne),
+    series: mapSame(library.series, changeOne),
+  });
 }
 
 /** The library after the viewer marked these. A watched one has nowhere to go on. */
@@ -64,15 +79,6 @@ function changeWatches(
   const changeIn = <Video extends { watch: Watch }>(video: Video, id: string) =>
     wanted.has(id) ? { ...video, watch: change(video.watch) } : video;
 
-  const changeCard = (card: MovieCard): MovieCard => {
-    if ('movie' in card) {
-      const movie = changeIn(card.movie, idOf(card.movie.key, null));
-      return movie === card.movie ? card : { movie };
-    }
-    const movies = mapSame(card.set.movies, (one) => changeIn(one, idOf(one.key, null)));
-    return movies === card.set.movies ? card : { set: { ...card.set, movies } };
-  };
-
   const changeSeries = (series: Series): Series => {
     if (!titles.has(idOf(series.key, null))) {
       return series;
@@ -88,10 +94,21 @@ function changeWatches(
 
   return (library) => ({
     ...library,
-    movies: mapSame(library.movies, changeCard),
+    movies: mapMovies(library.movies, (one) => changeIn(one, idOf(one.key, null))),
     series: mapSame(library.series, changeSeries),
   });
 }
+
+/** Changes the movies on the shelf, also those inside a set. */
+const mapMovies = (cards: MovieCard[], change: (movie: Movie) => Movie) =>
+  mapSame(cards, (card): MovieCard => {
+    if ('movie' in card) {
+      const movie = change(card.movie);
+      return movie === card.movie ? card : { movie };
+    }
+    const movies = mapSame(card.set.movies, change);
+    return movies === card.set.movies ? card : { set: { ...card.set, movies } };
+  });
 
 /** As `map`, but gives the same list back when nothing in it changed. */
 function mapSame<Item>(items: Item[], change: (item: Item) => Item): Item[] {

@@ -7,6 +7,7 @@ const PATHS = {
   back: 'M14 4 L7 11 L14 18',
   down: 'M4 8 L11 15 L18 8',
   play: 'M7 4.5 L17.5 11 L7 17.5Z',
+  close: 'M5.5 5.5 L16.5 16.5 M16.5 5.5 L5.5 16.5',
   tick: 'M5 11.5 L9.3 15.8 L17 6.8',
   settings: 'M4 6 H18 M4 11 H18 M4 16 H18 M8 4 V8 M14 9 V13 M7 14 V18',
 } as const;

@@ -57,6 +57,8 @@ function openHome(parts: Partial<Library>) {
     library: () => madeUpLibrary(parts),
     check_library: () => NOTHING_NEW,
     play_video: vlc.play_video,
+    // It never answers, so what shows is what the page knows by itself.
+    put_away: () => new Promise(() => {}),
   });
   openApp();
   return { asked, vlc };
@@ -193,6 +195,47 @@ test('Continue watching shows how far each title is, what was played last first'
     addressOf('still'),
     addressOf('ferry'),
   ]);
+});
+
+test('a title can be taken out of Continue watching, and the keyboard goes to the next', async () => {
+  const { asked } = openHome({ movies: [{ movie: FERRY }], series: [HARBOUR] });
+  const user = userEvent.setup();
+  const started = await row('Continue watching');
+  const takeOut = (name: string) =>
+    within(started).getByRole('button', {
+      name: `Remove ${name} from Continue watching`,
+    });
+
+  await user.click(takeOut('Salt Harbour'));
+
+  expect(links(started)).toEqual(['The Long Ferry 48 min left']);
+  expect(within(started).getByRole('link')).toHaveFocus();
+  // The large banner goes on with what is left.
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('The Long Ferry');
+  expect(asked).toContainEqual({
+    command: 'put_away',
+    args: { title: HARBOUR.key },
+  });
+
+  takeOut('The Long Ferry').focus();
+  await user.keyboard('{Enter}');
+  expect(started).toHaveTextContent('Titles you start will wait here');
+  expect(
+    within(started).getByRole('heading', { name: 'Continue watching' }),
+  ).toHaveFocus();
+});
+
+test('what plays now can not be taken out of Continue watching', async () => {
+  const { vlc } = openHome({ movies: [{ movie: FERRY }], series: [HARBOUR] });
+  const user = userEvent.setup();
+  const started = await row('Continue watching');
+  expect(within(started).getAllByRole('button')).toHaveLength(2);
+
+  await user.click(screen.getByRole('button', { name: 'Continue' }));
+  act(() => vlc.last().opens());
+
+  expect(within(started).getAllByRole('button')).toHaveLength(1);
+  await act(async () => {});
 });
 
 test('without a wide picture, the poster stands in Continue watching', async () => {
