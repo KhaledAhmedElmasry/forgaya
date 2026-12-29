@@ -19,6 +19,8 @@ type MadeUpTitle = {
   ended?: string;
   /** The names of the episodes that TMDB knows, from season 1 on. */
   episodes?: string[][];
+  /** The season that did not come out yet. */
+  toCome?: number;
 };
 
 type MadeUpCollection = {
@@ -146,6 +148,23 @@ const SERIES: MadeUpTitle[] = [
     ],
   },
   { id: 204, name: 'Tide Pool', date: '2020-06-12', poster: 'pool-1', lastSeason: 1 },
+  // Only missing.e2e.ts has files of it. Its fourth season is still to come.
+  {
+    id: 205,
+    name: 'Night Ferry Radio',
+    date: '2016-03-04',
+    poster: 'ferry-1',
+    wide: 'waves-205',
+    lastSeason: 4,
+    about: 'A ferry has a radio station on board, and one listener who is never on land.',
+    episodes: [
+      ['On Air', 'Dead Calm', 'Request Hour', 'The Other Frequency', 'Sign Off'],
+      ['Static', 'Low Water', 'The Long Song'],
+      ['Harbor Lights', 'Last Boat'],
+      ['Return'],
+    ],
+    toCome: 4,
+  },
 ];
 
 const COLLECTIONS: MadeUpCollection[] = [
@@ -234,7 +253,7 @@ const MOST_ADDED = 20;
 /** A series, with the seasons that were asked for as `season/1,season/2`. */
 function seriesWithSeasons(id: string, words: URLSearchParams) {
   const answer = details(SERIES, id, series);
-  const known = SERIES.find((title) => title.id === Number(id))?.episodes ?? [];
+  const title = SERIES.find((title) => title.id === Number(id));
   const added = (words.get('append_to_response') ?? '').split(',').slice(0, MOST_ADDED);
 
   return (
@@ -243,8 +262,8 @@ function seriesWithSeasons(id: string, words: URLSearchParams) {
       ...Object.fromEntries(
         added.flatMap((name) => {
           const number = Number(/^season\/(\d+)$/.exec(name)?.[1]);
-          const names = known[number - 1];
-          return names ? [[name, season(number, names)]] : [];
+          const names = title?.episodes?.[number - 1];
+          return names ? [[name, season(number, names, number === title?.toCome)]] : [];
         }),
       ),
     }
@@ -264,11 +283,12 @@ const STORIES = [
   '',
 ];
 
-const season = (number: number, names: string[]) => ({
+const season = (number: number, names: string[], isToCome: boolean) => ({
   season_number: number,
   episodes: names.map((name, index) => ({
     season_number: number,
     episode_number: index + 1,
+    air_date: isToCome ? '2999-01-01' : '2016-03-04',
     name,
     overview: STORIES[index % STORIES.length],
     // Nobody has added a picture or the minutes of the fifth yet.
