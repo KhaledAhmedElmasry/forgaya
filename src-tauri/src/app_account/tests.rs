@@ -683,8 +683,10 @@ fn closing_asks_first_while_codes_are_not_saved() {
     let (account, _, screens) = viewer.open();
     let is_question = |event: &Value| *event == json!({ "kind": "askBeforeClosing" });
     assert!(!account.asks_before_closing());
+    assert!(!account.has_new_codes());
 
     account.sign_up("new@example.com", PASSWORD).unwrap();
+    assert!(account.has_new_codes());
     assert!(account.asks_before_closing());
     screens.wait_for(is_question);
     // It is asked each time, until the viewer has said something.

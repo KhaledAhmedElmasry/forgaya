@@ -109,6 +109,11 @@ impl AppLibrary {
         Ok(put_away(&mut store, &same, &title.into(), now())?)
     }
 
+    /// Whether a video plays, or its last minute is still being saved.
+    pub fn is_playing(&self) -> bool {
+        self.now_playing.is_playing()
+    }
+
     /// Calls `leave` when the video that plays now has ended and is saved. The answer
     /// is `false` when nothing plays.
     pub fn leave_after_video(&self, leave: impl FnOnce() + Send + 'static) -> bool {

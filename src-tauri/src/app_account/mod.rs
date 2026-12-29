@@ -167,10 +167,15 @@ impl AppAccount {
         self.0.has_new_codes.store(false, Ordering::SeqCst);
     }
 
+    /// Whether there may be recovery codes that the viewer has not saved.
+    pub fn has_new_codes(&self) -> bool {
+        self.0.has_new_codes.load(Ordering::SeqCst)
+    }
+
     /// Whether the window has to stay open, because a screen asks about recovery codes that
     /// are not saved yet. If no screen hears it, nobody could answer.
     pub fn asks_before_closing(&self) -> bool {
-        self.0.has_new_codes.load(Ordering::SeqCst) && {
+        self.has_new_codes() && {
             let mut listeners = locked(&self.0.listeners);
             listeners.send(&AccountEventMessage::AskBeforeClosing);
             !listeners.all.is_empty()

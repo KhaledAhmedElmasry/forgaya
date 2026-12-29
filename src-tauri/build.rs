@@ -27,6 +27,8 @@ const COMMANDS: &[&str] = &[
     "sign_out",
     "sync_now",
     "open_trackit_page",
+    "look_for_update",
+    "install_update",
 ];
 
 fn main() {

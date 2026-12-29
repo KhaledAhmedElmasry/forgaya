@@ -16,7 +16,7 @@ use super::*;
 /// half of a key whose other half was thrown away.
 const INSTALLER: &[u8] = include_bytes!("../../../tests/setup/update/installer");
 const SIGNATURE: &str = include_str!("../../../tests/setup/update/signature");
-const PUBLIC_KEY: &str = include_str!("../../../tests/setup/update/public.key");
+const PUBLIC_KEY: &str = include_str!("../../../tests/setup/update/public-key");
 
 /// The public half of another one.
 const OTHER_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEE4QTY0NkFENjg3MzVGQUQKUldTdFgzTm9yVWFtcURuaWVabkp4QndVZWN5VnEyWmtad1NLNlFydUdtekl5Qmc4MDEweUxlQnAK";

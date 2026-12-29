@@ -30,6 +30,8 @@
     "allow-answer-joining",
     "allow-sign-out",
     "allow-sync-now",
-    "allow-open-trackit-page"
+    "allow-open-trackit-page",
+    "allow-look-for-update",
+    "allow-install-update"
   ]
 }

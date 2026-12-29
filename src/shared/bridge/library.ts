@@ -183,6 +183,17 @@ export type Problem =
   | { kind: 'noNewCodesYet' }
   | { kind: 'newCodesUnsure' }
   | { kind: 'trackitStrange'; details: string }
+  /** This version was built without the key that updates are checked with. */
+  | { kind: 'updatesOff' }
+  | { kind: 'updatesUnreachable' }
+  | { kind: 'updatesMissing' }
+  | { kind: 'updatesStrange'; details: string }
+  /** It does not come from the owner of Forgaya, or is another version than it says. */
+  | { kind: 'updateNotSigned' }
+  | { kind: 'noUpdate' }
+  | { kind: 'videoIsPlaying' }
+  | { kind: 'codesNotSaved' }
+  | { kind: 'updateFailed'; details: string }
   /** Not from the library: something in the app itself is broken. */
   | { kind: 'fault'; details: string };
 

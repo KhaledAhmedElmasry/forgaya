@@ -7,6 +7,7 @@ import { PageFrame, type Visits } from './PageFrame';
 import { PlayingBar } from './PlayingBar';
 import { ProblemNotice } from './ProblemNotice';
 import { Sidebar } from './Sidebar';
+import { UpdateQuestion } from './UpdateQuestion';
 
 /** The floating sidebar, beside it the page that is open, and under that what plays. */
 export function AppShell() {
@@ -34,6 +35,7 @@ export function AppShell() {
         <PlayingBar />
       </div>
       <NextEpisode />
+      <UpdateQuestion />
       <CloseQuestion />
     </div>
   );

@@ -101,6 +101,7 @@ fn the_app_leaves_when_the_video_ends_and_not_before() {
     };
     let (end, ended) = mpsc::channel::<()>();
 
+    assert!(!now.is_playing());
     assert!(!now.leave_after(leave()), "nothing plays yet");
     now.play(move |_, opened| {
         opened();
@@ -108,12 +109,14 @@ fn the_app_leaves_when_the_video_ends_and_not_before() {
         Ok::<_, ()>(())
     })
     .unwrap();
+    assert!(now.is_playing());
     assert!(now.leave_after(leave()));
     thread::sleep(MOMENT * 4);
     assert_eq!(left.load(Ordering::SeqCst), 0);
 
     end.send(()).unwrap();
     wait_until(|| left.load(Ordering::SeqCst) == 1);
+    assert!(!now.is_playing());
     assert!(!now.stay(), "it is too late to stay");
     assert!(!now.leave_after(leave()), "nothing plays any more");
 }

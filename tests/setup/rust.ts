@@ -21,6 +21,7 @@ const NEW_APP: Record<string, Answer> = {
   follow_account: () => ({ state: 'signedOut', hasEnded: false }),
   episode_overviews: () => [],
   codes_are_saved: () => undefined,
+  look_for_update: () => null,
 };
 
 /**

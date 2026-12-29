@@ -27,6 +27,10 @@ export function useProblemWords() {
           : t('problems.accountRefused', { details: problem.details });
       case 'trackitStrange':
         return t('problems.trackitStrange', { details: problem.details });
+      case 'updatesStrange':
+        return t('problems.updatesStrange', { details: problem.details });
+      case 'updateFailed':
+        return t('problems.updateFailed', { details: problem.details });
       case 'fault':
         return t('problems.fault', { details: problem.details });
       default:
