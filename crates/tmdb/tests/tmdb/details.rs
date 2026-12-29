@@ -9,6 +9,15 @@ use super::{KEY, tmdb};
 /// A series in the shape of TMDB's documentation, with this in the place of its status
 /// and its seasons.
 fn series_with(status: &str, seasons: &str) -> Answer {
+    let list = r#""seasons": [{"air_date": "2008-01-20", "episode_count": 7, "id": 1,
+        "name": "Season 1", "overview": "", "poster_path": null, "season_number": 1,
+        "vote_average": 8.3}],"#;
+    // A test can bring a list of its own.
+    let list = if seasons.contains(r#""seasons":"#) {
+        ""
+    } else {
+        list
+    };
     Answer::json(&format!(
         r#"{{
           "adult": false, "backdrop_path": "/wide.jpg", "created_by": [], "episode_run_time": [],
@@ -19,8 +28,7 @@ fn series_with(status: &str, seasons: &str) -> Answer {
           "name": "Harbor Patrol", "next_episode_to_air": null, "networks": [],
           "number_of_episodes": 62, "number_of_seasons": 5, "original_name": "Harbor Patrol",
           "overview": "Two boats keep a harbor safe.", "popularity": 1.5, "poster_path": "/h.jpg",
-          "seasons": [{{"air_date": "2008-01-20", "episode_count": 7, "id": 1, "name": "Season 1",
-            "overview": "", "poster_path": null, "season_number": 1, "vote_average": 8.3}}],
+          {list}
           "status": {status}, "tagline": "", "type": "Scripted", "vote_count": 20 {seasons}
         }}"#
     ))

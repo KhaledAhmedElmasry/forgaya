@@ -93,6 +93,22 @@ to another folder. A title with a new name is looked up as a new one.
   title once more.
 - What is empty in English stays empty. No other language is asked for.
 
+## Missing seasons and episodes
+
+After its details, a run asks for the whole list of episodes of each series: only their numbers,
+names and dates. The page of a series then shows, between the others, what the viewer does not have.
+
+- An episode is **missing** when it is out and no file has it. One with a later date, or with no
+  date, does not count. Specials never count.
+- A season with no file at all is a **missing season**, and counts as one.
+- A season that is only a zip is not missing.
+- Nothing is called missing when it could be there: while a video in the folder has no number that
+  Forgaya can read, or while another series that still needs help could be the same one.
+- Nothing is called missing either when the files have an episode that TMDB does not know, because
+  then they are numbered in another way.
+- The list is asked for again after 7 days while the series goes on, and after 150 days when it is
+  over.
+
 ## Movie sets
 
 - Movies of the same TMDB set share one card, wherever their files are.
@@ -116,6 +132,7 @@ to another folder. A title with a new name is looked up as a new one.
 | `…/search/movie`, `…/search/tv`                       | Titles with this name, and year if there is one |
 | `…/movie/{id}`, `…/tv/{id}` with `alternative_titles` | One title in full                               |
 | `…/tv/{id}` with `season/1`, `season/2` and so on     | A series with its episodes, 20 seasons at most  |
+| `…/tv/{id}` with `season/1` to `season/20`            | The list of all episodes. Later seasons take one more question |
 | `…/collection/{id}`                                   | The parts of a movie set                        |
 | `image.tmdb.org/t/p/w342`                             | A poster, without the key                       |
 | `image.tmdb.org/t/p/w1280`                            | A wide picture, without the key                 |
@@ -140,7 +157,7 @@ in a row the run ends, because then there is no internet.
 | What                                                            | Where                          | When the key is removed |
 | --------------------------------------------------------------- | ------------------------------ | ----------------------- |
 | Names, years, sets and their parts                              | `forgaya.db`                   | Deleted                 |
-| Descriptions, minutes and episodes                              | `forgaya.db`                   | Deleted                 |
+| Descriptions, minutes, episodes and the lists of all episodes                              | `forgaya.db`                   | Deleted                 |
 | Posters, wide pictures and pictures of episodes                 | The `posters` folder beside it | Deleted                 |
 | The titles that the viewer picked, and the file names they kept | `forgaya.db`                   | Stays, for the next key |
 | The matches that the rules made                                 | `forgaya.db`                   | Removed                 |
