@@ -4,13 +4,14 @@ use std::collections::{HashMap, HashSet};
 
 use forgaya_actions::{Dated, MatchStore, SavedCatalog, SavedMatch, StoreError};
 use forgaya_core::{
-    CatalogEpisode, CatalogTitle, Collection, CollectionPart, EpisodePlace, MatchState, TitleKey,
-    TitleKind,
+    CatalogEpisode, CatalogTitle, Collection, CollectionPart, EpisodePlace, GuideEpisode,
+    MatchState, TitleKey, TitleKind,
 };
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 
 use crate::account::write_corrected;
 use crate::episodes::{read_episodes, read_overviews, write_episodes};
+use crate::guides::{read_guides, write_guide};
 use crate::{Failure, SqliteStore};
 
 impl MatchStore for SqliteStore {
@@ -21,6 +22,7 @@ impl MatchStore for SqliteStore {
             collections: read_collections(&self.connection)?,
             incomplete: read_incomplete(&self.connection)?,
             episodes: read_episodes(&self.connection)?,
+            guides: read_guides(&self.connection)?,
         })
     }
 
@@ -53,6 +55,14 @@ impl MatchStore for SqliteStore {
         episodes: &Dated<Vec<CatalogEpisode>>,
     ) -> Result<(), StoreError> {
         Ok(write_episodes(&mut self.connection, series, episodes)?)
+    }
+
+    fn save_guide(
+        &mut self,
+        series: u32,
+        guide: &Dated<Vec<GuideEpisode>>,
+    ) -> Result<(), StoreError> {
+        Ok(write_guide(&mut self.connection, series, guide)?)
     }
 
     fn forget_catalog_before(&mut self, time: i64) -> Result<(), StoreError> {
@@ -272,6 +282,12 @@ fn forget_before(connection: &mut Connection, time: i64) -> Result<(), Failure> 
     transaction.execute("DELETE FROM catalog_titles WHERE read_at < ?1", [time])?;
     transaction.execute("DELETE FROM catalog_collections WHERE read_at < ?1", [time])?;
     transaction.execute("DELETE FROM catalog_episodes WHERE read_at < ?1", [time])?;
+    transaction.execute("DELETE FROM catalog_guides WHERE read_at < ?1", [time])?;
+    transaction.execute(
+        "DELETE FROM catalog_guide_episodes
+         WHERE series NOT IN (SELECT series FROM catalog_guides)",
+        [],
+    )?;
     transaction.execute(
         "DELETE FROM catalog_parts
          WHERE collection NOT IN (SELECT id FROM catalog_collections)",
@@ -294,7 +310,9 @@ fn forget_all_but_choices(connection: &mut Connection) -> Result<(), Failure> {
         "DELETE FROM catalog_titles;
          DELETE FROM catalog_collections;
          DELETE FROM catalog_parts;
-         DELETE FROM catalog_episodes;",
+         DELETE FROM catalog_episodes;
+         DELETE FROM catalog_guides;
+         DELETE FROM catalog_guide_episodes;",
     )?;
     transaction.commit()?;
     Ok(())

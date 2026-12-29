@@ -12,8 +12,8 @@ use crate::names::key;
 use crate::{EpisodePlace, Movie, Season, Series};
 
 pub use catalog::{
-    CatalogEpisode, CatalogTitle, Collection, CollectionPart, Knowledge, KnownTitle, MatchState,
-    is_poster_name,
+    CatalogEpisode, CatalogTitle, Collection, CollectionPart, GuideEpisode, Knowledge, KnownTitle,
+    MatchState, is_poster_name,
 };
 pub use decide::{Verdict, decide};
 

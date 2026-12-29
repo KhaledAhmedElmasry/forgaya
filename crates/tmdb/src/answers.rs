@@ -4,7 +4,9 @@
 use std::collections::BTreeMap;
 
 use forgaya_actions::{SearchHit, SeriesDetails, TitleDetails};
-use forgaya_core::{Candidate, CatalogEpisode, CatalogTitle, Collection, CollectionPart};
+use forgaya_core::{
+    Candidate, CatalogEpisode, CatalogTitle, Collection, CollectionPart, GuideEpisode,
+};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -51,6 +53,7 @@ struct EpisodeAnswer {
     overview: Option<String>,
     still_path: Option<String>,
     runtime: Option<u32>,
+    air_date: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -170,13 +173,12 @@ impl TitleAnswer {
 
 impl SeriesAnswer {
     pub(crate) fn into_details(self) -> Option<SeriesDetails> {
-        let episodes = self
-            .others
-            .into_iter()
-            .filter_map(|(name, season)| {
-                Some((name.strip_prefix("season/")?.parse().ok()?, season))
+        let episodes = seasons_in(self.others)
+            .flat_map(|(season, answer)| {
+                episodes_of(answer)
+                    .into_iter()
+                    .map(move |episode| episode.into_catalog(season))
             })
-            .flat_map(|(number, season)| episodes_of(number, season))
             .collect();
 
         Some(SeriesDetails {
@@ -184,25 +186,62 @@ impl SeriesAnswer {
             episodes,
         })
     }
+
+    /// The numbers of all seasons that there are, whether they are in this answer or not.
+    pub(crate) fn seasons(&self) -> impl Iterator<Item = u16> {
+        self.series
+            .seasons
+            .iter()
+            .flatten()
+            .filter_map(|season| season.season_number)
+    }
+
+    pub(crate) fn into_guide(self) -> impl Iterator<Item = GuideEpisode> {
+        seasons_in(self.others).flat_map(|(season, answer)| {
+            episodes_of(answer)
+                .into_iter()
+                .map(move |episode| episode.into_guide(season))
+        })
+    }
+}
+
+fn seasons_in(others: BTreeMap<String, Value>) -> impl Iterator<Item = (u16, Value)> {
+    others
+        .into_iter()
+        .filter_map(|(name, season)| Some((name.strip_prefix("season/")?.parse().ok()?, season)))
+}
+
+impl EpisodeAnswer {
+    fn into_catalog(self, season: u16) -> CatalogEpisode {
+        CatalogEpisode {
+            season,
+            number: self.episode_number,
+            title: self.name.and_then(filled_in),
+            overview: self.overview.and_then(filled_in),
+            still: self.still_path,
+            minutes: self.runtime.and_then(minutes),
+        }
+    }
+
+    fn into_guide(self, season: u16) -> GuideEpisode {
+        GuideEpisode {
+            season,
+            number: self.episode_number,
+            title: self.name.and_then(filled_in),
+            released: self.air_date.and_then(filled_in),
+        }
+    }
 }
 
 /// A season that TMDB does not have holds no episodes, and an odd episode does not
 /// hide the others.
-fn episodes_of(season: u16, mut answer: Value) -> Vec<CatalogEpisode> {
+fn episodes_of(mut answer: Value) -> Vec<EpisodeAnswer> {
     let Some(Value::Array(episodes)) = answer.get_mut("episodes").map(Value::take) else {
         return Vec::new();
     };
     episodes
         .into_iter()
-        .filter_map(|episode| serde_json::from_value::<EpisodeAnswer>(episode).ok())
-        .map(|episode| CatalogEpisode {
-            season,
-            number: episode.episode_number,
-            title: episode.name.and_then(filled_in),
-            overview: episode.overview.and_then(filled_in),
-            still: episode.still_path,
-            minutes: episode.runtime.and_then(minutes),
-        })
+        .filter_map(|episode| serde_json::from_value(episode).ok())
         .collect()
 }
 

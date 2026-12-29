@@ -21,6 +21,8 @@ pub const KEEP_FOR: i64 = 180 * DAY;
 pub(super) const READ_AGAIN_AFTER: i64 = 150 * DAY;
 /// A new film or episode may be added to the catalog later.
 pub(super) const LOOK_AGAIN_AFTER: i64 = 30 * DAY;
+/// A series that goes on may have a new episode each week.
+pub(super) const GUIDE_AGAIN_AFTER: i64 = 7 * DAY;
 const DAY: i64 = 24 * 60 * 60;
 
 /// How far matching has come. The names count first, and then the titles that get
@@ -147,6 +149,8 @@ pub(super) struct Run<'r, 'a> {
     pub(super) saved: SavedCatalog,
     pub(super) pictures: Pictures<'r>,
     collections: Mutex<HashSet<u32>>,
+    /// The series whose guide was read, because two folders can hold the same one.
+    pub(super) guides: Mutex<HashSet<u32>>,
 }
 
 impl<'r, 'a> Run<'r, 'a> {
@@ -159,6 +163,7 @@ impl<'r, 'a> Run<'r, 'a> {
             saved,
             pictures,
             collections: Mutex::default(),
+            guides: Mutex::default(),
         })
     }
 

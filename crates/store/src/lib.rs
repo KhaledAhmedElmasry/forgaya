@@ -3,6 +3,7 @@
 mod account;
 mod catalog;
 mod episodes;
+mod guides;
 mod posters;
 mod progress;
 mod schema;

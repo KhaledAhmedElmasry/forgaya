@@ -1,8 +1,8 @@
 use std::collections::{HashMap, HashSet};
 
 use forgaya_core::{
-    Candidate, CatalogEpisode, CatalogTitle, Collection, EpisodePlace, Knowledge, KnownTitle,
-    MatchState, TitleKey, TitleKind,
+    Candidate, CatalogEpisode, CatalogTitle, Collection, EpisodePlace, GuideEpisode, Knowledge,
+    KnownTitle, MatchState, TitleKey, TitleKind,
 };
 use thiserror::Error;
 
@@ -74,6 +74,9 @@ pub trait TitleCatalog: Sync {
     /// not have is left out.
     fn series(&self, id: u32, seasons: &[u16]) -> Result<SeriesDetails, CatalogError>;
 
+    /// All episodes of a series, also those that are not out yet.
+    fn guide(&self, id: u32) -> Result<Vec<GuideEpisode>, CatalogError>;
+
     /// The picture behind a name.
     fn picture(&self, kind: PictureKind, name: &str) -> Result<Vec<u8>, CatalogError>;
 }
@@ -121,6 +124,8 @@ pub struct SavedCatalog {
     /// The episodes that the viewer has, by the number of their series. One that the
     /// catalog does not know is here with nothing but its place.
     pub episodes: HashMap<u32, Vec<Dated<CatalogEpisode>>>,
+    /// All episodes of each series that was matched.
+    pub guides: HashMap<u32, Dated<Vec<GuideEpisode>>>,
 }
 
 impl SavedCatalog {
@@ -145,11 +150,16 @@ impl SavedCatalog {
             let episodes = episodes.iter().map(|episode| episode.value.clone());
             (*series, episodes.collect())
         });
+        let guides = self
+            .guides
+            .iter()
+            .map(|(series, guide)| (*series, guide.value.clone()));
 
         Knowledge {
             titles: titles.collect(),
             collections: collections.collect(),
             episodes: episodes.collect(),
+            guides: guides.collect(),
         }
     }
 }
@@ -185,6 +195,13 @@ pub trait MatchStore: Send {
         &mut self,
         series: u32,
         episodes: &Dated<Vec<CatalogEpisode>>,
+    ) -> Result<(), StoreError>;
+
+    /// Saves all episodes of a series, in the place of what was saved before.
+    fn save_guide(
+        &mut self,
+        series: u32,
+        guide: &Dated<Vec<GuideEpisode>>,
     ) -> Result<(), StoreError>;
 
     /// Forgets what the catalog said before this time, and keeps the matches.
