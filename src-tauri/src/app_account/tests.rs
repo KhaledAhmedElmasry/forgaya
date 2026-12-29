@@ -383,8 +383,11 @@ fn a_few_marks_together_become_one_sync() {
     let (account, _screens) = viewer.signed_in();
     let before = viewer.times_asked();
 
+    // Saving can be slow on Windows, and is not what this is about.
     for watched in [true, false, true] {
         viewer.mark(watched);
+    }
+    for _ in 0..3 {
         account.changed();
     }
     assert!(account.is_busy());
