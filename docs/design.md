@@ -13,28 +13,36 @@ is dark only. Do not change the design, or add a color, without the owner’s wo
 
 These are in `src/styles/tokens.css`, and nowhere else:
 
-| Name         | Color     | Use                                               |
-| ------------ | --------- | ------------------------------------------------- |
-| `deep`       | `#0C1220` | The sidebar                                       |
-| `background` | `#131B2B` | Behind every page                                 |
-| `surface`    | `#1B2942` | Cards and rows                                    |
-| `raised`     | `#24364F` | Hover, inputs, second buttons                     |
-| `line`       | `#2F4A63` | Borders                                           |
-| `muted`      | `#5B91A3` | Quiet marks. Too dark for small text on `surface` |
-| `text`       | `#CFEAE0` | Text                                              |
-| `main`       | `#15D8B3` | Buttons, progress, the open page                  |
-| `second`     | `#2F39A9` | Highlights                                        |
-| `blue`       | `#2E6FA0` | Charts and pictures                               |
-| `info`       | `#49A4BB` | Small text                                        |
+| Name         | Color     | Use                                                               |
+| ------------ | --------- | ----------------------------------------------------------------- |
+| `deep`       | `#0C1220` | The sidebar                                                       |
+| `background` | `#131B2B` | Behind every page                                                 |
+| `surface`    | `#1B2942` | Cards and rows                                                    |
+| `raised`     | `#24364F` | Hover, inputs, second buttons                                     |
+| `line`       | `#2F4A63` | Borders                                                           |
+| `muted`      | `#5B91A3` | Quiet marks. Too dark for small text on `surface`                 |
+| `text`       | `#CFEAE0` | Text                                                              |
+| `main`       | `#15D8B3` | Buttons, progress, the open page                                  |
+| `second`     | `#2F39A9` | Highlights                                                        |
+| `blue`       | `#2E6FA0` | Charts and pictures                                               |
+| `info`       | `#49A4BB` | Small text                                                        |
+| `warning`    | `#D9BC8A` | The small mark of a warning                                       |
+| `danger`     | `#D98C97` | The small mark of an error, the line around a button that deletes |
 
-On the sheet but **not approved yet**, so not in the code: warning `#FFC46B` and danger `#FF7A85`.
-Ask before the first screen that needs one. The light theme on the sheet comes after version 1.
+The owner chose the last two on 29 December 2026, because the first ones were too strong for this
+palette. **They are never a filled area, and never the color of words.** `src/shared/ui/Notice.tsx`
+draws the marks and `look="danger"` of `src/shared/ui/Button.tsx` the line, and nothing else uses
+them.
 
-Three tests in `tests/palette` hold this:
+The light theme on the sheet comes after version 1.
+
+The tests in `tests/palette` hold this:
 
 - A color written outside `tokens.css` fails.
 - The finder of such colors is itself tested.
 - The window opens in `background`, so it never flashes white.
+- `warning` and `danger` are easy to see on every dark background, and are used in those two files
+  alone.
 
 ## Shapes and sizes
 

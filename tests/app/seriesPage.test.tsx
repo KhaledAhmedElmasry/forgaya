@@ -211,7 +211,9 @@ test('taking all marks of a series away asks first too', async () => {
     name: 'Mark the whole series as not watched?',
   });
   expect(asked.map(({ command }) => command)).not.toContain('set_watched');
-  await user.click(within(question).getByRole('button', { name: 'Mark as not watched' }));
+  const takeAway = within(question).getByRole('button', { name: 'Mark as not watched' });
+  expect(takeAway).toHaveClass('border-danger');
+  await user.click(takeAway);
 
   expect(asked.map(({ command }) => command)).toContain('set_watched');
   await act(async () => {});

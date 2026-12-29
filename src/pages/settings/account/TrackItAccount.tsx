@@ -4,6 +4,7 @@ import { useLibrary } from '@/shared/library/LibraryContext';
 import { useProblemWords } from '@/shared/library/useProblemWords';
 import { useText } from '@/shared/text';
 import { Button } from '@/shared/ui/Button';
+import { Notice } from '@/shared/ui/Notice';
 import { Section } from '@/shared/ui/Section';
 import { JoinQuestion } from './JoinQuestion';
 import { RecoveryCodes } from './RecoveryCodes';
@@ -82,7 +83,11 @@ function NoAnswer() {
 
   return (
     <>
-      <p className="max-w-2xl wrap-anywhere">{problem && words(problem)}</p>
+      {problem && (
+        <div className="max-w-2xl">
+          <Notice kind="problem">{words(problem)}</Notice>
+        </div>
+      )}
       <Button onClick={askAgain}>{t('account.tryAgain')}</Button>
     </>
   );

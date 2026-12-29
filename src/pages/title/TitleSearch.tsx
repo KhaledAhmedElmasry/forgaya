@@ -7,6 +7,7 @@ import { needsHelp } from '@/shared/library/titles';
 import { useProblemWords } from '@/shared/library/useProblemWords';
 import { useText } from '@/shared/text';
 import { Button } from '@/shared/ui/Button';
+import { Notice } from '@/shared/ui/Notice';
 import { Section } from '@/shared/ui/Section';
 import { TextBox } from '@/shared/ui/TextBox';
 
@@ -102,12 +103,11 @@ export function TitleSearch({ title, onAnswer }: TitleSearchProps) {
         {t('titlePage.searchHint')}
       </p>
       {problem && (
-        <p
-          role="alert"
-          className="rounded-item border border-line bg-surface px-6 py-4 wrap-anywhere"
-        >
-          {words(problem)}
-        </p>
+        <div className="rounded-item border border-line bg-surface px-6 py-4">
+          <Notice kind="problem" role="alert">
+            {words(problem)}
+          </Notice>
+        </div>
       )}
       {work === 'search' && <p className="text-info">{t('titlePage.searching')}</p>}
       {found?.length === 0 && <p>{t('titlePage.nothing')}</p>}

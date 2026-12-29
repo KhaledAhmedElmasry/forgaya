@@ -43,6 +43,7 @@ export function MarkSeriesButton({ videos, episodes, watched }: MarkSeriesButton
           </p>
           <div className="mt-6 flex flex-wrap gap-4">
             <Button
+              look={watched ? 'danger' : 'main'}
               onClick={() => {
                 stopAsking();
                 mark(videos, !watched);

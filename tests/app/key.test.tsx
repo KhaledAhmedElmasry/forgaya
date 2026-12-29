@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
+import { noticeMark } from '../setup/noticeMark';
 import { madeUpLibrary, movie, NOTHING_NEW, rustAnswers } from '../setup/rust';
 import { openApp } from './openApp';
 
@@ -60,6 +61,7 @@ test('a wrong key is not saved, and it says so beside the box', async () => {
   expect(await key.findByRole('alert')).toHaveTextContent(
     'TMDB does not accept this key.',
   );
+  expect(noticeMark(key.getByRole('alert'))).toBe('danger');
   expect(key.getByLabelText('Your TMDB key')).toHaveValue('wrong');
 });
 
@@ -94,7 +96,10 @@ test('removing the key asks first, and says what goes with it', async () => {
   expect(asked.some(({ command }) => command === 'forget_tmdb_key')).toBe(false);
   await user.click(key.getByRole('button', { name: 'Keep it' }));
   await user.click(key.getByRole('button', { name: 'Remove key' }));
-  await user.click(key.getByRole('button', { name: 'Remove it' }));
+  // What deletes something has a red line, and never a red fill.
+  const remove = key.getByRole('button', { name: 'Remove it' });
+  expect(remove).toHaveClass('border', 'border-danger', 'text-text');
+  await user.click(remove);
 
   expect(await key.findByLabelText('Your TMDB key')).toBeVisible();
 });
@@ -117,7 +122,9 @@ test('without the internet, the library stays and Settings can try again', async
   openApp('#/settings');
 
   const key = within(await section());
-  expect(await key.findByText(/^TMDB can not be reached/)).toBeVisible();
+  const problem = await key.findByText(/^TMDB can not be reached/);
+  expect(problem).toBeVisible();
+  expect(noticeMark(problem)).toBe('danger');
   await user.click(key.getByRole('button', { name: 'Try again' }));
 
   await waitFor(() => expect(key.queryByText(/^TMDB can not/)).not.toBeInTheDocument());

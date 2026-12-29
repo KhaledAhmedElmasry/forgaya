@@ -9,6 +9,8 @@ const PATHS = {
   play: 'M7 4.5 L17.5 11 L7 17.5Z',
   close: 'M5.5 5.5 L16.5 16.5 M16.5 5.5 L5.5 16.5',
   tick: 'M5 11.5 L9.3 15.8 L17 6.8',
+  problem: 'M11 2.5 A8.5 8.5 0 1 0 11.01 2.5 M11 6.7 V11.7 M11 15.3 V15.31',
+  warning: 'M11 3 L20 18.5 H2Z M11 8.7 V12.7 M11 15.6 V15.61',
   settings: 'M4 6 H18 M4 11 H18 M4 16 H18 M8 4 V8 M14 9 V13 M7 14 V18',
 } as const;
 

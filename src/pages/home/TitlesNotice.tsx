@@ -4,6 +4,7 @@ import { useLibrary } from '@/shared/library/LibraryContext';
 import { useProblemWords } from '@/shared/library/useProblemWords';
 import { useText } from '@/shared/text';
 import { ButtonLink } from '@/shared/ui/Button';
+import { Notice } from '@/shared/ui/Notice';
 
 /** Says how far the names and posters are, and what the viewer can do for them. */
 export function TitlesNotice() {
@@ -17,14 +18,14 @@ export function TitlesNotice() {
   return (
     <div className="flex flex-col gap-3 empty:hidden">
       {matching.state === 'failed' && (
-        <Row text={words(matching.problem)}>
+        <Row text={<Notice kind="problem">{words(matching.problem)}</Notice>}>
           <ButtonLink look="second" to="/settings">
             {t('home.openSettings')}
           </ButtonLink>
         </Row>
       )}
       {hasKey === false && matching.state !== 'failed' && (
-        <Row text={t('home.keyText')}>
+        <Row text={<p>{t('home.keyText')}</p>}>
           <ButtonLink to="/settings">{t('tmdb.add')}</ButtonLink>
         </Row>
       )}
@@ -39,14 +40,14 @@ export function TitlesNotice() {
 }
 
 type RowProps = {
-  text: string;
+  text: ReactNode;
   children: ReactNode;
 };
 
 function Row({ text, children }: RowProps) {
   return (
     <div className="flex items-center justify-between gap-6 rounded-item bg-surface px-6 py-4">
-      <p className="wrap-anywhere">{text}</p>
+      {text}
       <div className="shrink-0">{children}</div>
     </div>
   );

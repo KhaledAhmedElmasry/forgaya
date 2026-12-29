@@ -5,6 +5,7 @@ import { useLibrary } from '@/shared/library/LibraryContext';
 import { useProblemWords } from '@/shared/library/useProblemWords';
 import { useText } from '@/shared/text';
 import { Button } from '@/shared/ui/Button';
+import { Notice } from '@/shared/ui/Notice';
 import { TextBox } from '@/shared/ui/TextBox';
 
 type KeyFormProps = {
@@ -71,9 +72,9 @@ export function KeyForm({ onSaved, onCancel }: KeyFormProps) {
         <p className="mt-2 text-info text-sm">{t('tmdb.where')}</p>
       </div>
       {problem && (
-        <p role="alert" className="wrap-anywhere">
+        <Notice kind="problem" role="alert">
           {words(problem)}
-        </p>
+        </Notice>
       )}
     </form>
   );

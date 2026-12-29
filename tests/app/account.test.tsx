@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { Account, SyncState } from '@/shared/bridge/account';
 import type { Problem } from '@/shared/bridge/library';
+import { noticeMark } from '../setup/noticeMark';
 import { rustAnswers } from '../setup/rust';
 import {
   CODES,
@@ -368,6 +369,7 @@ test('a failed sync says why, that it is tried again, and when it last worked', 
   expect(await account.findByText(/^TrackIt can not be reached/)).toHaveTextContent(
     'Forgaya tries again by itself.',
   );
+  expect(noticeMark(account.getByText(/^TrackIt can not be reached/))).toBe('danger');
   expect(account.getByText('Last synced 2 hours ago.')).toBeVisible();
 
   await rust.becomes(signedIn({ ...failed, at: null }));
@@ -424,6 +426,7 @@ test('the reminder to confirm the email shows until it is done', async () => {
   const { rust } = openSettings(signedIn(undefined, false));
   const account = await section();
   expect(await account.findByText(/7 days/)).toBeVisible();
+  expect(noticeMark(account.getByText(/7 days/))).toBe('warning');
 
   await rust.becomes(signedIn(undefined, true));
 

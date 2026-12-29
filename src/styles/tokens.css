@@ -23,6 +23,10 @@
   --color-blue: #2e6fa0;
   --color-info: #49a4bb;
 
+  /* Only for a small mark, or for the line around a button. Never for a filled area. */
+  --color-warning: #d9bc8a;
+  --color-danger: #d98c97;
+
   --font-sans: "Inter Variable", system-ui, sans-serif;
 
   --radius-control: 8px;
