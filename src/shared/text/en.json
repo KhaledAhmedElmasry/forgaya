@@ -141,6 +141,19 @@
     "aboutTitle": "About",
     "version": "Version {{version}}"
   },
+  "updates": {
+    "readyTitle": "Forgaya {{version}} is ready",
+    "ready": "Forgaya {{version}} is ready.",
+    "text": "It is downloaded, then Forgaya closes and opens again by itself. Your library and your progress stay.",
+    "now": "Update now",
+    "later": "Later",
+    "check": "Check for updates",
+    "checking": "Checking…",
+    "newest": "This is the newest version.",
+    "downloading": "Downloading…",
+    "downloadingPart": "Downloading… {{percent}}%",
+    "closing": "Forgaya closes now, and opens again by itself."
+  },
   "problems": {
     "folderMissing": "{{path}} is not there. If it is on another drive, connect it and scan again.",
     "folderUnreadable": "{{path}} could not be read. Check that you can open it in Windows, then scan again.",
@@ -166,7 +179,16 @@
     "notYourPassword": "This is not your TrackIt password. Your old codes still work.",
     "noNewCodesYet": "TrackIt can not generate new codes from here yet. Your old codes still work.",
     "newCodesUnsure": "TrackIt did not answer, so your old codes may have stopped working. Try again to get new ones.",
-    "trackitStrange": "TrackIt gave an answer that Forgaya does not understand: {{details}}."
+    "trackitStrange": "TrackIt gave an answer that Forgaya does not understand: {{details}}.",
+    "updatesOff": "This version can not update itself yet.",
+    "updatesUnreachable": "The place for updates can not be reached. Check your internet, then try again.",
+    "updatesMissing": "There is no update to get right now. Try again later.",
+    "updatesStrange": "The place for updates gave an answer that Forgaya does not understand: {{details}}.",
+    "updateNotSigned": "This update could not be checked, so it may not come from Forgaya. It was not installed.",
+    "noUpdate": "The update is not there any more. Check for updates again in Settings.",
+    "videoIsPlaying": "Close the video in VLC first, then update.",
+    "codesNotSaved": "Save your recovery codes first, then update.",
+    "updateFailed": "The update could not be installed: {{details}}."
   },
   "help": {
     "title": "Needs your help",

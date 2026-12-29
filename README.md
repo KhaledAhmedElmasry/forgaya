@@ -46,8 +46,8 @@ Version 1 is built in seven phases. Only the ticked lines exist today.
 - [x] Plays in VLC, goes on where you stopped, and marks a title watched at 90%
 - [x] “Continue watching”, and the next episode when one ends
 - [x] Asks which copy to play when you have two
-- [x] Optional account, in sync with TrackIt, once TrackIt has its part
-- [ ] Updates itself, after asking
+- [x] Optional account, in sync with TrackIt
+- [x] Looks for updates by itself, and asks before it installs one, from version 1 on
 
 [PROGRESS.md](PROGRESS.md) says what is done, what is proven and what comes next.
 

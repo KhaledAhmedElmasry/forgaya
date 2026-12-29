@@ -7,15 +7,17 @@
 #![allow(clippy::needless_pass_by_value)]
 
 use tauri::ipc::Channel;
-use tauri::{State, WebviewWindow};
+use tauri::{AppHandle, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::app_account::AppAccount;
 use crate::app_library::AppLibrary;
+use crate::app_updates::AppUpdates;
 use crate::messages::{
     AccountEventMessage, AccountMessage, CheckMessage, FoldersMessage, HitMessage, KeyMessage,
     LibraryMessage, MatchProgressMessage, OverviewMessage, PickedFolderMessage, PlayEventMessage,
-    PlayRequestMessage, Problem, TitleKindMessage, TrackItPageMessage, VideoKeyMessage,
+    PlayRequestMessage, Problem, TitleKindMessage, TrackItPageMessage, UpdateMessage,
+    UpdateProgressMessage, VideoKeyMessage,
 };
 
 /// Where TMDB gives everyone their own key.
@@ -245,4 +247,45 @@ pub fn sync_now(account: State<'_, AppAccount>) {
 #[tauri::command(async)]
 pub fn open_trackit_page(account: State<'_, AppAccount>, page: TrackItPageMessage) -> bool {
     open::that_detached(account.page(page)).is_ok()
+}
+
+/// Asks whether there is a newer Forgaya. The answer is `None` when this is the newest.
+#[tauri::command]
+pub async fn look_for_update(
+    app: AppHandle,
+    updates: State<'_, AppUpdates>,
+) -> Result<Option<UpdateMessage>, Problem> {
+    updates.look(&app).await
+}
+
+/// Downloads the newer Forgaya and starts its installer, and with that this one ends. So
+/// there is an answer only if something is in the way.
+#[tauri::command]
+pub async fn install_update(
+    app: AppHandle,
+    updates: State<'_, AppUpdates>,
+    library: State<'_, AppLibrary>,
+    account: State<'_, AppAccount>,
+    progress: Channel<UpdateProgressMessage>,
+) -> Result<(), Problem> {
+    let may_end = || match () {
+        () if library.is_playing() => Err(Problem::VideoIsPlaying),
+        () if account.has_new_codes() => Err(Problem::CodesNotSaved),
+        () => Ok(()),
+    };
+    // It is better to know this before the download, and it can change meanwhile.
+    may_end()?;
+    updates
+        .get(&|step| {
+            let _ = progress.send(step);
+        })
+        .await?;
+    let syncing = account.inner().clone();
+    // If it breaks off, the next start of the app syncs the rest.
+    let _ = tauri::async_runtime::spawn_blocking(move || syncing.finish()).await;
+    may_end()?;
+    updates.install()?;
+    // Windows has ended it by now.
+    app.exit(0);
+    Ok(())
 }

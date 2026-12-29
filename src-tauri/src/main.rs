@@ -5,6 +5,7 @@
 
 mod app_account;
 mod app_library;
+mod app_updates;
 mod commands;
 #[cfg(debug_assertions)]
 mod memory_vault;
@@ -16,6 +17,7 @@ use std::thread;
 
 use app_account::{AccountParts, AppAccount, Pace};
 use app_library::{AppLibrary, AppParts, FindPlayer, posters_folder, saved_data};
+use app_updates::{AppUpdates, UpdateParts};
 use forgaya_tmdb::Addresses;
 use forgaya_trackit::ADDRESS as TRACKIT;
 use forgaya_vault::SystemVault;
@@ -26,6 +28,7 @@ use tauri::{App, AppHandle, Manager, Window, WindowEvent};
 fn main() -> tauri::Result<()> {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event
                 && (window.state::<AppAccount>().asks_before_closing()
@@ -61,6 +64,8 @@ fn main() -> tauri::Result<()> {
             commands::sign_out,
             commands::sync_now,
             commands::open_trackit_page,
+            commands::look_for_update,
+            commands::install_update,
         ])
         .build(tauri::generate_context!())?;
 
@@ -79,6 +84,7 @@ fn main() -> tauri::Result<()> {
     let account = AppAccount::new(account);
     account.start();
     app.manage(account);
+    app.manage(AppUpdates::new(update_parts()));
     sort_early(app.handle().clone());
     if let Some(only_one) = only_one {
         let app = app.handle().clone();
@@ -184,4 +190,23 @@ fn test_parts() -> Option<(AppParts, AccountParts)> {
 #[cfg(not(debug_assertions))]
 fn test_parts() -> Option<(AppParts, AccountParts)> {
     None
+}
+
+/// In a test of the window, a small server stands in for the releases on GitHub, and a file
+/// for the program. Without these, no test asks for an update.
+#[cfg(debug_assertions)]
+fn update_parts() -> UpdateParts {
+    if std::env::var_os("FORGAYA_TEST_DATA").is_none() {
+        return UpdateParts::default();
+    }
+    UpdateParts {
+        address: std::env::var("FORGAYA_TEST_UPDATES").ok(),
+        key: Some(std::env::var("FORGAYA_TEST_UPDATE_KEY").unwrap_or_default()),
+        program: std::env::var_os("FORGAYA_TEST_PROGRAM").map(PathBuf::from),
+    }
+}
+
+#[cfg(not(debug_assertions))]
+fn update_parts() -> UpdateParts {
+    UpdateParts::default()
 }

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "src-tauri", "tools/*"]
+members = ["crates/*", "src-tauri", "tools/speed", "tools/vlc-trial"]
 
 [workspace.package]
 version = "0.7.0"
@@ -35,6 +35,7 @@ rfd = { version = "0.18", default-features = false }
 tauri = { version = "2.13", features = ["protocol-asset"] }
 tauri-build = "2.8"
 tauri-plugin-dialog = "2.9"
+tauri-plugin-updater = { version = "2.14", default-features = false, features = ["native-tls", "system-proxy"] }
 tempfile = "3"
 unicode-normalization = "0.1"
 windows-native-keyring-store = { version = "1", default-features = false }

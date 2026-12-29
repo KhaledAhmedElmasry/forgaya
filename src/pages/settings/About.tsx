@@ -3,6 +3,7 @@ import { useAppVersion } from '@/shared/bridge/appVersion';
 import { useText } from '@/shared/text';
 import { Logo } from '@/shared/ui/Logo';
 import { Section } from '@/shared/ui/Section';
+import { Updates } from './Updates';
 
 export function About() {
   const { t } = useText();
@@ -18,6 +19,7 @@ export function About() {
             <p>{t('app.rights')}</p>
           </div>
         </div>
+        <Updates />
         <div className="flex items-center gap-5 border-line border-t pt-5">
           <img src={tmdbLogo} alt="TMDB" width={90} height={12} draggable={false} />
           <p className="text-info text-sm">{t('tmdb.credit')}</p>

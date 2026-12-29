@@ -77,6 +77,11 @@ impl NowPlaying {
         answered.recv().unwrap_or(Ok(()))
     }
 
+    /// Whether a video plays, or its last minute is still being saved.
+    pub fn is_playing(&self) -> bool {
+        locked(&self.state).open > 0
+    }
+
     /// Calls `leave` when the video that plays now has ended. The answer is `false`
     /// when nothing plays. Then `leave` is not called, and the app ends at once.
     pub fn leave_after(&self, leave: impl FnOnce() + Send + 'static) -> bool {

@@ -1,19 +1,16 @@
 # CI/CD
 
-The workflows are written, and **switched off until version 1 is finished**. This is the owner’s
-decision. Until then the same commands are run by hand before every pull request.
+| Workflow                        | Does                                                       | Runs                                       |
+| ------------------------------- | ---------------------------------------------------------- | ------------------------------------------ |
+| `.github/workflows/ci.yml`      | Every check and test                                       | Before a release, and when started by hand |
+| `.github/workflows/release.yml` | Builds the installer, signs it and publishes it as release | On every push to `main`                    |
 
-| Workflow                        | Does                                            |
-| ------------------------------- | ----------------------------------------------- |
-| `.github/workflows/ci.yml`      | Every check and test                            |
-| `.github/workflows/release.yml` | Builds the installer and attaches it to the run |
+Checking every pull request stays **switched off until version 1 is finished**. This is the owner’s
+decision. Until then the same commands are run by hand before every pull request.
 
 They run on **GitHub’s own Windows machines**, never on the owner’s PC. On a public repository,
 anyone can open a pull request, and its code must not reach a personal computer. Never set `runs-on`
 to `self-hosted` here.
-
-“Switched off” means that `workflow_dispatch` is their only trigger, so only a person with write
-access can start them.
 
 ## What keeps them safe
 
@@ -21,7 +18,8 @@ access can start them.
 - They do not use `pull_request_target`, which would run a stranger’s code with the repository’s own
   rights.
 - Actions made by others are fixed to one exact commit, with the version beside it.
-- They hold no secrets today.
+- The signing key is in the environment `release`, which only `main` can use. The job that has it can
+  not publish, and the job that publishes does not have it.
 
 ## Switching them on, after version 1
 
@@ -33,25 +31,53 @@ access can start them.
      pull_request:
        branches: [develop, main]
      push:
-       branches: [develop, main]
+       branches: [develop]
+     workflow_call:
      workflow_dispatch:
    ```
 
-3. **Release from `main` only.** See below.
-4. **Protect the branches.** Require the CI check on `develop` and `main`.
+3. **Protect the branches.** Require the CI check on `develop` and `main`.
 
-## Automatic updates, planned for version 1
+## Automatic updates
 
-The owner wants every push to `main` to reach the people who have the app, without a new download.
-This is not built yet.
+Every push to `main` reaches the people who have the app, without a new download.
 
-- The app looks for an update when it opens, and when **Check for updates** is pressed in Settings.
-  It asks before it installs anything.
-- `release.yml` runs on a push to `main`, builds the installer, signs it, and publishes it with its
-  `latest.json` as a release of this repository. The app reads that file.
-- The version number must go up with every release, or the app sees nothing new.
-- [Tauri’s updater](https://v2.tauri.app/plugin/updater/) accepts only updates signed with one
-  private key. **If that key is lost, installed apps can never be updated again.** If it leaks, a
-  stranger could sign an update. The owner makes it, keeps a copy outside GitHub, and stores it as a
-  GitHub secret that only a release from `main` can read.
-- Copies installed before the updater exists must be replaced by hand once.
+- Forgaya looks for a newer version when it opens, and when **Check for updates** is pressed in
+  Settings. It asks before it installs anything. After **Later** it asks again at the next start.
+- `release.yml` tests, builds and signs the installer, and publishes it with `latest.json` as a
+  release of this repository. The app reads that file.
+- **Raise the version for every release**, in `Cargo.toml` and `package.json`. The workflow stops if
+  that version is out already, because installed apps would see nothing new.
+- Updating waits while a video plays or while recovery codes are not saved. Before the app closes,
+  it syncs what is left.
+- Copies from before version 0.8.0 have no updater, so they are replaced by hand once.
+
+### The signing key
+
+An installed app accepts only an installer that was signed with one private key, and only as the
+version that it was signed for. The public half is `plugins.updater.pubkey` in
+`src-tauri/tauri.conf.json`. **While that is empty, the app can not update itself and says so, and
+nothing can be released.**
+
+- **If the private key is lost, installed apps can never be updated again.** Everyone would have to
+  install a new version by hand.
+- **If it leaks, a stranger could sign an update.** Never put it in this repository, a chat or a log.
+
+The owner makes it once, on their own computer:
+
+1. In PowerShell, with [Node.js](https://nodejs.org) installed. It asks for a password, twice:
+
+   ```powershell
+   npx @tauri-apps/cli@2 signer generate -w "$HOME\forgaya.key"
+   ```
+
+2. Keep a copy of `forgaya.key` and its password outside GitHub, in a password manager or on a USB
+   stick.
+3. On GitHub, under Settings, Environments, make `release`. Under “Deployment branches and tags”,
+   allow only `main`.
+4. In that environment add two secrets: `TAURI_SIGNING_PRIVATE_KEY`, with the whole content of
+   `forgaya.key`, and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+5. Put the content of `forgaya.key.pub` in `pubkey`. That half is public, and may be seen by anyone.
+
+`tools/release/latest.ts` checks every installer with that public key before it is published, the way
+an installed app does. So a wrong secret stops the release, and not the installed apps.

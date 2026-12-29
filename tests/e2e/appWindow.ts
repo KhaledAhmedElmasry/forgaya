@@ -82,15 +82,27 @@ type StandIns = {
   trackit?: string;
   /** The program to open as VLC. Without it, the app finds no VLC. */
   vlc?: string;
+  /** Where newer versions are, and the file that stands in for the installed program. */
+  updates?: { address: string; key: string; program: string };
 };
 
 /** What the app is started with in a test. A second start needs the same. */
-export const environment = (data: string, { tmdb, trackit, vlc }: StandIns = {}) => ({
+export const environment = (
+  data: string,
+  { tmdb, trackit, vlc, updates }: StandIns = {},
+) => ({
   ...process.env,
   FORGAYA_TEST_DATA: data,
   ...(tmdb === undefined ? {} : { FORGAYA_TEST_TMDB: tmdb }),
   ...(trackit === undefined ? {} : { FORGAYA_TEST_TRACKIT: trackit }),
   ...(vlc === undefined ? {} : { FORGAYA_TEST_VLC: vlc }),
+  ...(updates === undefined
+    ? {}
+    : {
+        FORGAYA_TEST_UPDATES: updates.address,
+        FORGAYA_TEST_UPDATE_KEY: updates.key,
+        FORGAYA_TEST_PROGRAM: updates.program,
+      }),
 });
 
 /**

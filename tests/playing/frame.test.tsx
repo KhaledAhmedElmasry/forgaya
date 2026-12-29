@@ -10,6 +10,7 @@ import type { PlayEvent } from '@/shared/bridge/playing';
 import { createLibraryStore } from '@/shared/library/libraryStore';
 import { usePlayingStore } from '@/shared/playing/PlayingContext';
 import type { PlayingStore } from '@/shared/playing/playingStore';
+import { createUpdatesStore } from '@/shared/updates/updatesStore';
 import { noticeMark } from '../setup/noticeMark';
 import {
   episode,
@@ -79,7 +80,14 @@ async function openFrame(saved: Library = FULL) {
     { element: <AppShell />, children: [{ path: '*', element: page }] },
   ]);
   const account = createAccountStore(library);
-  render(<App router={router} library={library} account={account} />);
+  render(
+    <App
+      router={router}
+      library={library}
+      account={account}
+      updates={createUpdatesStore()}
+    />,
+  );
   await waitFor(() => expect(library.getState().library).toBe(saved));
 
   const play = (video: typeof boats | ReturnType<typeof tide>) =>

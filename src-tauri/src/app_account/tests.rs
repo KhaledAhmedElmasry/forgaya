@@ -383,8 +383,11 @@ fn a_few_marks_together_become_one_sync() {
     let (account, _screens) = viewer.signed_in();
     let before = viewer.times_asked();
 
+    // Saving can be slow on Windows, and is not what this is about.
     for watched in [true, false, true] {
         viewer.mark(watched);
+    }
+    for _ in 0..3 {
         account.changed();
     }
     assert!(account.is_busy());
@@ -683,8 +686,10 @@ fn closing_asks_first_while_codes_are_not_saved() {
     let (account, _, screens) = viewer.open();
     let is_question = |event: &Value| *event == json!({ "kind": "askBeforeClosing" });
     assert!(!account.asks_before_closing());
+    assert!(!account.has_new_codes());
 
     account.sign_up("new@example.com", PASSWORD).unwrap();
+    assert!(account.has_new_codes());
     assert!(account.asks_before_closing());
     screens.wait_for(is_question);
     // It is asked each time, until the viewer has said something.

@@ -56,6 +56,25 @@ pub enum Problem {
     TrackitStrange {
         details: String,
     },
+    /// This version was built without the key that updates are checked with.
+    UpdatesOff,
+    UpdatesUnreachable,
+    /// The place for updates answers, but has none to give.
+    UpdatesMissing,
+    UpdatesStrange {
+        details: String,
+    },
+    /// The update is not signed with the right key, or as another version.
+    UpdateNotSigned,
+    /// Nothing was found, or not downloaded, so there is nothing to install.
+    NoUpdate,
+    /// The minutes of a video are still being saved.
+    VideoIsPlaying,
+    /// Updating closes the window, and recovery codes would be lost.
+    CodesNotSaved,
+    UpdateFailed {
+        details: String,
+    },
 }
 
 impl From<StoreError> for Problem {

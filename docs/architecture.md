@@ -385,7 +385,6 @@ Known limits:
   can see it. It is worthless once that VLC closes.
 - The Microsoft Store version of VLC has not been looked at.
 - If Forgaya itself crashes while VLC plays, that VLC goes on and nobody saves its minutes.
-- A video that is marked as watched by hand while it plays gets its minute back at the next save.
 - VLC on Windows may not open a path of more than 260 letters. Not tried.
 - `pnpm app` uses the same data folder as an installed Forgaya, so only one of them can be open.
 
@@ -402,6 +401,7 @@ Known limits:
 | Matches are saved by name and year, not by path           | They stay when a file moves, and when its folder is chosen again                                                                                                           |
 | TMDB is asked with the certificates of Windows itself     | Windows keeps them up to date                                                                                                                                              |
 | The account sends and gets marks, and never whole lists   | So two computers can change the same title at once and both changes stay                                                                                                   |
+| Updates come from Tauri’s updater, called from Rust       | The screens can only ask to look and to install, and never say from where. Signatures are checked with the version, so an old installer can not pass as a new one          |
 | Tauri stays on version 2                                  | Version 3 is still an alpha                                                                                                                                                |
 | Biome checks and formats the screens                      | One fast tool in place of two                                                                                                                                              |
 | Installers made in the cloud use `x86_64-pc-windows-gnu`  | It builds on Linux with open source tools. The Microsoft route needs Microsoft’s license terms accepted first. Release builds run on Windows with the normal `msvc` target |
