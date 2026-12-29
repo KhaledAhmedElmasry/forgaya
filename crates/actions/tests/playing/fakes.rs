@@ -7,7 +7,7 @@ use forgaya_actions::{
     PlayRequest, PlaybackStatus, Player, PlayerError, PlayerSession, ProgressStore, Rhythm,
     StoreError,
 };
-use forgaya_core::{PlaybackPosition, Progress, VideoKey, Watch};
+use forgaya_core::{PlaybackPosition, Progress, TitleKey, VideoKey, Watch};
 
 pub type Answer = Result<PlaybackStatus, PlayerError>;
 
@@ -109,6 +109,8 @@ pub struct FakeProgress {
     pub log: Log,
     /// How many of the next changes fail.
     pub failures: usize,
+    /// What the viewer marks by hand while a video plays: before which change, and as what.
+    pub marks: Vec<(usize, bool)>,
 }
 
 impl ProgressStore for FakeProgress {
@@ -127,13 +129,25 @@ impl ProgressStore for FakeProgress {
             return Err(StoreError("the disk is full".into()));
         }
         for video in videos {
-            let watch = change(self.progress.about(video), now);
+            let changes = self.log.borrow().len();
+            let mut before = self.progress.about(video);
+            if let Some((_, watched)) = self.marks.iter().find(|(at, _)| *at == changes) {
+                before = before.marked(*watched, now);
+            }
+            let watch = change(before.clone(), now);
             self.log.borrow_mut().push(match watch.position {
+                _ if watch == before => "nothing new".to_owned(),
                 Some(position) => format!("save {}", position.elapsed().as_secs()),
                 None => "save the end".to_owned(),
             });
             self.progress.videos.insert(video.clone(), watch);
         }
+        Ok(())
+    }
+
+    fn put_away(&mut self, titles: &[TitleKey], now: i64) -> Result<(), StoreError> {
+        let titles = titles.iter().map(|title| (title.clone(), now));
+        self.progress.put_away.extend(titles);
         Ok(())
     }
 }

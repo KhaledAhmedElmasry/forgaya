@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::time::Duration;
 
-use forgaya_core::PlaybackPosition;
+use forgaya_core::{PlaybackPosition, Watch};
 use thiserror::Error;
 
 use super::{ProgressStore, VideoToPlay};
@@ -50,6 +50,9 @@ pub trait Rhythm {
 /// Plays a video from `start_at` until its player closes, and saves how far the viewer
 /// is. The answer is whether they finished it.
 ///
+/// When they mark it as watched meanwhile, it stays that way, and its minutes are not saved
+/// any more.
+///
 /// When it has to stop earlier, it saves first and then closes the player.
 pub fn play_video(
     player: &dyn Player,
@@ -64,6 +67,7 @@ pub fn play_video(
         start_at,
         subtitles: video.subtitles.clone(),
     };
+    let known = store.progress()?.about(&video.name);
     let opened_at = rhythm.elapsed();
     let mut session = player.open(&request)?;
     tell(PlayNews::Opened);
@@ -74,6 +78,10 @@ pub fn play_video(
         rhythm,
         tell,
         is_stopped: false,
+        known: Known {
+            watch: known,
+            is_marked: false,
+        },
         saved: None,
         saved_at: opened_at,
         told: None,
@@ -99,12 +107,37 @@ fn is_saved_with(store: &dyn ProgressStore, video: &VideoToPlay) -> Result<bool,
     Ok(watch.version.as_ref() == Some(&video.version))
 }
 
+/// The video as it was saved last, to see what the viewer marks while it plays.
+struct Known {
+    watch: Watch,
+    /// The viewer marked it as watched since it was opened.
+    is_marked: bool,
+}
+
+impl Known {
+    /// How it is after this place. `saved` is what is saved now.
+    fn reached(&self, saved: Watch, position: PlaybackPosition, version: &str, now: i64) -> Self {
+        let is_marked = if saved == self.watch {
+            self.is_marked
+        } else {
+            saved.watched && saved.position.is_none()
+        };
+        let watch = if is_marked {
+            saved
+        } else {
+            saved.reached(position, version, now)
+        };
+        Self { watch, is_marked }
+    }
+}
+
 struct Playing<'a> {
     store: &'a mut dyn ProgressStore,
     video: &'a VideoToPlay,
     rhythm: &'a dyn Rhythm,
     tell: &'a mut dyn FnMut(PlayNews),
     is_stopped: bool,
+    known: Known,
     saved: Option<PlaybackPosition>,
     saved_at: Duration,
     told: Option<PlaybackPosition>,
@@ -170,11 +203,20 @@ impl Playing<'_> {
     }
 
     fn save(&mut self, position: PlaybackPosition) -> Result<(), StoreError> {
+        let reached = RefCell::new(None);
         self.store.change_watches(
             std::slice::from_ref(&self.video.name),
             self.rhythm.now(),
-            &|watch, now| watch.reached(position, &self.video.version, now),
+            &|saved, now| {
+                let known = self
+                    .known
+                    .reached(saved, position, &self.video.version, now);
+                reached.borrow_mut().insert(known).watch.clone()
+            },
         )?;
+        if let Some(known) = reached.take() {
+            self.known = known;
+        }
         self.saved = Some(position);
         self.saved_at = self.rhythm.elapsed();
         Ok(())

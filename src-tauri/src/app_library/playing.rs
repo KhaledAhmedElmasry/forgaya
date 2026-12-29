@@ -4,13 +4,14 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use forgaya_actions::{
-    PlayNews, ProgressStore, Rhythm, Stopping, WantedVideo, find_video, play_video, set_watched,
+    PlayNews, ProgressStore, Rhythm, Stopping, WantedVideo, find_video, play_video, put_away,
+    set_watched,
 };
 use forgaya_core::{EpisodePlace, TitleKey, VideoKey, episode_after, join_same_titles};
 use forgaya_store::SqliteStore;
 
 use super::{AppLibrary, known_library, now};
-use crate::messages::{PlayEventMessage, PlayRequestMessage, Problem, VideoKeyMessage};
+use crate::messages::{KeyMessage, PlayEventMessage, PlayRequestMessage, Problem, VideoKeyMessage};
 
 /// How often to ask the player where it is. A video of a minute is still noticed to be
 /// at its end this way.
@@ -98,6 +99,14 @@ impl AppLibrary {
             watched,
             now(),
         )?)
+    }
+
+    pub fn put_away(&self, title: &KeyMessage) -> Result<(), Problem> {
+        let mut store = self.store()?;
+        let (_, library, knowledge) = known_library(&store)?.ok_or(Problem::NoFolders)?;
+        let (_, same) = join_same_titles(library, &knowledge, &store.progress()?);
+
+        Ok(put_away(&mut store, &same, &title.into(), now())?)
     }
 
     /// Calls `leave` when the video that plays now has ended and is saved. The answer

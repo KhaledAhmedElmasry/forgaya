@@ -49,6 +49,7 @@ fn main() -> tauri::Result<()> {
             commands::keep_name,
             commands::play_video,
             commands::set_watched,
+            commands::put_away,
             commands::follow_account,
             commands::sign_in,
             commands::sign_up,

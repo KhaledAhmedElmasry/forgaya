@@ -63,6 +63,7 @@ fn file_only(title: &str, year: u16, path: &str) -> Value {
         "overview": null,
         "state": "waiting",
         "fileTitle": title,
+        "isPutAway": false,
         "minutes": null,
         "watch": untouched(),
         "versions": [{ "path": path, "size": 0 }],
@@ -158,6 +159,7 @@ fn from_choosing_the_folders_to_the_library_on_the_screen() {
                 "overview": null,
                 "state": "waiting",
                 "fileTitle": "Tide",
+                "isPutAway": false,
                 "lastYear": null,
                 "next": { "season": 1, "episode": 1 },
                 "seasons": [{

@@ -16,6 +16,7 @@ const COMMANDS: &[&str] = &[
     "keep_name",
     "play_video",
     "set_watched",
+    "put_away",
     "follow_account",
     "sign_in",
     "sign_up",

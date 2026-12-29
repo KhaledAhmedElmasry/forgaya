@@ -566,6 +566,7 @@ fn what_was_watched_of_each_file_counts_for_the_joined_movie() {
                 (video("Quiet Engines"), older.clone()),
             ]
             .into(),
+            put_away: [(movie_key("The Paper Boats"), 2500)].into(),
         }
         .joined(&same);
 
@@ -575,6 +576,7 @@ fn what_was_watched_of_each_file_counts_for_the_joined_movie() {
         };
         assert_eq!(progress.about(&video("Paper Boats")), expected);
         assert_eq!(progress.about(&video("Quiet Engines")), older);
+        assert!(progress.is_put_away(&movie_key("Paper Boats")));
     }
 }
 
@@ -596,6 +598,7 @@ fn shown_for(files: Files, watched: &[(&str, Option<u16>)]) -> Vec<(String, Opti
                 )
             })
             .collect(),
+        ..Progress::default()
     };
     let (_, same) = join_same_titles(files.library, &files.knowledge, &progress);
     keys.map(|key| same.shown_as(&key).clone())

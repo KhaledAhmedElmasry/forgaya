@@ -163,6 +163,12 @@ pub fn set_watched(
     Ok(())
 }
 
+/// Takes a title out of Continue watching until it is played again.
+#[tauri::command(async)]
+pub fn put_away(library: State<'_, AppLibrary>, title: KeyMessage) -> Result<(), Problem> {
+    library.put_away(&title)
+}
+
 /// Gives the account as it is now. The events follow for as long as the window is open.
 #[tauri::command(async)]
 pub fn follow_account(

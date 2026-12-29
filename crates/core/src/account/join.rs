@@ -428,11 +428,18 @@ impl<'a> Joining<'a> {
             Place::Here(_, at) => (None, at),
             Place::There(_) => (None, marked_at(said, file.first)),
         };
+        let changed_at = time.clamp(1, self.moment.now.max(1));
+        // The account has a place only for what was played, here or on another computer.
+        let is_played_there = position.is_some() && !is_same_place;
         Some(Watch {
             watched,
             position,
             version: file.watch.version.clone(),
-            changed_at: time.clamp(1, self.moment.now.max(1)),
+            changed_at,
+            played_at: file
+                .watch
+                .played_at
+                .max(is_played_there.then_some(changed_at)),
             unmarked_at: file.watch.unmarked_at.filter(|_| !watched),
         })
     }

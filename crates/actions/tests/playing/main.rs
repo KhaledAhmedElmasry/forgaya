@@ -139,6 +139,63 @@ fn a_video_that_gets_past_ninety_percent_is_finished() {
     assert_eq!(played.watch.position, None);
 }
 
+fn play_marking(marks: &[(usize, bool)], before: Watch, script: Vec<Answer>) -> Played {
+    let mut store = FakeProgress {
+        marks: marks.to_vec(),
+        ..FakeProgress::default()
+    };
+    store.progress.videos.insert(boats().name, before);
+    let script = then(script, Ok(Closed));
+    play_with(store, &FakeRhythm::endless(), 20, vec![script])
+}
+
+#[test]
+fn a_video_that_is_marked_while_it_plays_stays_watched() {
+    let played = play_marking(&[(1, true)], Watch::default(), seconds(20, 37));
+
+    assert_eq!(
+        played.log,
+        ["save 25", "nothing new", "nothing new", "nothing new"]
+    );
+    assert!(played.watch.watched);
+    assert_eq!(played.watch.position, None);
+
+    // Also before its first minute was saved.
+    let played = play_marking(&[(0, true)], Watch::default(), seconds(20, 27));
+    assert_eq!(played.log, ["nothing new", "nothing new"]);
+    assert!(played.watch.watched);
+}
+
+#[test]
+fn the_minutes_are_saved_again_when_the_mark_is_taken_away_while_it_plays() {
+    let marks = [(1, true), (2, false)];
+    let played = play_marking(&marks, Watch::default(), seconds(20, 37));
+
+    assert_eq!(played.log, ["save 25", "nothing new", "save 35", "save 37"]);
+    assert!(!played.watch.watched);
+}
+
+#[test]
+fn a_watched_video_that_is_played_again_saves_its_minutes() {
+    let watched = Watch::default().marked(true, 1000);
+
+    let played = play_marking(&[], watched, seconds(20, 32));
+
+    assert_eq!(played.log, ["save 25", "save 30", "save 32"]);
+    assert!(played.watch.watched);
+}
+
+#[test]
+fn going_back_after_the_end_saves_the_minutes_too() {
+    let script = [seconds(88, 95), seconds(20, 32)].concat_answers();
+
+    let played = play_marking(&[], Watch::default(), script);
+
+    assert_eq!(played.log.last().unwrap(), "save 32");
+    assert_eq!(played.watch.position, Some(second(32)));
+    assert!(played.watch.watched);
+}
+
 #[test]
 fn a_player_closed_before_it_says_anything_changes_nothing() {
     let played = play(0, vec![Ok(Loading), Ok(Closed)]);

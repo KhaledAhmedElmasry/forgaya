@@ -91,6 +91,8 @@ struct TitleMessage {
     file_title: String,
     /// The time of its newest file, in milliseconds since 1970.
     added_at: i64,
+    /// The viewer took it out of Continue watching.
+    is_put_away: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -272,6 +274,7 @@ impl Shown<'_> {
                 .map(|file| file.modified)
                 .max()
                 .unwrap_or(0),
+            is_put_away: self.progress.is_put_away(key),
         }
     }
 

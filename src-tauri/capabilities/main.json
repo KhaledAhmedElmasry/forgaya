@@ -20,6 +20,7 @@
     "allow-keep-name",
     "allow-play-video",
     "allow-set-watched",
+    "allow-put-away",
     "allow-follow-account",
     "allow-sign-in",
     "allow-sign-up",

@@ -38,6 +38,7 @@ fn halfway() -> Watch {
         ),
         version: Some("قوارب/Paper Boats.mkv".to_owned()),
         changed_at: 1_800_000_000,
+        played_at: Some(1_799_000_000),
         unmarked_at: Some(1_790_000_000),
     }
 }
@@ -108,6 +109,7 @@ fn what_version_0_5_saved_stays() {
     let left = Watch {
         version: Some("Paper Boats (2011).mkv".to_owned()),
         changed_at: 1_790_000_000,
+        played_at: Some(1_790_000_000),
         unmarked_at: None,
         ..halfway()
     };
@@ -207,4 +209,37 @@ fn changes_at_the_same_moment_are_all_kept() {
 
     let progress = open(disk.path()).progress().unwrap();
     assert_eq!(progress.about(&tide(1, 1)).changed_at, 4 * TIMES);
+}
+
+#[test]
+fn a_title_stays_out_of_continue_watching_until_it_is_played() {
+    let disk = tempfile::tempdir().unwrap();
+    let (tide_title, boats_title) = (tide(1, 1).title, boats(Some(2011)).title);
+    let is_put_away = |title: &TitleKey| {
+        let progress = open(disk.path()).progress().unwrap();
+        progress.is_put_away(title)
+    };
+    let play = |video: VideoKey| {
+        open(disk.path())
+            .change_watches(&[video], NOW, &|watch, now| {
+                watch.reached(halfway().position.unwrap(), "a copy", now)
+            })
+            .unwrap();
+    };
+    play(tide(1, 1));
+    play(boats(Some(2011)));
+
+    let titles = [tide_title.clone(), boats_title.clone()];
+    open(disk.path()).put_away(&titles, NOW).unwrap();
+    assert!(is_put_away(&tide_title));
+    assert!(is_put_away(&boats_title));
+    let other_boats = boats(None).title;
+    assert!(!is_put_away(&other_boats));
+
+    // It is played in the same second, and the clock can have been set back meanwhile.
+    play(tide(1, 2));
+    assert!(!is_put_away(&tide_title));
+    assert!(is_put_away(&boats_title));
+    open(disk.path()).put_away(&titles, 1000).unwrap();
+    assert!(is_put_away(&tide_title));
 }

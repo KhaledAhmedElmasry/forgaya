@@ -22,10 +22,14 @@ impl ProgressStore for SqliteStore {
     ) -> Result<(), StoreError> {
         Ok(change_watches(&mut self.connection, videos, now, change)?)
     }
+
+    fn put_away(&mut self, titles: &[TitleKey], now: i64) -> Result<(), StoreError> {
+        Ok(put_away(&mut self.connection, titles, now)?)
+    }
 }
 
 /// The columns that [`watch_from`] reads.
-const WATCH: &str = "watched, elapsed, length, version, changed_at, unmarked_at";
+const WATCH: &str = "watched, elapsed, length, version, changed_at, unmarked_at, played_at";
 
 fn read_progress(connection: &Connection) -> Result<Progress, Failure> {
     let videos = connection
@@ -34,7 +38,11 @@ fn read_progress(connection: &Connection) -> Result<Progress, Failure> {
         ))?
         .query_map([], |row| Ok((video_from(row)?, watch_from(row)?)))?
         .collect::<Result<_, _>>()?;
-    Ok(Progress { videos })
+    let put_away = connection
+        .prepare("SELECT put_away_at, kind, name, year FROM put_away")?
+        .query_map([], |row| Ok((title_from(row, 1)?, row.get(0)?)))?
+        .collect::<Result<_, _>>()?;
+    Ok(Progress { videos, put_away })
 }
 
 fn change_watches(
@@ -47,15 +55,37 @@ fn change_watches(
     connection.pragma_update(None, "synchronous", "FULL")?;
     // It takes the right to write before it reads, so nobody writes in between.
     let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
-    let newest: Option<i64> =
-        transaction.query_row("SELECT max(changed_at) FROM progress", [], |row| row.get(0))?;
-    let now = newest.map_or(now, |newest| now.max(newest.saturating_add(1)));
+    let now = after_all(&transaction, now)?;
     for video in videos {
         let before = read_watch(&transaction, video)?.unwrap_or_default();
         let after = change(before.clone(), now);
         if after != before {
             write_watch(&transaction, video, &after)?;
         }
+    }
+    transaction.commit()?;
+    Ok(())
+}
+
+/// `now`, or a moment after the last thing that was saved, when the clock was set back.
+fn after_all(connection: &Connection, now: i64) -> Result<i64, Failure> {
+    let newest: Option<i64> = connection.query_row(
+        "SELECT max(time) FROM (SELECT max(changed_at) AS time FROM progress
+             UNION ALL SELECT max(put_away_at) FROM put_away)",
+        [],
+        |row| row.get(0),
+    )?;
+    Ok(newest.map_or(now, |newest| now.max(newest.saturating_add(1))))
+}
+
+fn put_away(connection: &mut Connection, titles: &[TitleKey], now: i64) -> Result<(), Failure> {
+    let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let now = after_all(&transaction, now)?;
+    for TitleKey { kind, name, year } in titles {
+        transaction.execute(
+            "INSERT OR REPLACE INTO put_away VALUES (?1, ?2, ?3, ?4)",
+            params![name_of_kind(*kind), name, year.unwrap_or(0), now],
+        )?;
     }
     transaction.commit()?;
     Ok(())
@@ -95,8 +125,8 @@ pub(crate) fn write_watch(
     connection
         .prepare_cached(
             "INSERT OR REPLACE INTO progress (kind, name, year, season, episode, watched,
-                elapsed, length, version, changed_at, unmarked_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+                elapsed, length, version, changed_at, unmarked_at, played_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
         )?
         .execute(params![
             name_of_kind(title.kind),
@@ -109,7 +139,8 @@ pub(crate) fn write_watch(
             position.map(|position| milliseconds(position.length())),
             watch.version,
             watch.changed_at,
-            watch.unmarked_at
+            watch.unmarked_at,
+            watch.played_at
         ])?;
     Ok(())
 }
@@ -121,6 +152,7 @@ fn watch_from(row: &Row) -> rusqlite::Result<Watch> {
         version: row.get(3)?,
         changed_at: row.get(4)?,
         unmarked_at: row.get(5)?,
+        played_at: row.get(6)?,
     })
 }
 
@@ -141,15 +173,19 @@ pub(crate) fn position_from(
 }
 
 fn video_from(row: &Row) -> rusqlite::Result<VideoKey> {
-    let year = row.get(8)?;
-
     Ok(VideoKey {
-        title: TitleKey {
-            kind: kind_from(&row.get::<_, String>(6)?),
-            name: row.get(7)?,
-            year: (year != 0).then_some(year),
-        },
-        episode: episode_from(row, 9)?,
+        title: title_from(row, 7)?,
+        episode: episode_from(row, 10)?,
+    })
+}
+
+/// A title, from the column with this number and the two after it.
+fn title_from(row: &Row, column: usize) -> rusqlite::Result<TitleKey> {
+    let year = row.get(column + 2)?;
+    Ok(TitleKey {
+        kind: kind_from(&row.get::<_, String>(column)?),
+        name: row.get(column + 1)?,
+        year: (year != 0).then_some(year),
     })
 }
 
