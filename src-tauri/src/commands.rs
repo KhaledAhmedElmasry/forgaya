@@ -205,6 +205,26 @@ pub fn sign_up(
     account.sign_up(&email, &password)
 }
 
+/// Makes new recovery codes. The answer is these codes, and the old ones stop working.
+#[tauri::command(async)]
+pub fn new_codes(account: State<'_, AppAccount>, password: String) -> Result<Vec<String>, Problem> {
+    account.new_codes(&password)
+}
+
+/// The viewer has saved the recovery codes, so closing does not ask about them any more.
+#[tauri::command]
+pub fn codes_are_saved(account: State<'_, AppAccount>) {
+    account.codes_are_saved();
+}
+
+/// Closes the window, also when recovery codes are not saved.
+#[tauri::command]
+pub fn close_without_codes(account: State<'_, AppAccount>, window: WebviewWindow) {
+    account.codes_are_saved();
+    // If it stays open, the viewer closes it again, and is not asked any more.
+    let _ = window.close();
+}
+
 /// Whether what was watched here so far goes to the account that is new here.
 #[tauri::command(async)]
 pub fn answer_joining(account: State<'_, AppAccount>, add: bool) -> Result<(), Problem> {

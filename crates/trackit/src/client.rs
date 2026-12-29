@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 use std::fmt;
+use std::io::ErrorKind;
 use std::time::Duration;
 
 use forgaya_actions::{
@@ -12,7 +13,7 @@ use ureq::http::Response;
 use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 use ureq::{Agent, Body};
 
-use crate::answers::{Bad, EverythingAnswer, Good, ItemsAnswer, SignUpAnswer};
+use crate::answers::{Bad, CodesAnswer, EverythingAnswer, Good, ItemsAnswer};
 use crate::changes::changes;
 
 /// Where TrackIt is.
@@ -35,6 +36,7 @@ pub struct TrackIt {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum About {
     Password,
+    NewCodes,
     Sync,
 }
 
@@ -100,11 +102,32 @@ impl Account for TrackIt {
 
     fn sign_up(&self, email: &str, password: &str) -> Result<NewAccount, AccountError> {
         let (sign_in, answer) = self.sign("/api/auth/signup", email, password)?;
-        let SignUpAnswer { recovery_codes } = data_of(answer)?;
+        let CodesAnswer { recovery_codes } = data_of(answer)?;
         Ok(NewAccount {
             sign_in,
             recovery_codes,
         })
+    }
+
+    fn new_codes(&self, sign_in: &SignIn, password: &str) -> Result<Vec<String>, AccountError> {
+        let answer = self
+            .agent
+            .post(self.at("/api/auth/recovery-codes"))
+            .header("Cookie", cookie_of(sign_in))
+            .send_json(json!({ "password": password }))
+            .map_err(|error| match error {
+                // It never got there.
+                ureq::Error::ConnectionFailed | ureq::Error::HostNotFound => {
+                    AccountError::Unreachable
+                }
+                ureq::Error::Io(error) if error.kind() == ErrorKind::ConnectionRefused => {
+                    AccountError::Unreachable
+                }
+                _ => AccountError::MaybeDone,
+            })?;
+        let answer = accepted(answer, About::NewCodes)?;
+        let codes: CodesAnswer = data_of(answer).map_err(|_| AccountError::MaybeDone)?;
+        Ok(codes.recovery_codes)
     }
 
     fn sign_out(&self, sign_in: &SignIn) -> Result<(), AccountError> {
@@ -218,8 +241,12 @@ fn accepted(mut answer: Response<Body>, about: About) -> Result<Response<Body>, 
         (About::Password, "RATE_LIMIT_EXCEEDED", _) | (About::Password, _, 429) => {
             AccountError::TooManyTries
         }
-        (About::Sync, "UNAUTHORIZED", 401) => AccountError::Ended,
-        (About::Sync, _, 404) => AccountError::NotReady,
+        (About::NewCodes, "WRONG_PASSWORD", _) => AccountError::WrongPassword,
+        (About::NewCodes, "VALIDATION_ERROR", _) => AccountError::Refused(words),
+        (About::NewCodes, _, 429) => AccountError::TooManyTries,
+        (About::NewCodes | About::Sync, "UNAUTHORIZED", 401) => AccountError::Ended,
+        (About::NewCodes | About::Sync, _, 404) => AccountError::NotReady,
+        (About::NewCodes, ..) => AccountError::MaybeDone,
         (_, _, 429 | 502..=504) => AccountError::Unreachable,
         _ => AccountError::Strange(format!("status {status}")),
     })

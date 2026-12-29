@@ -33,7 +33,7 @@ pub(crate) struct BadError {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct SignUpAnswer {
+pub(crate) struct CodesAnswer {
     pub(crate) recovery_codes: Vec<String>,
 }
 

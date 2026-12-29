@@ -71,6 +71,62 @@ fn a_new_account_brings_its_recovery_codes() {
 }
 
 #[test]
+fn new_codes_are_asked_for_with_the_password() {
+    let body = r#"{"success":true,"data":{"recoveryCodes":["one-1","two-2"]}}"#;
+    let server = Scripted::with(200, "", body);
+
+    let codes = TrackIt::new(&server.address).new_codes(&token(), PASSWORD);
+
+    assert_eq!(codes.unwrap(), ["one-1", "two-2"]);
+    let asked = &server.asked()[0];
+    assert_eq!(asked.line, "POST /api/auth/recovery-codes");
+    assert_eq!(asked.cookie.as_deref(), Some("wt_session=abc.def-123"));
+    let sent: serde_json::Value = serde_json::from_str(&asked.body).unwrap();
+    assert_eq!(sent, serde_json::json!({ "password": PASSWORD }));
+}
+
+// The old codes end with the new ones, so it counts whether that can have happened.
+#[test]
+fn without_new_codes_it_is_told_whether_the_old_ones_still_work() {
+    for (status, body, problem) in [
+        (
+            403,
+            refusal("WRONG_PASSWORD", "No"),
+            AccountError::WrongPassword,
+        ),
+        (
+            429,
+            refusal("RATE_LIMIT_EXCEEDED", "Slow down"),
+            AccountError::TooManyTries,
+        ),
+        (401, refusal("UNAUTHORIZED", "No"), AccountError::Ended),
+        // A TrackIt that does not have the call yet.
+        (404, "<html>".to_owned(), AccountError::NotReady),
+        (
+            503,
+            refusal("SERVICE_UNAVAILABLE", ""),
+            AccountError::MaybeDone,
+        ),
+        (500, "<html>".to_owned(), AccountError::MaybeDone),
+        (200, "<html>".to_owned(), AccountError::MaybeDone),
+        (
+            400,
+            refusal("VALIDATION_ERROR", "Password is required"),
+            AccountError::Refused("Password is required".to_owned()),
+        ),
+    ] {
+        let server = Scripted::with(status, "", &body);
+
+        let codes = TrackIt::new(&server.address).new_codes(&token(), PASSWORD);
+
+        assert_eq!(codes, Err(problem), "{status} {body}");
+    }
+
+    let nowhere = TrackIt::new("http://127.0.0.1:1").new_codes(&token(), PASSWORD);
+    assert_eq!(nowhere, Err(AccountError::Unreachable));
+}
+
+#[test]
 fn signing_out_ends_that_sign_in() {
     let server = Scripted::with(200, "", r#"{"success":true}"#);
 

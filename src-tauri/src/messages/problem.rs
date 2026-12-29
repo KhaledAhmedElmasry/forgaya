@@ -46,6 +46,11 @@ pub enum Problem {
     TrackitUnreachable,
     /// TrackIt does not have the calls for syncing yet.
     TrackitNotReady,
+    /// TrackIt can not make new recovery codes yet, so the old ones still work.
+    NoNewCodesYet,
+    /// There may be new recovery codes that nobody has seen, and then the old ones do not
+    /// work any more.
+    NewCodesUnsure,
     TrackitStrange {
         details: String,
     },
@@ -139,6 +144,7 @@ impl From<AccountError> for Problem {
             AccountError::TooManyTries => Self::TooManyTries,
             AccountError::Unreachable => Self::TrackitUnreachable,
             AccountError::NotReady => Self::TrackitNotReady,
+            AccountError::MaybeDone => Self::NewCodesUnsure,
             AccountError::Ended | AccountError::Strange(_) => Self::TrackitStrange {
                 details: error.to_string(),
             },

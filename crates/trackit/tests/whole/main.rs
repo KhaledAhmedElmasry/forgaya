@@ -666,6 +666,10 @@ impl Account for UntilKilled {
         unreachable!("syncing never signs up")
     }
 
+    fn new_codes(&self, _: &SignIn, _: &str) -> Result<Vec<String>, AccountError> {
+        unreachable!()
+    }
+
     fn sign_out(&self, _: &SignIn) -> Result<(), AccountError> {
         unreachable!("syncing never signs out")
     }

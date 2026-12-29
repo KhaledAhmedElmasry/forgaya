@@ -7,6 +7,9 @@ use super::{Number, Video};
 pub(super) struct PretendAccount {
     pub(super) password: String,
     pub(super) is_verified: bool,
+    /// They open the account when the password is forgotten.
+    pub(super) codes: Vec<String>,
+    pub(super) wrong_passwords: usize,
     pub(super) titles: BTreeMap<Number, Title>,
 }
 
@@ -36,6 +39,8 @@ impl PretendAccount {
         Self {
             password: password.to_owned(),
             is_verified: true,
+            codes: Vec::new(),
+            wrong_passwords: 0,
             titles: BTreeMap::new(),
         }
     }

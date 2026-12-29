@@ -52,6 +52,9 @@ pub enum AccountError {
     /// The website does not have the calls that Forgaya needs.
     #[error("the website is not ready for syncing")]
     NotReady,
+    /// Something went wrong after it was asked, and it may have done it all the same.
+    #[error("nobody knows whether the website did it")]
+    MaybeDone,
     #[error("the website gave a strange answer: {0}")]
     Strange(String),
 }
@@ -99,6 +102,10 @@ pub trait Account: Send + Sync {
     fn sign_in(&self, email: &str, password: &str) -> Result<SignIn, AccountError>;
 
     fn sign_up(&self, email: &str, password: &str) -> Result<NewAccount, AccountError>;
+
+    /// Makes new recovery codes, and the old ones stop working. The password is for that,
+    /// because the codes open the account.
+    fn new_codes(&self, sign_in: &SignIn, password: &str) -> Result<Vec<String>, AccountError>;
 
     fn sign_out(&self, sign_in: &SignIn) -> Result<(), AccountError>;
 

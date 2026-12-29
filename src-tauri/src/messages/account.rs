@@ -39,6 +39,8 @@ pub enum AccountEventMessage {
     },
     /// Something was watched elsewhere, so the library is to be asked for again.
     LibraryChanged,
+    /// The viewer closes the window while recovery codes are not saved yet.
+    AskBeforeClosing,
 }
 
 /// A page of TrackIt to open in the viewer's own browser.
