@@ -221,6 +221,10 @@ test('a whole series is marked as watched and back again', async () => {
   await app.open('Series');
   await app.press('//a[@aria-label = "Tide Pool 2020"]');
   await app.press('//button[. = "Mark as watched"]');
+  await app.see('//dialog[@open][h2[. = "Mark the whole series as watched?"]]');
+  await app.takePictures('series-mark-question');
+  await app.see('//p[. = "0 of 3 watched"]');
+  await app.press('//dialog[@open]//button[. = "Mark as watched"]');
   await app.see('//p[. = "3 of 3 watched"]');
   await app.takePicture('series-page-all-watched');
 
@@ -230,6 +234,7 @@ test('a whole series is marked as watched and back again', async () => {
 
   await app.press('//a[@aria-label = "Tide Pool 2020"]');
   await app.press('//button[. = "Mark as not watched"]');
+  await app.press('//dialog[@open]//button[. = "Mark as not watched"]');
   await app.see('//p[. = "0 of 3 watched"]');
 });
 
