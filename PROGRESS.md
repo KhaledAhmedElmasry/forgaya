@@ -2,9 +2,8 @@
 
 Last updated: 29 December 2026
 
-**Now:** version 0.7.0 brings the owner’s [seven answers](#seven-answers-for-version-070) of 29
-December. The owner merged the sync into TrackIt that day, and it is live. **Next:** the owner’s
-try, and then phase 7 on their word.
+**Now:** phase 7 has started, on the owner’s word of 29 December: “You start working on it now.” They
+may say stop at any moment. Its steps are [below](#phase-7). Nothing goes to `main` without a new yes.
 
 ## Phases
 
@@ -15,10 +14,24 @@ try, and then phase 7 on their word.
 | 3   | Matching   | TMDB names and posters, the missing parts of movie sets, saved data, the “Needs your help” list                      | Done, 27 December 2026 |
 | 4   | Library    | The home, movies, series, search and settings screens, with the names, pictures and descriptions of episodes         | Done, 27 December 2026 |
 | 5   | Playing    | VLC, saved minutes, resume, Continue watching                                                                        | Done, 27 December 2026 |
-| 6   | TrackIt    | The TrackIt pull request, accounts and sync                                                                          | Waiting for the try    |
-| 7   | Version 1  | A full check of every feature and button, CI/CD switched on, automatic updates, the installer, the merge into `main` | Not started            |
+| 6   | TrackIt    | The TrackIt pull request, accounts and sync                                                                          | Done, 29 December 2026 |
+| 7   | Version 1  | A full check of every feature and button, CI/CD switched on, automatic updates, the installer, the merge into `main` | Started                |
 
 A phase is finished when its tests pass **and** it works when the owner tries it on their PC.
+
+## Phase 7
+
+| #   | Step                                                                                                       | State                                                                  |
+| --- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| 1   | Automatic updates: looks when it opens, asks first, a button in Settings, a release on each push to `main` | Built. **Needs the owner’s signing key, and is not proven on Windows** |
+| 2   | The missing seasons and episodes of a series, as the missing parts of a movie set                          | Next                                                                   |
+| 3   | The missing series of the same universe. The owner chose “Same story world”, not all of a brand            | After that                                                             |
+| 4   | A full check of every feature and button, CI on every pull request, version 1                              | At the end                                                             |
+
+How updates work, and how the owner makes the key, is in [docs/ci.md](docs/ci.md#automatic-updates).
+Tested on Linux in the real window: the question, “Later”, the progress, a changed file that is
+refused, and a signed one that is installed. A real installer that was signed with a throwaway key
+passes the check of the release. The workflows have never made a release.
 
 ## Phase 6
 
@@ -30,7 +43,7 @@ The calls, and how both sides become the same, are in [docs/trackit.md](docs/tra
 | Watched marks and minutes, both ways                            | Tested against a pretend TrackIt, and **against the real new code of TrackIt on a test computer**, with a real MongoDB: marks from the buttons of the website, minutes between two computers, thousands of marks, and random stories |
 | No internet, a slow TrackIt, its database away                  | Nobody is signed out, nothing waits, and both sides agree afterwards. Tested the same way                                                                                                                                            |
 | The sign-in in Windows Credential Manager                       | Tried under Wine only. **Not proven on Windows**                                                                                                                                                                                     |
-| The live TrackIt                                                | **Never contacted from here.** It has the sync since 29 December. New recovery codes and taking out a wrong title wait for its next changes                                                                                          |
+| The live TrackIt                                                | Used by the owner, and never contacted from here. It has the sync since 29 December. New recovery codes and taking out a wrong title wait for its next changes                                                                       |
 
 ### Decided by the owner
 
@@ -76,13 +89,14 @@ It stops nothing. When TrackIt says that a wrong title is watched, the file here
 After the match is corrected, that mark goes along to the right title. Should it, or should the file
 be unwatched again?
 
-### Waiting for the owner
+### Tried by the owner
 
-- [ ] Install version 0.7.0 over the old one. Folders, key and progress should still be there
-- [ ] Try the new rows of episodes in a series
-- [ ] Correct any wrong titles, then sign in under Settings, and look at both sides after a minute
-- [ ] Mark something on each side, and see it on the other
-- [ ] Stop a movie in the middle, and see it in TrackIt under Watching
+The owner tried version 0.7.0 on their Windows PC on 29 December 2026, with the live TrackIt: “All
+steps work”. The steps were: installing it over the old version, correcting a wrong title, signing
+in, a mark that goes to TrackIt, one that comes from there, and stopping a video and going on. They
+gave no details. Still unproven on Windows: new recovery codes and the question about them, marking
+a whole series, taking a title out of Continue watching, a damaged AVI, and marks that leave TrackIt
+after a correction.
 
 ## Phases 4 and 5
 
