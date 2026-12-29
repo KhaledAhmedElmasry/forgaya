@@ -1,7 +1,6 @@
 //! Reads real folders on the real disk.
 
 use std::fs::{self, File};
-use std::path::Path;
 use std::time::{Duration, UNIX_EPOCH};
 
 use forgaya_actions::{FolderContents, FolderError, FolderReader};
@@ -169,7 +168,7 @@ fn a_locked_folder_is_named_and_the_rest_is_still_read() {
 }
 
 #[cfg(unix)]
-fn set_mode(path: &Path, mode: u32) {
+fn set_mode(path: &std::path::Path, mode: u32) {
     use std::os::unix::fs::PermissionsExt;
     fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
 }
