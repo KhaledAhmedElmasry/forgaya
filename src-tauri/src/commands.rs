@@ -126,8 +126,15 @@ pub fn pick_title(
 }
 
 #[tauri::command(async)]
-pub fn keep_name(library: State<'_, AppLibrary>, title: KeyMessage) -> Result<(), Problem> {
-    library.keep_name(&title)
+pub fn keep_name(
+    library: State<'_, AppLibrary>,
+    account: State<'_, AppAccount>,
+    title: KeyMessage,
+) -> Result<(), Problem> {
+    library.keep_name(&title)?;
+    // What went to the wrong title has to go from there.
+    account.changed();
+    Ok(())
 }
 
 /// Opens a video in VLC. It answers when VLC has started, and the events follow until

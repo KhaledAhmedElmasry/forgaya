@@ -59,6 +59,8 @@ struct Site {
     trouble: Trouble,
     /// Its answers have no `addedAt`.
     is_older: bool,
+    /// It does not know `remove` yet.
+    can_not_remove: bool,
     asked: Vec<String>,
 }
 
@@ -139,6 +141,10 @@ impl PretendTrackIt {
 
     pub fn does_not_say_when_titles_were_added(&self) {
         self.site().is_older = true;
+    }
+
+    pub fn can_not_remove(&self, can_not: bool) {
+        self.site().can_not_remove = can_not;
     }
 
     /// Ends all sign-ins, as when the password was changed.
@@ -260,7 +266,7 @@ impl Site {
         else {
             return Answer::bad(401, "UNAUTHORIZED", "Sign in first.");
         };
-        let (now, is_older) = (self.now, self.is_older);
+        let (now, is_older, can_remove) = (self.now, self.is_older, !self.can_not_remove);
         let item = |title| {
             let mut item = Title::item(title);
             if is_older {
@@ -272,7 +278,11 @@ impl Site {
         if question.line.starts_with("GET") {
             let items: Vec<_> = account.titles.iter().map(item).collect();
             let user = json!({ "email": email, "isVerified": account.is_verified });
-            return Answer::good(&json!({ "user": user, "items": items }));
+            let mut everything = json!({ "user": user, "items": items });
+            if can_remove {
+                everything["canRemove"] = true.into();
+            }
+            return Answer::good(&everything);
         }
 
         let Some(changes) = rules::changes_in(&question.body) else {
@@ -280,7 +290,7 @@ impl Site {
         };
         let sent: BTreeSet<_> = changes
             .iter()
-            .filter_map(|change| account.receive(change, now))
+            .filter_map(|change| account.receive(change, now, can_remove))
             .collect();
         let items: Vec<_> = account
             .titles

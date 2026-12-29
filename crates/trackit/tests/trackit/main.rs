@@ -181,6 +181,7 @@ fn what_changed_is_sent_and_what_did_not_is_left_out() {
                 video(episode(1, 6), 10, Some(true), PlaceToSend::Nowhere),
                 video(episode(1, 7), 20, None, PlaceToSend::At(position(61, 2700))),
             ],
+            remove: false,
         },
         TitleToSend {
             number: (TitleKind::Movie, 101),
@@ -188,6 +189,7 @@ fn what_changed_is_sent_and_what_did_not_is_left_out() {
             poster: None,
             years: None,
             videos: vec![video(None, 30, Some(false), PlaceToSend::Unchanged)],
+            remove: true,
         },
     ];
 
@@ -213,10 +215,27 @@ fn what_changed_is_sent_and_what_did_not_is_left_out() {
             {
                 "tmdbId": 101, "mediaType": "movie", "title": "Paper Boats",
                 "posterPath": null, "yearRange": "",
-                "videos": [{ "at": 30, "watched": false }],
+                "videos": [{ "at": 30, "watched": false }], "remove": true,
             },
         ] })
     );
+}
+
+#[test]
+fn trackit_says_whether_it_can_remove_a_title() {
+    let user = r#""user":{"email":"","isVerified":false},"items":[]"#;
+    for (more, can_remove) in [
+        ("", false),
+        (r#","canRemove":false"#, false),
+        (r#","canRemove":true"#, true),
+    ] {
+        let body = format!(r#"{{"success":true,"data":{{{user}{more}}}}}"#);
+        let server = Scripted::with(200, "", &body);
+
+        let answer = TrackIt::new(&server.address).everything(&token());
+
+        assert_eq!(answer.unwrap().value.can_remove, can_remove, "{more}");
+    }
 }
 
 #[test]

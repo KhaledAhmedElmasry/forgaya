@@ -4,12 +4,12 @@ use std::path::Path;
 use std::time::Duration;
 
 use forgaya_actions::{
-    AccountStore, JoinedChanges, ProgressStore, SavedAccount, Saving, WatchChange, answer_joining,
-    end_sign_in, start_sign_in,
+    AccountStore, JoinedChanges, MatchStore, ProgressStore, SavedAccount, SavedMatch, Saving,
+    WatchChange, answer_joining, end_sign_in, start_sign_in,
 };
 use forgaya_core::{
-    AccountPlace, AccountVideo, EpisodePlace, PlaybackPosition, RememberedTitle, RememberedVideo,
-    SentMark, Standing, TitleKey, TitleKind, VideoKey, Watch,
+    AccountPlace, AccountVideo, EpisodePlace, MatchState, PlaybackPosition, RememberedTitle,
+    RememberedVideo, SentMark, Standing, TitleKey, TitleKind, VideoKey, Watch,
 };
 use forgaya_store::SqliteStore;
 
@@ -47,6 +47,9 @@ fn remembered(standing: Standing) -> RememberedTitle {
             watched: true,
             at: 1_798_299_999,
         }),
+        sent_place: Some(1_798_299_998),
+        marked_here: true,
+        placed_here: false,
     };
     let special = Some(EpisodePlace {
         season: 0,
@@ -55,7 +58,18 @@ fn remembered(standing: Standing) -> RememberedTitle {
     RememberedTitle {
         standing,
         added_at: Some(1_798_000_000),
-        videos: [(None, video), (special, RememberedVideo::default())].into(),
+        added_here: true,
+        videos: [
+            (None, video),
+            (
+                special,
+                RememberedVideo {
+                    placed_here: true,
+                    ..RememberedVideo::default()
+                },
+            ),
+        ]
+        .into(),
     }
 }
 
@@ -77,11 +91,36 @@ fn changes(visit: i64) -> JoinedChanges {
                 (TitleKind::Series, 6),
                 RememberedTitle {
                     added_at: None,
+                    added_here: false,
                     ..remembered(Standing::Sent)
                 },
             ),
         ],
+        corrected: Vec::new(),
     }
+}
+
+fn key_of(name: &str) -> TitleKey {
+    TitleKey::new(TitleKind::Movie, name, None)
+}
+
+/// What the rules or the viewer say that a movie is.
+fn decide(store: &mut SqliteStore, name: &str, state: MatchState, id: Option<u32>) {
+    let saved = SavedMatch {
+        state,
+        id,
+        decided_at: 1,
+    };
+    store.save_match(&key_of(name), saved).unwrap();
+}
+
+/// The movie with the number 5 is in the account.
+fn with_a_synced_movie(disk: &Path) -> (SqliteStore, i64) {
+    let mut store = open(disk);
+    let visit = start_sign_in(&mut store, EMAIL, true).unwrap().visit;
+    decide(&mut store, "Paper Boats", MatchState::Sure, Some(5));
+    store.save_joined(&changes(visit)).unwrap();
+    (store, visit)
 }
 
 #[test]
@@ -242,6 +281,7 @@ fn a_place_that_no_video_has_is_saved_all_the_same() {
             },
         }],
         remembered: vec![((TitleKind::Movie, 5), remembered)],
+        corrected: Vec::new(),
     };
 
     assert_eq!(store.save_joined(&changes).unwrap(), Saving::Done);
@@ -249,4 +289,77 @@ fn a_place_that_no_video_has_is_saved_all_the_same() {
     assert_eq!(store.remembered().unwrap().len(), 1);
     let saved = store.progress().unwrap().about(&boats()).position;
     assert!(saved.unwrap().elapsed() > Duration::from_hours(1_000_000));
+}
+
+#[test]
+fn a_title_that_the_viewer_corrects_is_remembered_until_the_account_knows_it() {
+    for (state, id) in [(MatchState::Picked, Some(6)), (MatchState::Kept, None)] {
+        let disk = tempfile::tempdir().unwrap();
+        let (mut store, visit) = with_a_synced_movie(disk.path());
+
+        decide(&mut store, "Paper Boats", state, id);
+
+        let number = (TitleKind::Movie, 5);
+        let corrected = [(number, key_of("Paper Boats").name)];
+        assert_eq!(store.corrected().unwrap(), corrected.into());
+        drop(store);
+
+        let mut store = open(disk.path());
+        let done = JoinedChanges {
+            visit,
+            corrected: vec![number],
+            ..JoinedChanges::default()
+        };
+        assert_eq!(store.save_joined(&done).unwrap(), Saving::Done);
+        assert!(store.corrected().unwrap().is_empty());
+    }
+}
+
+#[test]
+fn only_a_choice_of_the_viewer_for_another_title_corrects_something() {
+    let disk = tempfile::tempdir().unwrap();
+    let (mut store, _) = with_a_synced_movie(disk.path());
+    // The rules look again, or the key was removed meanwhile.
+    decide(&mut store, "Paper Boats", MatchState::Unsure, None);
+    decide(&mut store, "Paper Boats", MatchState::Sure, Some(5));
+    decide(&mut store, "Paper Boats", MatchState::Picked, Some(5));
+    // The account never heard of the first title of this one.
+    decide(&mut store, "Tin Kites", MatchState::Sure, Some(9));
+    decide(&mut store, "Tin Kites", MatchState::Picked, Some(5));
+
+    assert!(store.corrected().unwrap().is_empty());
+}
+
+#[test]
+fn a_correction_is_not_for_the_next_account() {
+    let disk = tempfile::tempdir().unwrap();
+    let (mut store, _) = with_a_synced_movie(disk.path());
+    decide(&mut store, "Paper Boats", MatchState::Kept, None);
+
+    start_sign_in(&mut store, OTHER, true).unwrap();
+    answer_joining(&mut store, true).unwrap();
+
+    assert!(store.corrected().unwrap().is_empty());
+}
+
+// Version 0.6.0 did not save who made a mark, so none of them is taken away later.
+#[test]
+fn what_version_0_6_remembered_of_the_account_stays() {
+    let disk = tempfile::tempdir().unwrap();
+    let old = rusqlite::Connection::open(disk.path().join("forgaya.db")).unwrap();
+    old.execute_batch(include_str!("version_0_6.sql")).unwrap();
+    drop(old);
+
+    let store = open(disk.path());
+
+    assert_eq!(store.account().unwrap().unwrap().email, EMAIL);
+    let mut before = remembered(Standing::There);
+    before.added_here = false;
+    for video in before.videos.values_mut() {
+        video.sent_place = None;
+        video.marked_here = false;
+        video.placed_here = false;
+    }
+    let titles = store.remembered().unwrap();
+    assert_eq!(titles[&(TitleKind::Movie, 5)], before);
 }

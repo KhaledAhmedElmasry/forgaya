@@ -6,6 +6,7 @@ use forgaya_core::{
     join_same_titles, join_title,
 };
 
+use super::correcting::{Corrected, correct};
 use super::{JoinedChanges, TitleNumber, TitleToSend, WatchChange};
 use crate::playing::Titles;
 
@@ -24,6 +25,15 @@ struct Title {
     /// Files with different names can be the same title. A name without a file counts too.
     names: BTreeSet<TitleKey>,
     videos: TitleHere,
+}
+
+/// What is known about the account from before.
+pub(super) struct Before {
+    pub(super) remembered: HashMap<TitleNumber, RememberedTitle>,
+    /// The titles that something here is not, with the name that it has here.
+    pub(super) corrected: HashMap<TitleNumber, String>,
+    /// Whether the account can remove a title.
+    pub(super) can_remove: bool,
 }
 
 /// What came out of joining, for this computer and for the account.
@@ -87,42 +97,58 @@ impl Here {
         &self,
         numbers: &dyn Fn(TitleNumber) -> bool,
         said: &HashMap<TitleNumber, AccountTitle>,
-        remembered: &HashMap<TitleNumber, RememberedTitle>,
+        before: &Before,
         moment: Moment,
     ) -> Joined {
         let shown = Titles::of(&self.library, &self.same);
+        let nothing = TitleHere::new();
         let mut joined = Joined {
             changes: JoinedChanges::default(),
             to_send: Vec::new(),
         };
 
-        for (number, title) in self.titles.iter().filter(|(number, _)| numbers(**number)) {
-            let new = join_title(
-                &title.videos,
-                remembered.get(number),
-                said.get(number),
-                moment,
-            );
+        // Maybe nothing here is a title any more that was corrected.
+        let all: BTreeSet<_> = self.titles.keys().chain(before.corrected.keys()).collect();
+        for number in all.into_iter().filter(|number| numbers(**number)) {
+            let title = self.titles.get(number);
+            let videos = title.map_or(&nothing, |title| &title.videos);
+            let remembered = before.remembered.get(number);
+            let said = said.get(number);
+            let wrong_name = before.corrected.get(number);
+
+            let (new, remove) = if wrong_name.is_some() {
+                let Corrected {
+                    joined: new,
+                    remove,
+                    is_done,
+                } = correct(*number, videos, remembered, said, before.can_remove, moment);
+                joined.changes.corrected.extend(is_done.then_some(*number));
+                (new, remove)
+            } else {
+                (join_title(videos, remembered, said, moment), false)
+            };
+
             for (episode, watch) in new.here {
-                let names = self.names(&shown, title, episode);
-                joined
-                    .changes
-                    .watches
-                    .extend(names.into_iter().map(|video| WatchChange {
-                        before: self.progress.about(&video),
-                        after: watch.clone(),
-                        video,
-                    }));
+                let names = title.map(|title| self.names(&shown, title, episode));
+                let watches = names.into_iter().flatten().map(|video| WatchChange {
+                    before: self.progress.about(&video),
+                    after: watch.clone(),
+                    video,
+                });
+                joined.changes.watches.extend(watches);
             }
             let remember = new.remember.map(|remember| (*number, remember));
             joined.changes.remembered.extend(remember);
             if !new.send.is_empty() {
+                let about = title.map(|title| &title.about);
+                let name = about.map(|about| &about.title).or(wrong_name);
                 joined.to_send.push(TitleToSend {
                     number: *number,
-                    title: title.about.title.clone(),
-                    poster: title.about.poster.clone(),
-                    years: years_of(&title.about),
+                    title: name.cloned().unwrap_or_default(),
+                    poster: about.and_then(|about| about.poster.clone()),
+                    years: about.and_then(years_of),
                     videos: new.send,
+                    remove,
                 });
             }
         }

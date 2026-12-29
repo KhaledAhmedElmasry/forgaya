@@ -6,7 +6,7 @@ use forgaya_actions::{
     AccountStore, JoinedChanges, SavedAccount, Saving, StoreError, TitleNumber, WatchChange,
 };
 use forgaya_core::{
-    AccountPlace, AccountVideo, RememberedTitle, RememberedVideo, SentMark, Standing,
+    AccountPlace, AccountVideo, RememberedTitle, RememberedVideo, SentMark, Standing, TitleKey,
 };
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, TransactionBehavior, params};
 
@@ -30,6 +30,10 @@ impl AccountStore for SqliteStore {
 
     fn remembered(&self) -> Result<HashMap<TitleNumber, RememberedTitle>, StoreError> {
         Ok(read_remembered(&self.connection)?)
+    }
+
+    fn corrected(&self) -> Result<HashMap<TitleNumber, String>, StoreError> {
+        Ok(read_corrected(&self.connection)?)
     }
 
     fn forget_titles(&mut self) -> Result<(), StoreError> {
@@ -103,7 +107,11 @@ fn change_account(
 }
 
 fn forget_titles(transaction: &Transaction) -> Result<(), Failure> {
-    transaction.execute_batch("DELETE FROM account_titles; DELETE FROM account_videos;")?;
+    transaction.execute_batch(
+        "DELETE FROM account_titles;
+         DELETE FROM account_videos;
+         DELETE FROM corrected;",
+    )?;
     Ok(())
 }
 
@@ -111,11 +119,15 @@ fn read_remembered(
     connection: &Connection,
 ) -> Result<HashMap<TitleNumber, RememberedTitle>, Failure> {
     let mut titles: HashMap<TitleNumber, RememberedTitle> = connection
-        .prepare("SELECT kind, id, standing, removed_after, added_at FROM account_titles")?
+        .prepare(
+            "SELECT kind, id, standing, removed_after, added_at, added_here
+             FROM account_titles",
+        )?
         .query_map([], |row| {
             let title = RememberedTitle {
                 standing: standing_from(&row.get::<_, String>(2)?, row.get(3)?),
                 added_at: row.get(4)?,
+                added_here: row.get(5)?,
                 ..RememberedTitle::default()
             };
             Ok((number_from(row)?, title))
@@ -124,7 +136,7 @@ fn read_remembered(
 
     let mut videos = connection.prepare(
         "SELECT kind, id, season, episode, watched, elapsed, length, placed_at, seen_at,
-                sent_watched, sent_at
+                sent_watched, sent_at, sent_place_at, marked_here, placed_here
          FROM account_videos",
     )?;
     let mut rows = videos.query([])?;
@@ -136,6 +148,29 @@ fn read_remembered(
         }
     }
     Ok(titles)
+}
+
+fn read_corrected(connection: &Connection) -> Result<HashMap<TitleNumber, String>, Failure> {
+    let corrected = connection
+        .prepare("SELECT kind, id, name FROM corrected")?
+        .query_map([], |row| Ok((number_from(row)?, row.get(2)?)))?
+        .collect::<Result<_, _>>()?;
+    Ok(corrected)
+}
+
+/// The viewer says that a name here is not this title. That matters only for an account that
+/// has heard of it.
+pub(crate) fn write_corrected(
+    transaction: &Transaction,
+    name: &TitleKey,
+    id: u32,
+) -> Result<(), Failure> {
+    transaction.execute(
+        "INSERT OR REPLACE INTO corrected
+         SELECT kind, id, ?3 FROM account_titles WHERE kind = ?1 AND id = ?2",
+        params![name_of_kind(name.kind), id, name.name],
+    )?;
+    Ok(())
 }
 
 /// Saves what was joined, if the videos are still as they were then.
@@ -162,6 +197,12 @@ fn save_joined(connection: &mut Connection, changes: &JoinedChanges) -> Result<S
     for (number, title) in &changes.remembered {
         write_remembered(&transaction, *number, title)?;
     }
+    for (kind, id) in &changes.corrected {
+        transaction.execute(
+            "DELETE FROM corrected WHERE kind = ?1 AND id = ?2",
+            params![name_of_kind(*kind), id],
+        )?;
+    }
     transaction.commit()?;
     Ok(Saving::Done)
 }
@@ -178,14 +219,22 @@ fn write_remembered(
         Standing::Removed { after } => ("removed", Some(after)),
     };
     transaction
-        .prepare_cached("INSERT OR REPLACE INTO account_titles VALUES (?1, ?2, ?3, ?4, ?5)")?
-        .execute(params![kind, id, standing, removed_after, title.added_at])?;
+        .prepare_cached("INSERT OR REPLACE INTO account_titles VALUES (?1, ?2, ?3, ?4, ?5, ?6)")?
+        .execute(params![
+            kind,
+            id,
+            standing,
+            removed_after,
+            title.added_at,
+            title.added_here
+        ])?;
     transaction
         .prepare_cached("DELETE FROM account_videos WHERE kind = ?1 AND id = ?2")?
         .execute(params![kind, id])?;
 
     let mut save = transaction.prepare_cached(
-        "INSERT INTO account_videos VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+        "INSERT INTO account_videos
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
     )?;
     for (
         video,
@@ -193,6 +242,9 @@ fn write_remembered(
             said,
             seen_at,
             sent,
+            sent_place,
+            marked_here,
+            placed_here,
         },
     ) in &title.videos
     {
@@ -209,7 +261,10 @@ fn write_remembered(
             place.map(|place| place.at),
             seen_at,
             sent.map(|sent| sent.watched),
-            sent.map(|sent| sent.at)
+            sent.map(|sent| sent.at),
+            sent_place,
+            marked_here,
+            placed_here
         ])?;
     }
     Ok(())
@@ -242,5 +297,8 @@ fn remembered_from(row: &Row) -> rusqlite::Result<RememberedVideo> {
         },
         seen_at: row.get(8)?,
         sent: sent.map(|(watched, at)| SentMark { watched, at }),
+        sent_place: row.get(11)?,
+        marked_here: row.get(12)?,
+        placed_here: row.get(13)?,
     })
 }

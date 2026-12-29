@@ -26,6 +26,28 @@ Problems come as `{ success: false, error: { code, message } }`. The codes that 
 The password is sent once and never saved. The value of the cookie is kept in Windows Credential
 Manager, beside the TMDB key, and never reaches the screens.
 
+## New recovery codes
+
+**State:** in TrackIt's pull request 3, not live yet. Until then the call answers 404.
+
+`POST /api/auth/recovery-codes` with the sign-in cookie and `{ "password": "..." }` makes ten new
+codes and ends the old ones at once. The codes come only in this answer:
+
+```json
+{ "success": true, "data": { "recoveryCodes": ["XXXX-XXXX-XXXX", "..."] } }
+```
+
+| Answer                    | Means                                                                      |
+| ------------------------- | -------------------------------------------------------------------------- |
+| 403 `WRONG_PASSWORD`      | The password is wrong. The sign-in is still good, and the old codes work   |
+| 429 `RATE_LIMIT_EXCEEDED` | Five wrong passwords. It opens again 15 minutes after the first one        |
+| 401 `UNAUTHORIZED`        | The sign-in ended                                                          |
+| 400 `VALIDATION_ERROR`    | The password is missing                                                    |
+| 503 `SERVICE_UNAVAILABLE` | The database can not be reached. Nothing says for sure that it did nothing |
+
+When no answer arrives, the old codes may have ended already. Say so, and let the viewer make new
+ones again. The sign-in is not renewed by this call.
+
 ## `GET /api/sync`
 
 Everything that Forgaya has to know about the account, in one answer:
@@ -129,6 +151,23 @@ For the title:
   want to watch. A series: as TrackIt works it out today from the number of watched episodes, and
   also currently watching while an episode has a place.
 - `updatedAt` changes only when something changed.
+
+## Taking a wrong title out again
+
+**State:** Forgaya is ready for it, and TrackIt does not have it yet. Until then the marks go, and
+the title stays in the list without them.
+
+When the viewer corrects a wrong match, the marks that Forgaya put on the wrong title have to go
+from the account, and so has the title, if Forgaya added it. What the viewer did there on the
+website stays.
+
+- **`GET /api/sync`** says that it can do this, with `"canRemove": true` beside `user` and `items`.
+- **A title in `POST /api/sync`** can have `"remove": true`. Its `videos` are saved first, as
+  always. Then the title is removed, if nothing is left in it: it is not watched, no episode is,
+  there is no place, no rating, and it is not dropped or on hold. If something is left, it stays,
+  and that is no error. The answer leaves out a title that was removed.
+
+Forgaya sends `remove` only for a title that was not in the account before Forgaya added it.
 
 ## Both calls
 

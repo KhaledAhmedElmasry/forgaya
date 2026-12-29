@@ -80,6 +80,7 @@ mod tests {
                     place: PlaceToSend::Unchanged,
                 })
                 .collect(),
+            remove: false,
         }
     }
 

@@ -23,10 +23,12 @@ export type Change = {
   posterPath: string | null;
   yearRange: string;
   videos: Video[];
+  /** The title goes after that, if nothing is left in it. */
+  remove?: boolean;
 };
 
 /** A title in an account. A test may change it. */
-type Item = Omit<Change, 'videos'> & {
+type Item = Omit<Change, 'videos' | 'remove'> & {
   addedAt: number;
   changedAt: number;
   /** The videos that are watched, by `season:episode`. A movie has one, by `''`. */
@@ -296,7 +298,11 @@ function withUser(
 }
 
 const everything = ({ email, isVerified, items }: User) =>
-  success({ user: { email, isVerified }, items: [...items.values()].map(itemForApp) });
+  success({
+    user: { email, isVerified },
+    canRemove: true,
+    items: [...items.values()].map(itemForApp),
+  });
 
 const idOf = (mediaType: MediaType, tmdbId: number) => `${mediaType} ${tmdbId}`;
 
@@ -369,7 +375,7 @@ const isText = (value: unknown, least: number, most: number) =>
   typeof value === 'string' && value.length <= most && value.trim().length >= least;
 
 function isChange(value: unknown): value is Change {
-  const { tmdbId, mediaType, title, posterPath, yearRange, videos } = (value ??
+  const { tmdbId, mediaType, title, posterPath, yearRange, videos, remove } = (value ??
     {}) as Partial<Change>;
   return (
     isWhole(tmdbId, 1) &&
@@ -377,6 +383,7 @@ function isChange(value: unknown): value is Change {
     isText(title, 1, 500) &&
     (posterPath == null || isText(posterPath, 0, 200)) &&
     (yearRange === undefined || isText(yearRange, 0, 50)) &&
+    (remove === undefined || typeof remove === 'boolean') &&
     Array.isArray(videos) &&
     videos.length >= 1 &&
     (mediaType === 'tv' || videos.length === 1) &&
@@ -398,14 +405,16 @@ function isVideo(value: unknown, mediaType: MediaType) {
   );
 }
 
-function saveTitle(user: User, { videos, ...title }: Change): Item | null {
+function saveTitle(user: User, { videos, remove, ...title }: Change): Item | null {
   const id = idOf(title.mediaType, title.tmdbId);
   const item = user.items.get(id) ?? newItem(title);
   const before = JSON.stringify(itemForApp(item));
   for (const video of videos) {
     saveVideo(item, video);
   }
-  if (!user.items.has(id) && item.watched.size + item.places.size === 0) {
+  const isEmpty = item.watched.size + item.places.size === 0;
+  if (isEmpty && (remove || !user.items.has(id))) {
+    user.items.delete(id);
     return null;
   }
   if (JSON.stringify(itemForApp(item)) !== before) {
@@ -415,7 +424,7 @@ function saveTitle(user: User, { videos, ...title }: Change): Item | null {
   return item;
 }
 
-const newItem = (title: Omit<Change, 'videos'>): Item => ({
+const newItem = (title: Omit<Change, 'videos' | 'remove'>): Item => ({
   ...title,
   addedAt: now(),
   changedAt: now(),

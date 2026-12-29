@@ -6,6 +6,7 @@ use std::time::Duration;
 use forgaya_core::{
     AccountPlace, AccountTitle, AccountVideo, EpisodePlace, JoinedTitle, Moment, PlaceToSend,
     PlaybackPosition, RememberedTitle, TitleHere, VideoHere, VideoToSend, Watch, join_title,
+    take_back,
 };
 
 pub const COPY: &str = "Tide/Tide S01E01.mkv";
@@ -30,6 +31,8 @@ pub struct Computer {
     pub starts_at: i64,
     /// How wrong its clock is. The website has the right time.
     pub clock: i64,
+    /// The viewer said that a file here is another title.
+    pub is_corrected: bool,
 }
 
 impl Computer {
@@ -80,13 +83,15 @@ impl Computer {
             starts_at: self.starts_at,
             is_answer,
         };
-        let joined = join_title(
-            &self.here,
-            self.remembered.as_ref(),
-            account.0.as_ref(),
-            moment,
-        );
-        for (video, watch) in &joined.here {
+        let here = match (&account.0, &self.remembered) {
+            (Some(said), Some(remembered)) if self.is_corrected => {
+                take_back(&self.here, remembered, said, moment).here
+            }
+            _ => self.here.clone(),
+        };
+        let joined = join_title(&here, self.remembered.as_ref(), account.0.as_ref(), moment);
+        let has_a_name = !self.is_corrected || !self.here.is_empty();
+        for (video, watch) in joined.here.iter().filter(|_| has_a_name) {
             let last = video.map_or(0, |place| place.episode);
             self.here
                 .entry(*video)
@@ -100,6 +105,25 @@ impl Computer {
             self.remembered = Some(remembered.clone());
         }
         joined
+    }
+
+    /// The viewer says that these files are another title, so what was watched of them goes
+    /// with them.
+    pub fn correct(&mut self, is_wrong: impl Fn(Video) -> bool) {
+        self.here.retain(|video, _| !is_wrong(*video));
+        self.is_corrected = true;
+    }
+
+    /// Whether all that the account has of the title came from here and has to go.
+    pub fn is_all_ours(&self, account: &Account) -> bool {
+        let moment = Moment {
+            now: self.newest(),
+            newest: self.newest(),
+            starts_at: 0,
+            is_answer: false,
+        };
+        let remembered = self.remembered.as_ref().unwrap();
+        take_back(&self.here, remembered, account.0.as_ref().unwrap(), moment).is_all_ours
     }
 
     /// Syncs once, and gives what was sent.

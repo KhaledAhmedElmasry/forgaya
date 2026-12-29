@@ -7,7 +7,7 @@ mod join;
 
 use std::collections::BTreeMap;
 
-pub use join::join_title;
+pub use join::{TakenBack, join_title, take_back};
 
 use crate::{EpisodePlace, PlaybackPosition, Watch};
 
@@ -42,6 +42,8 @@ pub struct RememberedTitle {
     pub standing: Standing,
     /// When the account got it, as far as the account said.
     pub added_at: Option<i64>,
+    /// It was not in the account before this computer sent it.
+    pub added_here: bool,
     pub videos: BTreeMap<Option<EpisodePlace>, RememberedVideo>,
 }
 
@@ -67,6 +69,12 @@ pub struct RememberedVideo {
     pub seen_at: i64,
     /// The mark that was sent last. It may have arrived even if there was no answer.
     pub sent: Option<SentMark>,
+    /// The time of the place that was sent last, in the same way.
+    pub sent_place: Option<i64>,
+    /// The account has the mark from this computer.
+    pub marked_here: bool,
+    /// The account has the place from this computer.
+    pub placed_here: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

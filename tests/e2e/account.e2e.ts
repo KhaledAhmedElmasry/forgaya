@@ -23,6 +23,8 @@ const KITES = 101;
 const HARBOR = 105;
 const ORCHARD = 106;
 const ENGINES = 112;
+const FERRY = 113;
+const FERRY_TO_MORNING = 114;
 const BRIDGE = 118;
 const TIDE_POOL = 204;
 
@@ -207,9 +209,26 @@ test('a mark made here is soon in the account, and so is taking it away', async 
 
   await openTitle('Series', 'Tide Pool 2020');
   await app.press(MARK);
+  await app.press('//dialog//button[. = "Mark as watched"]');
   const isWatched = (episode: number) =>
     account().isWatched('tv', TIDE_POOL, { season: 1, episode });
   await expect.poll(() => [1, 2, 3].every(isWatched), SOON).toBe(true);
+});
+
+test('a corrected title takes the wrong one out of the account', async () => {
+  await openTitle('Movies', 'The Last Ferry 2019');
+  await app.press(MARK);
+  await expect.poll(() => account().isWatched('movie', FERRY), SOON).toBe(true);
+
+  await app.press('//main//a[. = "Wrong title?"]');
+  await app.press('//button[. = "Search"]');
+  await app.press('//button[@aria-label = "The Last Ferry to Morning 2019"]');
+  await app.see('//h1[. = "The Last Ferry to Morning"]');
+
+  await expect
+    .poll(() => account().isWatched('movie', FERRY_TO_MORNING), SOON)
+    .toBe(true);
+  expect(account().find('movie', FERRY)).toBeUndefined();
 });
 
 test('a mark made on the website comes here, and so does taking it away', async () => {

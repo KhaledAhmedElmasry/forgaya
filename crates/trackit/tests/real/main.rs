@@ -179,6 +179,7 @@ fn a_title_without_a_year_and_a_poster_is_taken() {
             watched: Some(true),
             place: forgaya_core::PlaceToSend::Nowhere,
         }],
+        remove: false,
     };
 
     let answer = trackit.send(&sign_in, &[title]).unwrap();

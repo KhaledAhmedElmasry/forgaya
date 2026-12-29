@@ -38,8 +38,12 @@ pub(crate) struct SignUpAnswer {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct EverythingAnswer {
     user: UserAnswer,
+    /// An older TrackIt does not say it.
+    #[serde(default)]
+    can_remove: bool,
     #[serde(flatten)]
     titles: ItemsAnswer,
 }
@@ -92,6 +96,7 @@ impl From<EverythingAnswer> for Everything {
         Self {
             is_verified: answer.user.is_verified,
             titles: answer.titles.into_titles(),
+            can_remove: answer.can_remove,
         }
     }
 }

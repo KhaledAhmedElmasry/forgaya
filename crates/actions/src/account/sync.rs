@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 use forgaya_core::{AccountTitle, Moment};
 use thiserror::Error;
 
-use super::here::{Here, Joined};
+use super::here::{Before, Here, Joined};
 use super::sending::Sending;
 use super::{
     Account, AccountError, AccountStore, Answer, Saving, SignIn, TitleNumber, TitleToSend,
@@ -82,7 +82,8 @@ impl Syncing<'_> {
         let answer = self.account.everything(&self.sign_in)?;
         let everything = self.value_of(answer);
 
-        let mut sending = Sending::of(self.join(None, &everything.titles)?);
+        let mut sending =
+            Sending::of(self.join(None, &everything.titles, everything.can_remove)?);
         loop {
             let batch = sending.next();
             if batch.is_empty() {
@@ -91,7 +92,7 @@ impl Syncing<'_> {
             let answer = self.account.send(&self.sign_in, &batch)?;
             let said = self.value_of(answer);
             let sent = batch.iter().map(|title| title.number).collect();
-            sending.again(self.join(Some(&sent), &said)?);
+            sending.again(self.join(Some(&sent), &said, everything.can_remove)?);
         }
 
         let (visit, now) = (self.visit, (self.now)());
@@ -120,6 +121,7 @@ impl Syncing<'_> {
         &mut self,
         sent: Option<&HashSet<TitleNumber>>,
         said: &HashMap<TitleNumber, AccountTitle>,
+        can_remove: bool,
     ) -> Result<Vec<TitleToSend>, SyncError> {
         for _ in 0..TRIES {
             let starts_at = self.store.account()?.map_or(0, |account| account.starts_at);
@@ -135,7 +137,11 @@ impl Syncing<'_> {
             } = here.join(
                 &|number| sent.is_none_or(|sent| sent.contains(&number)),
                 said,
-                &self.store.remembered()?,
+                &Before {
+                    remembered: self.store.remembered()?,
+                    corrected: self.store.corrected()?,
+                    can_remove,
+                },
                 Moment {
                     now: (self.now)().max(newest),
                     newest,

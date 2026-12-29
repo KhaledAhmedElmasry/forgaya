@@ -11,6 +11,8 @@ use crate::pretend::{Number, PretendTrackIt, Trouble, Video};
 use crate::{BOATS, TIDE, VIEWER, site};
 
 const STORIES: u64 = 40;
+/// No file is these titles.
+const WRONG: [u32; 2] = [901, 902];
 
 /// Small numbers that look random (splitmix64).
 struct Dice(u64);
@@ -35,6 +37,8 @@ struct Story {
     site: PretendTrackIt,
     computers: [Computer; 2],
     clocks: [i64; 2],
+    /// Whether the viewer picked a title on each computer. The rules do not touch it then.
+    has_picked: [bool; 2],
     now: i64,
     told: Vec<String>,
     /// All that was ever watched, while nobody takes a mark away.
@@ -82,10 +86,15 @@ const FILES: [&[&str]; 2] = [
     ],
 ];
 
-fn match_all(computer: &mut Computer, number: usize) {
+fn match_all(computer: &mut Computer, number: usize, is_picked: bool) {
     let movie = ["Paper Boats", "The Boats"][number];
-    computer.match_to(TitleKind::Movie, movie, BOATS.1, MatchState::Sure);
-    computer.match_to(TitleKind::Series, "Tide", TIDE.1, MatchState::Sure);
+    let state = if is_picked {
+        MatchState::Picked
+    } else {
+        MatchState::Sure
+    };
+    computer.match_to(TitleKind::Movie, movie, BOATS.1, state);
+    computer.match_to(TitleKind::Series, "Tide", TIDE.1, state);
     if number == 0 {
         computer.match_to(TitleKind::Series, "The Tide", TIDE.1, MatchState::Sure);
     }
@@ -99,13 +108,14 @@ impl Story {
             let mut computer = Computer::new(&site.address);
             computer.add_movies(&[["Paper Boats.mkv", "The Boats.mkv"][number]]);
             computer.add_episodes(FILES[number]);
-            match_all(&mut computer, number);
+            match_all(&mut computer, number, false);
             if dice.roll(2) == 0 {
                 computer.sign_in(VIEWER);
             }
             computer
         });
         Self {
+            has_picked: [false; 2],
             clocks: [0, *dice.pick(&[0, 9_000, -900])],
             dice,
             site,
@@ -214,10 +224,17 @@ impl Story {
     fn change_the_library(&mut self) {
         let number = usize::from(self.dice.roll(2) == 0);
         let computer = &mut self.computers[number];
-        let what = self.dice.roll(4);
+        let what = self.dice.roll(6);
         match what {
             0 => computer.forget_tmdb(),
-            1 => match_all(computer, number),
+            1 => match_all(computer, number, self.has_picked[number]),
+            4 | 5 => {
+                self.has_picked[number] = true;
+                let movie = ["Paper Boats", "The Boats"][number];
+                let state = MatchState::Picked;
+                computer.match_to(TitleKind::Movie, movie, WRONG[0], state);
+                computer.match_to(TitleKind::Series, "Tide", WRONG[1], state);
+            }
             2 => computer.remove_episodes(&FILES[number][1..]),
             _ => computer.add_episodes(FILES[number]),
         }
@@ -228,7 +245,7 @@ impl Story {
         for number in 0..2 {
             let computer = &mut self.computers[number];
             computer.add_episodes(FILES[number]);
-            match_all(computer, number);
+            match_all(computer, number, self.has_picked[number]);
             if computer.sign_in.is_none() {
                 computer.sign_in(VIEWER);
             }
@@ -250,6 +267,15 @@ impl Story {
     fn assert_all_agree(&self) {
         let story = self.told.join("\n");
         let titles = self.site.titles(VIEWER);
+        for number in [("movie", WRONG[0]), ("tv", WRONG[1])] {
+            // When both computers had the same wrong title, one added it and the other left
+            // it last. Then it stays, and has nothing in it.
+            let is_gone = titles.get(&number).is_none_or(|title| {
+                let both = self.has_picked == [true, true];
+                both && title.watched.is_empty() && title.places.is_empty()
+            });
+            assert!(is_gone, "{number:?}\n{story}\n{:?}", titles.get(&number));
+        }
         for (number, computer) in self.computers.iter().enumerate() {
             for (video, holds) in videos(number) {
                 let Some(title) = titles.get(&holds[0].0) else {
@@ -304,7 +330,9 @@ fn what_was_watched_anywhere_is_never_lost() {
         let titles = story.site.titles(VIEWER);
         for (title, video) in &story.watched {
             assert!(
-                titles[title].watched.contains(video),
+                titles
+                    .get(title)
+                    .is_some_and(|title| title.watched.contains(video)),
                 "{title:?} {video:?}\n{}",
                 story.told.join("\n")
             );

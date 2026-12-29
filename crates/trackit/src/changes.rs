@@ -11,7 +11,7 @@ pub(crate) fn changes(titles: &[TitleToSend]) -> Value {
 
 fn change(title: &TitleToSend) -> Value {
     let (kind, id) = title.number;
-    json!({
+    let mut change = json!({
         "tmdbId": id,
         "mediaType": match kind {
             TitleKind::Movie => "movie",
@@ -22,7 +22,12 @@ fn change(title: &TitleToSend) -> Value {
         // TrackIt refuses `null` here, and with it all that is sent.
         "yearRange": title.years.as_deref().unwrap_or_default(),
         "videos": title.videos.iter().map(video).collect::<Vec<_>>(),
-    })
+    });
+    // Only a TrackIt that said that it can do this gets it.
+    if title.remove {
+        change["remove"] = true.into();
+    }
+    change
 }
 
 /// What is left out stays as it is in the account.
