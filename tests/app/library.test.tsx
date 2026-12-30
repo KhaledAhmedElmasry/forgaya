@@ -94,7 +94,7 @@ test('a set of movies is one card, which opens to show its movies, oldest first'
   ]);
 
   await user.click(screen.getByRole('link', { name: 'All movies' }));
-  expect(await screen.findByText('Copper Tide')).toBeVisible();
+  expect(await screen.findByRole('link', { name: 'Copper Tide 1999' })).toBeVisible();
 });
 
 test('a set with signs in its name can be opened', async () => {
