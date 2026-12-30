@@ -168,7 +168,11 @@ export async function openAppWindow(
             ? { answer: await act(element) }
             : null;
         } catch (problem) {
-          if (problem instanceof error.StaleElementReferenceError) {
+          // While a page slides in, something else can be at the place that is pressed.
+          if (
+            problem instanceof error.StaleElementReferenceError ||
+            problem instanceof error.ElementClickInterceptedError
+          ) {
             return null;
           }
           throw problem;

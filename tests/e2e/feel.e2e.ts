@@ -40,7 +40,7 @@ const WATCH = `
     window.moved.push([target.localName, animationName, target.dataset.slide]));
 `;
 const moved = (window: AppWindow) =>
-  window.page.executeScript<string[][]>('return window.moved.splice(0)');
+  window.page.executeScript<string[][]>('return window.moved');
 
 test('the hand shows over all that can be pressed, and the page slides', async () => {
   const window = await openLibrary('moving');
@@ -57,12 +57,12 @@ test('the hand shows over all that can be pressed, and the page slides', async (
 
   await window.page.executeScript(WATCH);
   await window.open('Series');
-  const first = await moved(window);
-  expect(first).toContainEqual(['main', 'slide-in', 'forward']);
-  expect(first).toContainEqual(['span', 'glide-in', null]);
+  // An animation starts with the next picture of the window.
+  await expect.poll(() => moved(window)).toContainEqual(['main', 'slide-in', 'forward']);
+  await expect.poll(() => moved(window)).toContainEqual(['span', 'glide-in', null]);
   await check('Series', 8);
   await window.open('Movies');
-  expect(await moved(window)).toContainEqual(['main', 'slide-in', 'back']);
+  await expect.poll(() => moved(window)).toContainEqual(['main', 'slide-in', 'back']);
   await check('Movies', 12);
   await window.open('Settings');
   await check('Settings', 6);
@@ -94,6 +94,7 @@ test('nothing slides for a viewer who turned animations off', async () => {
     await window.page.executeScript(WATCH);
     await window.open('Movies');
     await window.see('//h1[. = "Movies"]');
+    await new Promise((done) => setTimeout(done, 500));
     expect(await moved(window)).toEqual([]);
   } finally {
     if (before === undefined) {

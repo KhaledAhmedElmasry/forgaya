@@ -58,10 +58,10 @@ values.
 | Sunk   | `sunk`   | It is on, or waits for the viewer to type or choose | The open page in the sidebar, boxes to type in, a switch that is off         |
 | Shines | `shines` | The one button that a page is about                 | Play, Continue, Log in with Trackema                                         |
 
-Behind Home, Movies and the page of a title lies a big picture, from the top left corner of the
-window, so the glass of the sidebar has something to show. Other pages have soft glows there.
-`glass` blurs what is behind it, which costs time. So nothing that is on a page many times may use
-it: small round buttons on posters use `glass-dot`.
+Behind Home, Movies and Series lies a big picture, from the top left corner of the window, so the
+glass of the sidebar has something to show. Other pages have soft glows there. `glass` blurs what is
+behind it, which costs time. So nothing that is on a page many times may use it: small round buttons
+on posters use `glass-dot`.
 
 ## Shapes and sizes
 

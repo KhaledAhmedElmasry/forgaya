@@ -14,7 +14,7 @@ import {
   SMALLEST,
 } from './appWindow';
 import { type FakeTmdb, startFakeTmdb } from './fakeTmdb';
-import { fillInFolders, getNames, ROWS } from './folders';
+import { fillInFolders, getNames, rowsOf } from './folders';
 import { makeMedia } from './madeUpMedia';
 import { hasWindow, isRunning, type Program, pressClose, untilEnded } from './processes';
 import {
@@ -248,8 +248,7 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
 
   const row = (episode: number) => `//ol/li[${episode}]`;
   /** The rows that have a play button or are lighter, and the one that is next. */
-  const looks = () =>
-    app.page.executeScript<{ button: string[]; lighter: string[]; next: string[] }>(ROWS);
+  const looks = () => rowsOf(app);
 
   /** The row of an episode in both sizes of the window, with the mouse on it. */
   const takeRowPictures = async (name: string, episode: number) => {
@@ -500,7 +499,7 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
     await viewer.close();
     await untilBarIsGone();
     await app.open('Home');
-    expect(secondIn(await app.words())).toBeGreaterThanOrEqual(55);
+    await expect.poll(async () => secondIn(await app.words())).toBeGreaterThanOrEqual(55);
   });
 
   test('closing Forgaya leaves the video open, and its minutes are still saved', async () => {

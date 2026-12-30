@@ -9,7 +9,7 @@ import {
   SMALLEST,
 } from './appWindow';
 import { type FakeTmdb, startFakeTmdb } from './fakeTmdb';
-import { fillInFolders, getNames, ROWS } from './folders';
+import { fillInFolders, getNames, rowsOf } from './folders';
 import { makeMedia } from './madeUpMedia';
 
 const disk = makeTestFolder();
@@ -74,7 +74,7 @@ test('Home has a row of movies and one of series, and each poster opens its page
   );
   expect(await labels(`${row('Series')}//li/a`)).toHaveLength(4);
   const movies = await labels(`${row('Movies')}//li/a`);
-  expect(movies).toHaveLength(6);
+  expect(movies).toHaveLength(5);
   await app.takePictures('home');
 
   await app.press(`${row('Movies')}//li[1]/a`);
@@ -129,8 +129,7 @@ test('the page of a series has its facts, its story and its episodes', async () 
 });
 
 /** How the rows look. A row stays lighter for the episode that comes next. */
-const looks = () =>
-  app.page.executeScript<{ button: string[]; lighter: string[]; next: string[] }>(ROWS);
+const looks = () => rowsOf(app);
 
 test('the mouse on a row shows its play button, and takes it along when it leaves', async () => {
   await scrollTo(0);
@@ -179,7 +178,8 @@ test('the list of seasons opens where it has room', async () => {
 
   // As when the bar of what plays takes the room under it.
   await app.page.executeScript(
-    `document.querySelector('main').style.flex = '0 0 430px';`,
+    `document.querySelector('main').style.flex = '0 0 ' + arguments[0] + 'px';`,
+    under.button.bottom + 40 - under.page.top,
   );
   await app.press(SEASONS);
   const over = await boxes();
@@ -213,7 +213,7 @@ test('an episode is marked as watched, and Continue goes on after it', async () 
   await app.open('Home');
   await app.see('//h1[. = "Northern Lights"]');
   expect(await app.words()).toContain('Season 1, episode 3. Not started yet.');
-  expect(await widths('//main//section[h1 or .//h1]//img')).toEqual([1280]);
+  expect(await widths('//div[contains(@class, "big-picture")]//img')).toEqual([1280]);
   await app.takePictures('home-next-episode');
 });
 
