@@ -4,7 +4,8 @@ use std::io::ErrorKind;
 use std::time::Duration;
 
 use forgaya_actions::{
-    Account, AccountError, Answer, Everything, NewAccount, SignIn, TitleNumber, TitleToSend,
+    Account, AccountError, Answer, Everything, Permission, SignIn, SignedIn, TitleNumber,
+    TitleToSend,
 };
 use forgaya_core::AccountTitle;
 use serde::de::DeserializeOwned;
@@ -13,7 +14,7 @@ use ureq::http::Response;
 use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 use ureq::{Agent, Body};
 
-use crate::answers::{Bad, CodesAnswer, EverythingAnswer, Good, ItemsAnswer};
+use crate::answers::{Bad, CodesAnswer, EverythingAnswer, Good, ItemsAnswer, SessionAnswer};
 use crate::changes::changes;
 
 /// Where TrackIt is.
@@ -35,7 +36,7 @@ pub struct TrackIt {
 /// What a call is about, because the same problem means something else for each.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum About {
-    Password,
+    Browser,
     NewCodes,
     Sync,
 }
@@ -64,48 +65,31 @@ impl TrackIt {
         Self { address, agent }
     }
 
-    /// Sends the email and the password. The answer brings the sign-in as a cookie.
-    fn sign(
-        &self,
-        path: &str,
-        email: &str,
-        password: &str,
-    ) -> Result<(SignIn, Response<Body>), AccountError> {
-        let words = json!({ "email": email, "password": password });
-        let answer = self
-            .agent
-            .post(self.at(path))
-            .send_json(&words)
-            .map_err(|error| problem_of(&error))?;
-        let answer = accepted(answer, About::Password).map_err(|problem| match problem {
-            // TrackIt never says it, but nobody can promise that for it.
-            AccountError::Refused(words) if !password.is_empty() && words.contains(password) => {
-                AccountError::Refused(String::new())
-            }
-            problem => problem,
-        })?;
-        let sign_in = sign_in_of(&answer)
-            .ok_or_else(|| AccountError::Strange("no sign-in came with it".to_owned()))?;
-        Ok((sign_in, answer))
-    }
-
     fn at(&self, path: &str) -> String {
         format!("{}{path}", self.address)
     }
 }
 
 impl Account for TrackIt {
-    fn sign_in(&self, email: &str, password: &str) -> Result<SignIn, AccountError> {
-        let (sign_in, _) = self.sign("/api/auth/login", email, password)?;
-        Ok(sign_in)
-    }
-
-    fn sign_up(&self, email: &str, password: &str) -> Result<NewAccount, AccountError> {
-        let (sign_in, answer) = self.sign("/api/auth/signup", email, password)?;
-        let CodesAnswer { recovery_codes } = data_of(answer)?;
-        Ok(NewAccount {
+    fn sign_in(&self, permission: &Permission) -> Result<SignedIn, AccountError> {
+        let answer = self
+            .agent
+            .post(self.at("/api/auth/app/session"))
+            .send_json(json!({
+                "code": permission.code,
+                "codeVerifier": permission.verifier,
+                "redirectUri": permission.sent_to,
+            }))
+            .map_err(|error| problem_of(&error))?;
+        let answer = accepted(answer, About::Browser)?;
+        let sign_in = sign_in_of(&answer)
+            .ok_or_else(|| AccountError::Strange("no sign-in came with it".to_owned()))?;
+        let SessionAnswer { user } = data_of(answer)?;
+        Ok(SignedIn {
             sign_in,
-            recovery_codes,
+            email: user.email,
+            number: user.id,
+            is_verified: user.is_verified,
         })
     }
 
@@ -125,7 +109,13 @@ impl Account for TrackIt {
                 }
                 _ => AccountError::MaybeDone,
             })?;
-        let answer = accepted(answer, About::NewCodes)?;
+        let answer = accepted(answer, About::NewCodes).map_err(|problem| match problem {
+            // TrackIt never says it, but nobody can promise that for it.
+            AccountError::Refused(words) if !password.is_empty() && words.contains(password) => {
+                AccountError::Refused(String::new())
+            }
+            problem => problem,
+        })?;
         let codes: CodesAnswer = data_of(answer).map_err(|_| AccountError::MaybeDone)?;
         Ok(codes.recovery_codes)
     }
@@ -235,15 +225,13 @@ fn accepted(mut answer: Response<Body>, about: About) -> Result<Response<Body>, 
     });
 
     Err(match (about, code.as_str(), status) {
-        (About::Password, "UNAUTHORIZED", _) | (About::NewCodes, "WRONG_PASSWORD", _) => {
-            AccountError::WrongPassword
-        }
-        (About::Password, "CONFLICT", _) => AccountError::EmailTaken,
-        (About::Password | About::NewCodes, "VALIDATION_ERROR", _) => AccountError::Refused(words),
-        (About::Password | About::NewCodes, "RATE_LIMIT_EXCEEDED", _)
-        | (About::Password | About::NewCodes, _, 429) => AccountError::TooManyTries,
+        (About::NewCodes, "WRONG_PASSWORD", _) => AccountError::WrongPassword,
+        (About::NewCodes, "VALIDATION_ERROR", _) => AccountError::Refused(words),
+        (About::Browser, "FORBIDDEN", _) => AccountError::TooLate,
+        (About::Browser | About::NewCodes, "RATE_LIMIT_EXCEEDED", _)
+        | (About::Browser | About::NewCodes, _, 429) => AccountError::TooManyTries,
         (About::NewCodes | About::Sync, "UNAUTHORIZED", 401) => AccountError::Ended,
-        (About::NewCodes | About::Sync, _, 404) => AccountError::NotReady,
+        (_, _, 404) => AccountError::NotReady,
         (About::NewCodes, ..) => AccountError::MaybeDone,
         (_, _, 429 | 502..=504) => AccountError::Unreachable,
         _ => AccountError::Strange(format!("status {status}")),

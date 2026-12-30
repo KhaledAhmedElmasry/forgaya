@@ -5,6 +5,8 @@ use serde_json::{Value, json};
 use super::{Number, Video};
 
 pub(super) struct PretendAccount {
+    /// A new one with the same address has another.
+    pub(super) number: String,
     pub(super) password: String,
     pub(super) is_verified: bool,
     /// They open the account when the password is forgotten.
@@ -37,6 +39,7 @@ pub struct Place {
 impl PretendAccount {
     pub(super) fn new(password: &str) -> Self {
         Self {
+            number: "account".to_owned(),
             password: password.to_owned(),
             is_verified: true,
             codes: Vec::new(),

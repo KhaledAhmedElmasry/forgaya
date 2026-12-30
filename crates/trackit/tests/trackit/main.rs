@@ -8,7 +8,7 @@ mod scripted;
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use forgaya_actions::{Account, AccountError, SignIn, TitleToSend};
+use forgaya_actions::{Account, AccountError, Permission, SignIn, SignedIn, TitleToSend};
 use forgaya_core::{
     AccountPlace, AccountTitle, AccountVideo, EpisodePlace, PlaceToSend, PlaybackPosition,
     TitleKind, VideoToSend,
@@ -39,35 +39,39 @@ fn refusal(code: &str, message: &str) -> String {
     format!(r#"{{"success":false,"error":{{"code":"{code}","message":"{message}"}}}}"#)
 }
 
-#[test]
-fn signing_in_sends_the_password_once_and_brings_the_cookie() {
-    let server = Scripted::with(200, COOKIE, r#"{"success":true,"data":{}}"#);
-
-    let sign_in = TrackIt::new(&server.address).sign_in(EMAIL, PASSWORD);
-
-    assert_eq!(sign_in.unwrap(), token());
-    let asked = server.asked();
-    assert_eq!(asked.len(), 1);
-    assert_eq!(asked[0].line, "POST /api/auth/login");
-    assert_eq!(asked[0].cookie, None);
-    let sent: serde_json::Value = serde_json::from_str(&asked[0].body).unwrap();
-    assert_eq!(
-        sent,
-        serde_json::json!({ "email": EMAIL, "password": PASSWORD })
-    );
+fn permission() -> Permission {
+    Permission {
+        code: "a-code".to_owned(),
+        verifier: "a-verifier".to_owned(),
+        sent_to: "http://127.0.0.1:5000/signed-in".to_owned(),
+    }
 }
 
 #[test]
-fn a_new_account_brings_its_recovery_codes() {
-    let body = r#"{"success":true,"data":{"recoveryCodes":["one-1","two-2"],"user":{}}}"#;
-    let server = Scripted::with(201, COOKIE, body);
+fn what_the_browser_brought_becomes_a_sign_in() {
+    let body = r#"{"success":true,"data":{"user":{"id":"abc1","email":"viewer@example.com","isVerified":false}}}"#;
+    let server = Scripted::with(200, COOKIE, body);
 
-    let new = TrackIt::new(&server.address).sign_up(EMAIL, PASSWORD);
-    let new = new.ok().unwrap();
+    let signed_in = TrackIt::new(&server.address).sign_in(&permission());
 
-    assert_eq!(server.asked()[0].line, "POST /api/auth/signup");
-    assert_eq!(new.sign_in, token());
-    assert_eq!(new.recovery_codes, ["one-1", "two-2"]);
+    let expected = SignedIn {
+        sign_in: token(),
+        email: EMAIL.to_owned(),
+        number: Some("abc1".to_owned()),
+        is_verified: false,
+    };
+    assert_eq!(signed_in.unwrap(), expected);
+    let asked = server.asked();
+    assert_eq!(asked.len(), 1);
+    assert_eq!(asked[0].line, "POST /api/auth/app/session");
+    assert_eq!(asked[0].cookie, None);
+    let sent: serde_json::Value = serde_json::from_str(&asked[0].body).unwrap();
+    let expected = serde_json::json!({
+        "code": "a-code",
+        "codeVerifier": "a-verifier",
+        "redirectUri": "http://127.0.0.1:5000/signed-in",
+    });
+    assert_eq!(sent, expected);
 }
 
 #[test]
@@ -313,24 +317,11 @@ fn a_renewed_sign_in_is_told() {
 fn each_problem_with_an_account_is_told_apart() {
     let limit = refusal("RATE_LIMIT_EXCEEDED", "Slow down");
     for (status, body, problem) in [
-        (
-            401,
-            refusal("UNAUTHORIZED", "No"),
-            AccountError::WrongPassword,
-        ),
-        (409, refusal("CONFLICT", "Taken"), AccountError::EmailTaken),
-        (
-            400,
-            refusal("VALIDATION_ERROR", "Use at least\\n8 letters"),
-            AccountError::Refused("Use at least8 letters".to_owned()),
-        ),
+        (403, refusal("FORBIDDEN", "Too old"), AccountError::TooLate),
         (429, limit, AccountError::TooManyTries),
         (503, String::new(), AccountError::Unreachable),
-        (
-            404,
-            "<html>".to_owned(),
-            AccountError::Strange("status 404".to_owned()),
-        ),
+        // A TrackIt that does not have the call yet.
+        (404, "<html>".to_owned(), AccountError::NotReady),
         (
             500,
             refusal("OTHER", "x"),
@@ -345,8 +336,7 @@ fn each_problem_with_an_account_is_told_apart() {
         let server = Scripted::with(status, "", &body);
         let trackit = TrackIt::new(&server.address);
 
-        assert_eq!(trackit.sign_in(EMAIL, PASSWORD), Err(problem.clone()));
-        assert_eq!(trackit.sign_up(EMAIL, PASSWORD).err(), Some(problem));
+        assert_eq!(trackit.sign_in(&permission()), Err(problem));
     }
 }
 
@@ -389,11 +379,11 @@ fn only_trackit_itself_can_end_a_sign_in() {
 #[test]
 fn nothing_is_sent_on_to_another_address() {
     let other = Scripted::with(200, COOKIE, "{}");
-    let headers = format!("Location: {}/api/auth/login\r\n", other.address);
+    let headers = format!("Location: {}/api/auth/app/session\r\n", other.address);
     for status in [301, 307, 308] {
         let server = Scripted::with(status, &headers, "");
 
-        let answer = TrackIt::new(&server.address).sign_in(EMAIL, PASSWORD);
+        let answer = TrackIt::new(&server.address).sign_in(&permission());
 
         let problem = AccountError::Strange(format!("status {status}"));
         assert_eq!(answer, Err(problem));
@@ -406,7 +396,7 @@ fn without_a_connection_it_is_not_reached() {
     let trackit = TrackIt::new("http://127.0.0.1:1");
 
     assert_eq!(
-        trackit.sign_in(EMAIL, PASSWORD),
+        trackit.sign_in(&permission()),
         Err(AccountError::Unreachable)
     );
 }
@@ -417,11 +407,16 @@ fn the_password_and_the_sign_in_are_in_no_error_and_no_log() {
     let server = Scripted::with(400, "", &words);
     let trackit = TrackIt::new(&server.address);
 
-    let error = trackit.sign_in(EMAIL, PASSWORD).unwrap_err();
+    let error = trackit.new_codes(&token(), PASSWORD).unwrap_err();
 
-    let told = format!("{error} {error:?} {trackit:?} {:?}", token());
+    let told = format!(
+        "{error} {error:?} {trackit:?} {:?} {:?}",
+        token(),
+        permission()
+    );
     assert!(!told.contains(PASSWORD), "{told}");
     assert!(!told.contains("abc.def"), "{told}");
+    assert!(!told.contains("a-code"), "{told}");
 }
 
 fn everything_with(items: &[serde_json::Value]) -> Result<Vec<u32>, AccountError> {

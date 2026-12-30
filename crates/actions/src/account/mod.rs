@@ -8,8 +8,8 @@ mod signing;
 mod sync;
 
 pub use ports::{
-    Account, AccountError, AccountStore, Answer, Everything, JoinedChanges, NewAccount,
-    SavedAccount, Saving, SignIn, TitleNumber, TitleToSend, WatchChange,
+    Account, AccountError, AccountStore, Answer, Everything, JoinedChanges, Permission,
+    SavedAccount, Saving, SignIn, SignedIn, TitleNumber, TitleToSend, WatchChange,
 };
-pub use signing::{answer_joining, end_sign_in, forget_deleted_account, start_sign_in};
+pub use signing::{answer_joining, end_sign_in, start_sign_in, tell_apart};
 pub use sync::{SyncEnd, SyncError, SyncStore, sync};

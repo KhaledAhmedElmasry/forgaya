@@ -21,5 +21,5 @@ export function useStep() {
     }
   };
 
-  return { isBusy, problem, run, clearProblem: () => setProblem(null) };
+  return { isBusy, problem, run };
 }

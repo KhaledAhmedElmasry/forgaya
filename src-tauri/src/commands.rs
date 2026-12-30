@@ -16,8 +16,8 @@ use crate::app_updates::AppUpdates;
 use crate::messages::{
     AccountEventMessage, AccountMessage, CheckMessage, FoldersMessage, HitMessage, KeyMessage,
     LibraryMessage, MatchProgressMessage, OverviewMessage, PickedFolderMessage, PlayEventMessage,
-    PlayRequestMessage, Problem, TitleKindMessage, TrackItPageMessage, UpdateMessage,
-    UpdateProgressMessage, VideoKeyMessage,
+    PlayRequestMessage, Problem, TitleKindMessage, UpdateMessage, UpdateProgressMessage,
+    VideoKeyMessage,
 };
 
 /// Where TMDB gives everyone their own key.
@@ -187,24 +187,23 @@ pub fn follow_account(
     account.follow(move |event| events.send(event.clone()).is_ok())
 }
 
-/// The password goes to TrackIt and is not kept. The new state comes as an event.
+/// Opens TrackIt in the viewer’s own browser to sign in there. The answer comes when they are
+/// back, and is `false` when they gave up. The new state comes as an event.
 #[tauri::command(async)]
-pub fn sign_in(
-    account: State<'_, AppAccount>,
-    email: String,
-    password: String,
-) -> Result<(), Problem> {
-    account.sign_in(&email, &password)
+pub fn sign_in(account: State<'_, AppAccount>, window: WebviewWindow) -> Result<bool, Problem> {
+    let is_signed_in = account.sign_in(|page| open::that_detached(page).is_ok())?;
+    if is_signed_in {
+        // The browser lies over it now. If it stays there, the viewer finds it by itself.
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+    }
+    Ok(is_signed_in)
 }
 
-/// Makes an account on TrackIt. The answer is its recovery codes, which come only once.
-#[tauri::command(async)]
-pub fn sign_up(
-    account: State<'_, AppAccount>,
-    email: String,
-    password: String,
-) -> Result<Vec<String>, Problem> {
-    account.sign_up(&email, &password)
+/// The viewer does not want to sign in any more, so what the browser says does not count.
+#[tauri::command]
+pub fn stop_signing_in(account: State<'_, AppAccount>) {
+    account.stop_signing_in();
 }
 
 /// Makes new recovery codes. The answer is these codes, and the old ones stop working.
@@ -243,10 +242,10 @@ pub fn sync_now(account: State<'_, AppAccount>) {
     account.sync_now();
 }
 
-/// Opens a page of TrackIt in the viewer's own browser. The answer is whether that worked.
+/// Opens TrackIt in the viewer's own browser. The answer is whether that worked.
 #[tauri::command(async)]
-pub fn open_trackit_page(account: State<'_, AppAccount>, page: TrackItPageMessage) -> bool {
-    open::that_detached(account.page(page)).is_ok()
+pub fn open_trackit(account: State<'_, AppAccount>) -> bool {
+    open::that_detached(account.website()).is_ok()
 }
 
 /// Asks whether there is a newer Forgaya. The answer is `None` when this is the newest.

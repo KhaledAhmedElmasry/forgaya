@@ -24,31 +24,51 @@ export function SyncLine({ sync, isAsked }: SyncLineProps) {
           </Notice>
         </div>
       )}
-      <p className="text-info">
-        {sync.state === 'running' ? t('account.syncing') : <LastSync at={sync.at} />}
+      <p className="text-info text-sm">
+        {sync.state === 'running' ? (
+          t('account.syncing')
+        ) : (
+          <LastSync at={sync.at} isSame={sync.state === 'done'} />
+        )}
       </p>
     </div>
   );
 }
 
-function LastSync({ at }: { at: number | null }) {
+type LastSyncProps = {
+  at: number | null;
+  isSame: boolean;
+};
+
+function LastSync({ at, isSame }: LastSyncProps) {
   const { t } = useText();
-  const now = useNow();
+  const since = useSince();
 
   if (at === null) {
     return t('account.notSynced');
   }
-  const minutes = Math.floor((now / 1000 - at) / 60);
-  const hours = Math.floor(minutes / 60);
-  if (minutes < 1) {
-    return t('account.syncedNow');
-  }
-  if (hours < 1) {
-    return t('account.syncedMinutes', { count: minutes });
-  }
-  return hours < 24
-    ? t('account.syncedHours', { count: hours })
-    : t('account.syncedDays', { count: Math.floor(hours / 24) });
+  const checked = since(at);
+  return isSame ? t('account.same', { checked }) : checked;
+}
+
+/** Says how long ago a time was. The words go on while they show. */
+function useSince() {
+  const { t } = useText();
+  const now = useNow();
+
+  return (at: number) => {
+    const minutes = Math.floor((now / 1000 - at) / 60);
+    const hours = Math.floor(minutes / 60);
+    if (minutes < 1) {
+      return t('account.syncedNow');
+    }
+    if (hours < 1) {
+      return t('account.syncedMinutes', { count: minutes });
+    }
+    return hours < 24
+      ? t('account.syncedHours', { count: hours })
+      : t('account.syncedDays', { count: Math.floor(hours / 24) });
+  };
 }
 
 /** How often the words are looked at again, in milliseconds. */

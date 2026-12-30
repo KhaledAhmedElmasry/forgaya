@@ -35,10 +35,12 @@ pub enum Problem {
     VideoMissing {
         path: String,
     },
-    WrongPassword,
     /// The password that was asked for again is another one.
     NotYourPassword,
-    EmailTaken,
+    /// The browser of the viewer did not open.
+    BrowserUnusable,
+    /// What the browser brought was too old, or was used already.
+    SignInTooLate,
     /// `details` are the words of TrackIt, such as about a password that is too short. They
     /// can be empty.
     AccountRefused {
@@ -159,8 +161,8 @@ impl From<VaultError> for Problem {
 impl From<AccountError> for Problem {
     fn from(error: AccountError) -> Self {
         match error {
-            AccountError::WrongPassword => Self::WrongPassword,
-            AccountError::EmailTaken => Self::EmailTaken,
+            AccountError::WrongPassword => Self::NotYourPassword,
+            AccountError::TooLate => Self::SignInTooLate,
             AccountError::Refused(details) => Self::AccountRefused { details },
             AccountError::TooManyTries => Self::TooManyTries,
             AccountError::Unreachable => Self::TrackitUnreachable,

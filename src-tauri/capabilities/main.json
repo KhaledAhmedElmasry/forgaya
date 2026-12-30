@@ -23,14 +23,14 @@
     "allow-put-away",
     "allow-follow-account",
     "allow-sign-in",
-    "allow-sign-up",
+    "allow-stop-signing-in",
     "allow-new-codes",
     "allow-codes-are-saved",
     "allow-close-without-codes",
     "allow-answer-joining",
     "allow-sign-out",
     "allow-sync-now",
-    "allow-open-trackit-page",
+    "allow-open-trackit",
     "allow-look-for-update",
     "allow-install-update"
   ]

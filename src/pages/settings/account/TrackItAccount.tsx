@@ -7,9 +7,9 @@ import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { Section } from '@/shared/ui/Section';
 import { JoinQuestion } from './JoinQuestion';
+import { LogIn } from './LogIn';
 import { RecoveryCodes } from './RecoveryCodes';
 import { SignedIn } from './SignedIn';
-import { SignForm } from './SignForm';
 
 /** The account on TrackIt, if the viewer wants one. */
 export function TrackItAccount() {
@@ -28,7 +28,7 @@ export function TrackItAccount() {
         className="flex flex-col items-start gap-5 raised rounded-card p-6"
       >
         {step === undefined && problem && <NoAnswer />}
-        {step === 'signedOut' && <SignForm />}
+        {step === 'signedOut' && <LogIn />}
         {codes && <RecoveryCodes codes={codes} />}
         {step === 'joining' && account?.state === 'joining' && (
           <JoinQuestion email={account.email} before={account.before} />

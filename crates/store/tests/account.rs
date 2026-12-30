@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use forgaya_actions::{
     AccountStore, JoinedChanges, MatchStore, ProgressStore, SavedAccount, SavedMatch, Saving,
-    WatchChange, answer_joining, end_sign_in, start_sign_in,
+    WatchChange, answer_joining, end_sign_in, start_sign_in, tell_apart,
 };
 use forgaya_core::{
     AccountPlace, AccountVideo, EpisodePlace, MatchState, PlaybackPosition, RememberedTitle,
@@ -254,6 +254,25 @@ fn signing_out_before_the_answer_leaves_the_first_account_as_it_was() {
 
     assert_eq!(back.joining, None);
     assert_eq!(store.remembered().unwrap().len(), 3);
+}
+
+#[test]
+fn a_new_account_with_the_address_of_a_deleted_one_is_told_apart() {
+    let disk = tempfile::tempdir().unwrap();
+    let mut store = open(disk.path());
+    let visit = start_sign_in(&mut store, EMAIL, true).unwrap().visit;
+    store.save_joined(&changes(visit)).unwrap();
+
+    // An older Forgaya did not know the number, so nothing speaks against it being the same.
+    tell_apart(&mut store, "first").unwrap();
+    assert_eq!(store.remembered().unwrap().len(), 3);
+    tell_apart(&mut store, "first").unwrap();
+    assert_eq!(store.remembered().unwrap().len(), 3);
+
+    tell_apart(&mut store, "second").unwrap();
+    assert!(store.remembered().unwrap().is_empty());
+    let saved = store.account().unwrap().unwrap();
+    assert_eq!(saved.number.as_deref(), Some("second"));
 }
 
 // One such number would otherwise stop every sync, because all is saved or nothing.

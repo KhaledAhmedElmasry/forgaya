@@ -987,11 +987,14 @@ dependencies = [
 name = "forgaya-trackit"
 version = "0.8.0"
 dependencies = [
+ "base64 0.23.1",
  "forgaya-actions",
  "forgaya-core",
  "forgaya-store",
+ "getrandom 0.4.4",
  "serde",
  "serde_json",
+ "sha2",
  "tempfile",
  "ureq",
 ]

@@ -4,6 +4,7 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
+use crate::entrance::log_in;
 use forgaya_actions::{
     Account, AccountStore, Dated, FileChanges, LibraryFolders, LibraryStore, MatchStore, MediaKind,
     ProgressStore, SavedMatch, SignIn, SyncEnd, SyncError, answer_joining, end_sign_in, keep_name,
@@ -58,7 +59,7 @@ impl Computer {
     }
 
     pub fn sign_in(&mut self, email: &str) {
-        self.sign_in = Some(self.trackit().sign_in(email, PASSWORD).unwrap());
+        self.sign_in = Some(log_in(&self.address, email, PASSWORD));
         self.visit = start_sign_in(&mut self.store, email, true).unwrap().visit;
     }
 

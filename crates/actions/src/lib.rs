@@ -11,9 +11,9 @@ mod player;
 mod playing;
 
 pub use account::{
-    Account, AccountError, AccountStore, Answer, Everything, JoinedChanges, NewAccount,
-    SavedAccount, Saving, SignIn, SyncEnd, SyncError, SyncStore, TitleNumber, TitleToSend,
-    WatchChange, answer_joining, end_sign_in, forget_deleted_account, start_sign_in, sync,
+    Account, AccountError, AccountStore, Answer, Everything, JoinedChanges, Permission,
+    SavedAccount, Saving, SignIn, SignedIn, SyncEnd, SyncError, SyncStore, TitleNumber,
+    TitleToSend, WatchChange, answer_joining, end_sign_in, start_sign_in, sync, tell_apart,
 };
 pub use follow_playback::follow_playback;
 pub use library::{

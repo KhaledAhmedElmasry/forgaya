@@ -2,6 +2,8 @@
 //! titles and addresses are made up.
 
 use std::fs;
+use std::io::{Read, Write};
+use std::net::TcpStream;
 use std::sync::Arc;
 use std::sync::atomic::AtomicUsize;
 use std::sync::mpsc::{self, Receiver};
@@ -184,9 +186,18 @@ impl Viewer {
         (account, json_of(&now), Screens(told))
     }
 
+    /// Signs in as someone who is let in at once by the website in their browser.
+    fn sign_in(&self, account: &AppAccount, email: &str) -> Result<bool, Problem> {
+        account.sign_in(|page| {
+            let back = self.site.allow(page, email);
+            thread::spawn(move || open_in_browser(&back));
+            true
+        })
+    }
+
     fn signed_in(&self) -> (AppAccount, Screens) {
         let (account, _, screens) = self.open();
-        account.sign_in(VIEWER, PASSWORD).unwrap();
+        assert_eq!(self.sign_in(&account, VIEWER), Ok(true));
         screens.wait_for_sync("done");
         (account, screens)
     }
@@ -215,6 +226,16 @@ impl Viewer {
     }
 }
 
+/// What a browser does with an address: it asks for it, and gets a page or another address.
+fn open_in_browser(address: &str) -> String {
+    let (host, path) = address["http://".len()..].split_once('/').unwrap();
+    let mut stream = TcpStream::connect(host).unwrap();
+    write!(stream, "GET /{path} HTTP/1.1\r\nHost: {host}\r\n\r\n").unwrap();
+    let mut answer = String::new();
+    stream.read_to_string(&mut answer).unwrap();
+    answer
+}
+
 fn json_of(message: &impl serde::Serialize) -> Value {
     serde_json::to_value(message).unwrap()
 }
@@ -236,7 +257,7 @@ fn signing_in_brings_what_was_watched_elsewhere() {
     let (account, at_first, screens) = viewer.open();
     assert_eq!(at_first, json!({ "state": "signedOut", "hasEnded": false }));
 
-    account.sign_in(" viewer@example.com", PASSWORD).unwrap();
+    viewer.sign_in(&account, VIEWER).unwrap();
 
     screens.wait_for(|event| *event == json!({ "kind": "libraryChanged" }));
     let done = screens.wait_for_sync("done");
@@ -254,59 +275,64 @@ fn signing_in_brings_what_was_watched_elsewhere() {
 }
 
 #[test]
-fn a_wrong_password_and_a_taken_email_are_told_and_nobody_is_signed_in() {
+fn the_browser_hears_how_it_went() {
+    let viewer = Viewer::new();
+    let (account, _, _) = viewer.open();
+    let hears = |email: &str| {
+        let (tell, told) = mpsc::channel();
+        let result = account.sign_in(|page| {
+            let (back, tell) = (viewer.site.allow(page, email), tell.clone());
+            thread::spawn(move || tell.send(open_in_browser(&back)));
+            true
+        });
+        (result, told.recv().unwrap())
+    };
+
+    let (result, page) = hears(VIEWER);
+    assert_eq!(result, Ok(true));
+    assert!(page.contains("/connect/done\r\n"), "{page}");
+
+    account.sign_out().unwrap();
+    viewer.site.be_in(Trouble::Down);
+    let (result, page) = hears(VIEWER);
+    assert_eq!(result, Err(Problem::TrackitUnreachable));
+    assert!(page.contains("/connect/done?problem=1\r\n"), "{page}");
+    wait_until(|| viewer.vault.key().unwrap().is_none());
+}
+
+#[test]
+fn a_website_without_this_sign_in_and_a_missing_browser_are_told() {
     let viewer = Viewer::new();
     let (account, _, _) = viewer.open();
 
-    assert_eq!(
-        account.sign_in(VIEWER, "wrong"),
-        Err(Problem::WrongPassword)
-    );
-    assert_eq!(account.sign_up(VIEWER, PASSWORD), Err(Problem::EmailTaken));
-    assert_eq!(
-        json_of(&account.sign_up("new@example.com", "short").unwrap_err()),
-        json!({ "kind": "accountRefused", "details": "Password must be at least 8 characters long" })
-    );
-    viewer.site.be_in(Trouble::Down);
-    let problem = account.sign_in(VIEWER, PASSWORD);
-    assert_eq!(problem, Err(Problem::TrackitUnreachable));
+    viewer.site.be_in(Trouble::NotReady);
+    let problem = viewer.sign_in(&account, VIEWER);
+    assert_eq!(problem, Err(Problem::TrackitNotReady));
+    assert_eq!(account.sign_in(|_| false), Err(Problem::BrowserUnusable));
 
     assert_eq!(viewer.vault.key().unwrap(), None);
     assert_eq!(viewer.store().account().unwrap(), None);
 }
 
 #[test]
-fn a_new_account_gives_its_codes_once_and_asks_to_confirm_the_email() {
+fn who_gives_up_is_not_signed_in_and_can_begin_again() {
     let viewer = Viewer::new();
-    let (account, _, screens) = viewer.open();
+    let (account, _, _) = viewer.open();
+    let (tell, told) = mpsc::channel();
+    let waiting = {
+        let account = account.clone();
+        thread::spawn(move || account.sign_in(|page| tell.send(page.to_owned()).is_ok()))
+    };
+    let old_page = told.recv().unwrap();
 
-    let codes = account.sign_up("new@example.com", PASSWORD).unwrap();
+    account.stop_signing_in();
 
-    assert_eq!(codes.len(), 10);
-    let done = screens.wait_for_sync("done");
-    assert_eq!(done["isVerified"], false);
-    assert_eq!(done["email"], "new@example.com");
-}
-
-// They come only once, and there is an account by then.
-#[test]
-fn the_codes_of_a_new_account_come_also_when_the_sign_in_can_not_be_kept() {
-    let viewer = Viewer::new();
-    let (account, _, _screens) = viewer.open();
-    wait_until(|| !account.is_busy());
-    viewer.vault.lock();
-
-    let codes = account.sign_up("new@example.com", PASSWORD).unwrap();
-
-    assert_eq!(codes.len(), 10);
-    assert!(
-        !viewer
-            .store()
-            .account()
-            .unwrap()
-            .unwrap_or_default()
-            .is_signed_in
-    );
+    assert_eq!(waiting.join().unwrap(), Ok(false));
+    let back = viewer.site.allow(&old_page, VIEWER);
+    let host = back["http://".len()..].split_once('/').unwrap().0;
+    assert!(TcpStream::connect(host).is_err());
+    assert_eq!(viewer.vault.key().unwrap(), None);
+    assert_eq!(viewer.sign_in(&account, VIEWER), Ok(true));
 }
 
 // TrackIt deletes an account that is not confirmed, and the same address can have a new one.
@@ -320,7 +346,8 @@ fn a_new_account_with_the_address_of_a_deleted_one_gets_everything_again() {
     account.sync_now();
     screens.wait_for_state("signedOut");
 
-    account.sign_up(VIEWER, PASSWORD).unwrap();
+    viewer.site.add_account(VIEWER, PASSWORD);
+    assert_eq!(viewer.sign_in(&account, VIEWER), Ok(true));
     account.finish();
 
     let boats = viewer.site.title(VIEWER, BOATS);
@@ -334,7 +361,7 @@ fn signing_in_again_says_at_once_that_it_syncs() {
     account.sign_out().unwrap();
     let (account, _, screens) = viewer.open_without_syncing();
 
-    account.sign_in(VIEWER, PASSWORD).unwrap();
+    viewer.sign_in(&account, VIEWER).unwrap();
 
     let now = screens.wait_for_state("signedIn");
     assert_eq!(now["sync"], json!({ "state": "running" }));
@@ -447,7 +474,7 @@ fn a_sign_in_that_trackit_ended_asks_to_sign_in_again_and_keeps_the_marks() {
     assert_eq!(viewer.vault.key().unwrap(), None);
     assert!(viewer.is_watched());
 
-    account.sign_in(VIEWER, PASSWORD).unwrap();
+    viewer.sign_in(&account, VIEWER).unwrap();
     screens.wait_for_sync("done");
     assert!(viewer.is_watched_there());
 }
@@ -534,7 +561,7 @@ fn another_account_waits_for_the_answer_also_after_a_restart() {
     account.sync_now();
     screens.wait_for_sync("done");
     account.sign_out().unwrap();
-    account.sign_in(OTHER, PASSWORD).unwrap();
+    viewer.sign_in(&account, OTHER).unwrap();
 
     let asks = json!({ "state": "joining", "email": OTHER, "before": VIEWER });
     assert_eq!(screens.wait_for_state("joining"), asks);
@@ -638,10 +665,10 @@ fn the_sign_in_and_the_password_are_never_in_the_saved_data() {
 fn new_codes_replace_the_old_ones() {
     let viewer = Viewer::new();
     let (account, _, screens) = viewer.open();
-    let email = "new@example.com";
-    let old = account.sign_up(email, PASSWORD).unwrap();
+    let email = VIEWER;
+    assert_eq!(viewer.sign_in(&account, email), Ok(true));
     screens.wait_for_sync("done");
-    assert_eq!(viewer.site.codes(email), old);
+    let old = viewer.site.codes(email);
 
     assert_eq!(
         json_of(&account.new_codes("wrong").unwrap_err()),
@@ -683,12 +710,12 @@ fn new_codes_say_what_went_wrong() {
 #[test]
 fn closing_asks_first_while_codes_are_not_saved() {
     let viewer = Viewer::new();
-    let (account, _, screens) = viewer.open();
+    let (account, screens) = viewer.signed_in();
     let is_question = |event: &Value| *event == json!({ "kind": "askBeforeClosing" });
     assert!(!account.asks_before_closing());
     assert!(!account.has_new_codes());
 
-    account.sign_up("new@example.com", PASSWORD).unwrap();
+    account.new_codes(PASSWORD).unwrap();
     assert!(account.has_new_codes());
     assert!(account.asks_before_closing());
     screens.wait_for(is_question);
@@ -708,8 +735,8 @@ fn closing_asks_first_while_codes_are_not_saved() {
 #[test]
 fn a_wrong_password_does_not_make_codes_saved_that_wait() {
     let viewer = Viewer::new();
-    let (account, _, _screens) = viewer.open();
-    account.sign_up("new@example.com", PASSWORD).unwrap();
+    let (account, _screens) = viewer.signed_in();
+    account.new_codes(PASSWORD).unwrap();
 
     account.new_codes("wrong").unwrap_err();
 
@@ -720,14 +747,14 @@ fn a_wrong_password_does_not_make_codes_saved_that_wait() {
 #[test]
 fn closing_does_not_ask_when_no_screen_has_the_codes() {
     let viewer = Viewer::new();
-    let (account, _, screens) = viewer.open();
-    account.sign_up("new@example.com", PASSWORD).unwrap();
+    let (account, screens) = viewer.signed_in();
+    account.new_codes(PASSWORD).unwrap();
     account.follow(|_| true).unwrap();
     assert!(!account.asks_before_closing());
 
     let viewer = Viewer::new();
-    let (account, _, gone) = viewer.open();
-    account.sign_up("new@example.com", PASSWORD).unwrap();
+    let (account, gone) = viewer.signed_in();
+    account.new_codes(PASSWORD).unwrap();
     drop(gone);
     assert!(!account.asks_before_closing());
     drop(screens);
@@ -736,17 +763,17 @@ fn closing_does_not_ask_when_no_screen_has_the_codes() {
 #[test]
 fn closing_asks_also_while_the_codes_are_on_their_way() {
     let viewer = Viewer::new();
-    let (account, _, screens) = viewer.open();
+    let (account, screens) = viewer.signed_in();
     viewer.site.be_in(Trouble::Hangs);
-    let signing = {
+    let asking = {
         let account = account.clone();
-        thread::spawn(move || account.sign_up("new@example.com", PASSWORD))
+        thread::spawn(move || account.new_codes(PASSWORD))
     };
-    viewer.site.wait_for("POST /api/auth/signup", 1);
+    viewer.site.wait_for("POST /api/auth/recovery-codes", 1);
 
     assert!(account.asks_before_closing());
 
     viewer.site.be_in(Trouble::None);
-    signing.join().unwrap().unwrap();
+    asking.join().unwrap().unwrap();
     drop(screens);
 }

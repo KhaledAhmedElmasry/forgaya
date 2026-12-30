@@ -52,7 +52,7 @@ fn read_account(connection: &Connection) -> Result<Option<SavedAccount>, Failure
     let account = connection
         .query_row(
             "SELECT email, joining, is_signed_in, has_ended, is_verified, synced_at, starts_at,
-                    visit
+                    visit, number
              FROM account",
             [],
             |row| {
@@ -65,6 +65,7 @@ fn read_account(connection: &Connection) -> Result<Option<SavedAccount>, Failure
                     synced_at: row.get(5)?,
                     starts_at: row.get(6)?,
                     visit: row.get(7)?,
+                    number: row.get(8)?,
                 })
             },
         )
@@ -88,8 +89,8 @@ fn change_account(
     if before.as_ref() != Some(&after) {
         transaction.execute(
             "INSERT OR REPLACE INTO account (id, email, joining, is_signed_in, has_ended,
-                is_verified, synced_at, starts_at, visit)
-             VALUES (1, ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                is_verified, synced_at, starts_at, visit, number)
+             VALUES (1, ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
             params![
                 after.email,
                 after.joining,
@@ -98,7 +99,8 @@ fn change_account(
                 after.is_verified,
                 after.synced_at,
                 after.starts_at,
-                after.visit
+                after.visit,
+                after.number
             ],
         )?;
     }

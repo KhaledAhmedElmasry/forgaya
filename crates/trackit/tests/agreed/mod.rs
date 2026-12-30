@@ -3,10 +3,11 @@
 
 use std::collections::BTreeMap;
 
-use forgaya_actions::{Account, SignIn};
-use forgaya_trackit::TrackIt;
+use forgaya_actions::SignIn;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
+
+use crate::entrance::sign_up;
 
 /// A title that is sent, as what is different from the example in `titles`.
 type Change = Map<String, Value>;
@@ -33,12 +34,9 @@ pub struct Sender {
 
 impl Sender {
     pub fn with_a_new_account(address: &str, email: &str, password: &str) -> Self {
-        let Ok(new) = TrackIt::new(address).sign_up(email, password) else {
-            panic!("{email} got no account");
-        };
         Self {
             address: address.to_owned(),
-            sign_in: new.sign_in,
+            sign_in: sign_up(address, email, password).0,
         }
     }
 

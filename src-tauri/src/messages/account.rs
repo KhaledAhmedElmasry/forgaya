@@ -1,5 +1,5 @@
 use forgaya_actions::SavedAccount;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 use super::Problem;
 
@@ -41,14 +41,6 @@ pub enum AccountEventMessage {
     LibraryChanged,
     /// The viewer closes the window while recovery codes are not saved yet.
     AskBeforeClosing,
-}
-
-/// A page of TrackIt to open in the viewer's own browser.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum TrackItPageMessage {
-    Home,
-    ForgotPassword,
 }
 
 impl AccountMessage {

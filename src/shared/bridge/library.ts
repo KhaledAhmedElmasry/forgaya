@@ -198,9 +198,10 @@ export type Problem =
   | { kind: 'vlcMissing' }
   | { kind: 'vlcFailed'; details: string }
   | { kind: 'videoMissing'; path: string }
-  | { kind: 'wrongPassword' }
-  | { kind: 'emailTaken' }
-  /** In the words of TrackIt, such as about a short password. They can be empty. */
+  | { kind: 'browserUnusable' }
+  /** What the browser brought was too old, or was used already. */
+  | { kind: 'signInTooLate' }
+  /** In the words of TrackIt, and they can be empty. */
   | { kind: 'accountRefused'; details: string }
   | { kind: 'tooManyTries' }
   | { kind: 'trackitUnreachable' }

@@ -38,6 +38,19 @@ pub(crate) struct CodesAnswer {
 }
 
 #[derive(Deserialize)]
+pub(crate) struct SessionAnswer {
+    pub(crate) user: SessionUser,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct SessionUser {
+    pub(crate) id: Option<String>,
+    pub(crate) email: String,
+    pub(crate) is_verified: bool,
+}
+
+#[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct EverythingAnswer {
     user: UserAnswer,

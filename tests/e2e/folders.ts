@@ -30,17 +30,12 @@ export const ROWS = `
     [...document.querySelectorAll('ol > li')]
       .filter(is)
       .map((row) => row.innerText.trim().split('\\n')[0]);
-  const color = (row) => getComputedStyle(row).backgroundColor;
-  const probe = document.body.appendChild(document.createElement('i'));
-  probe.style.background = 'var(--color-raised)';
-  const raised = color(probe);
-  probe.remove();
   return {
     button: numbers((row) => {
       const button = [...row.querySelectorAll('span[aria-hidden=true]')].find((one) => one.querySelector(':scope > svg'));
       return button !== undefined && getComputedStyle(button).opacity !== '0';
     }),
-    lighter: numbers((row) => color(row) === raised),
+    lighter: numbers((row) => getComputedStyle(row).filter !== 'none'),
     next: numbers((row) => row.hasAttribute('aria-current')),
   };
 `;
