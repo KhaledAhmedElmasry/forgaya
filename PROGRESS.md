@@ -175,6 +175,11 @@ first column is about the size of the owner’s library.
 | Opening Movies again               | 0.06 seconds                          | 0.20 seconds (first opening)              |
 | Pressing Play until VLC is started | 13 ms                                 | 123 ms                                    |
 
+Measured again on 30 December with the glass look and a library as large as the owner’s: a page is
+built 0.06 seconds after the press, or 0.15 the first time. Drawing the blur and the shadows without
+a graphics card takes 0.15 seconds more, and some seconds once after a start, on every page. A real
+graphics card does that work, so only the owner’s PC can say how it feels.
+
 Starting the program took about 1.4 seconds until Home was there, most of it before the page begins.
 How much of that is the Linux window and the test itself is not known, so the target of 1 second can
 only be judged on the owner’s PC. So can smooth scrolling.
