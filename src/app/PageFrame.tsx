@@ -5,6 +5,7 @@ import {
   type Visit,
   VisitContext,
 } from '@/shared/visits/visit';
+import type { Slide } from './slide';
 
 /** The pages that were open before, by their address. */
 export type Visits = {
@@ -17,6 +18,7 @@ type PageFrameProps = {
   address: string;
   isBack: boolean;
   visits: Visits;
+  slide: Slide;
   children: ReactNode;
 };
 
@@ -24,7 +26,7 @@ type PageFrameProps = {
  * The part of the window that scrolls. The router can only bring back how far the
  * whole window was scrolled, so this remembers it for the page.
  */
-export function PageFrame({ address, isBack, visits, children }: PageFrameProps) {
+export function PageFrame({ address, isBack, visits, slide, children }: PageFrameProps) {
   const main = useRef<HTMLElement>(null);
   const [visit] = useState(() => (isBack && visits.pages.get(address)) || newVisit());
 
@@ -49,6 +51,7 @@ export function PageFrame({ address, isBack, visits, children }: PageFrameProps)
     // The room on the left is for the line around what has the focus, which would be cut.
     <main
       ref={main}
+      data-slide={slide}
       className="-ml-2 flex min-h-0 flex-1 flex-col overflow-y-auto py-[30px] pr-10 pl-2 [search+&]:pt-[18px]"
     >
       <VisitContext value={visit}>{children}</VisitContext>

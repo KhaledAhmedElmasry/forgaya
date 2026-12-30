@@ -150,7 +150,7 @@ function FoundCard({ found, isMovie, isDisabled, onPick }: FoundCardProps) {
       onClick={onPick}
       className="group block w-full text-left disabled:opacity-50"
     >
-      <span className="block aspect-2/3 overflow-hidden rounded-card border border-line bg-surface group-hover:border-main">
+      <span className="lifts block aspect-2/3 overflow-hidden rounded-card border border-line bg-surface group-hover:border-main">
         <Poster file={poster} icon={isMovie ? 'movies' : 'series'} />
       </span>
       <span

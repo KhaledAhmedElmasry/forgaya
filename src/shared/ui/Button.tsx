@@ -9,7 +9,7 @@ type LinkLook = Exclude<Look, 'danger'>;
 
 /** A place that wants all its buttons larger sets these two sizes around them. */
 const SHAPE =
-  'inline-flex min-h-(--button-height,42px) min-w-(--button-width,0) shrink-0 items-center justify-center whitespace-nowrap rounded-control px-6 font-bold disabled:cursor-default disabled:opacity-50 aria-disabled:cursor-default aria-disabled:opacity-70';
+  'presses inline-flex min-h-(--button-height,42px) min-w-(--button-width,0) shrink-0 items-center justify-center whitespace-nowrap rounded-control px-6 font-bold disabled:cursor-default disabled:opacity-50 aria-disabled:cursor-default aria-disabled:opacity-70';
 
 const LOOKS: Record<Look, string> = {
   main: 'bg-main text-deep enabled:not-aria-disabled:hover:bg-text',

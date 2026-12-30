@@ -1,0 +1,147 @@
+/*
+ * How the app answers the mouse, and how it moves. Everything here is short, so nothing waits
+ * for it, and it moves only what the graphics card can move alone.
+ */
+@layer base {
+  :where(a[href], button, [role="option"], label:has(input[type="radio"])) {
+    cursor: pointer;
+    transition:
+      color 140ms,
+      background-color 140ms,
+      border-color 140ms,
+      opacity 140ms,
+      scale 140ms;
+  }
+
+  :where(:disabled, [aria-disabled="true"], label:has(input:disabled)) {
+    cursor: default;
+  }
+
+  input[type="radio"]:enabled {
+    cursor: pointer;
+  }
+
+  /* The page comes in from the side of its place in the sidebar. */
+  main[data-slide="forward"] {
+    --slide-from: 40px;
+    animation: slide-in 240ms var(--ease-arrive);
+  }
+
+  main[data-slide="back"] {
+    --slide-from: -40px;
+    animation: slide-in 240ms var(--ease-arrive);
+  }
+
+  dialog[open] {
+    animation: pop-in 180ms var(--ease-arrive);
+  }
+
+  dialog[open]::backdrop {
+    animation: fade-in 180ms;
+  }
+
+  /* Windows: Settings, Accessibility, Visual effects, Animation effects. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after,
+    ::backdrop {
+      /* biome-ignore lint/complexity/noImportantStyles: it has to win over every other rule */
+      animation: none !important;
+      /* biome-ignore lint/complexity/noImportantStyles: it has to win over every other rule */
+      transition: none !important;
+    }
+  }
+}
+
+:root {
+  --ease-arrive: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* It gives way under a press. Not for what holds a layer over its whole row. */
+@utility presses {
+  &:active:not(:disabled, [aria-disabled="true"]) {
+    scale: 0.96;
+  }
+}
+
+/* The same for what is wide, which would move too far at its ends. */
+@utility presses-little {
+  &:active:not(:disabled, [aria-disabled="true"]) {
+    scale: 0.985;
+  }
+}
+
+/* A card comes up under the mouse. The card itself is the `group`. */
+@utility lifts {
+  transition:
+    translate 200ms var(--ease-arrive),
+    box-shadow 200ms,
+    border-color 140ms;
+
+  @media (hover: hover) {
+    .group:hover & {
+      translate: 0 -5px;
+      box-shadow: 0 14px 26px color-mix(in srgb, var(--color-deep) 75%, transparent);
+    }
+  }
+
+  .group:active & {
+    translate: 0 -1px;
+  }
+}
+
+@utility animate-pop {
+  animation: pop-in 180ms var(--ease-arrive);
+}
+
+@utility animate-rise {
+  animation: rise-in 260ms var(--ease-arrive);
+}
+
+@utility animate-glide {
+  animation: glide-in 260ms var(--ease-arrive);
+}
+
+@utility animate-tick {
+  animation: tick-in 240ms var(--ease-arrive);
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    translate: var(--slide-from) 0;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 24px;
+  }
+}
+
+@keyframes glide-in {
+  from {
+    translate: 0 var(--glide-from, 0);
+  }
+}
+
+@keyframes tick-in {
+  from {
+    scale: 0.3;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}

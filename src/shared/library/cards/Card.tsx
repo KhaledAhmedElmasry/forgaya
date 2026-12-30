@@ -6,7 +6,7 @@ import type { LinkState } from '@/shared/visits/visit';
 
 /** The box that a poster fills. */
 export const COVER =
-  'block overflow-hidden rounded-card border border-line bg-surface group-hover:border-main';
+  'lifts block overflow-hidden rounded-card border border-line bg-surface group-hover:border-main';
 
 const FROM_SEARCH: LinkState = { isFromSearch: true };
 

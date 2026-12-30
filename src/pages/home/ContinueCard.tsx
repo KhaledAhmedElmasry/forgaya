@@ -42,7 +42,7 @@ export function ContinueCard({ started, onPutAway }: ContinueCardProps) {
         draggable={false}
         className="block rounded-card"
       >
-        <span className="relative block aspect-[271/140] overflow-hidden rounded-card bg-surface">
+        <span className="lifts relative block aspect-[271/140] overflow-hidden rounded-card bg-surface">
           <Poster
             file={picture}
             icon={title.key.kind === 'movie' ? 'movies' : 'series'}
@@ -71,7 +71,7 @@ export function ContinueCard({ started, onPutAway }: ContinueCardProps) {
             onPutAway();
             putAway(title.key);
           }}
-          className="absolute top-2 right-2 flex size-8 items-center justify-center rounded-full bg-deep/75 text-text opacity-0 hover:bg-deep hover:text-main focus-visible:opacity-100 group-hover:opacity-100"
+          className="presses absolute top-2 right-2 flex size-8 items-center justify-center rounded-full bg-deep/75 text-text opacity-0 hover:bg-deep hover:text-main focus-visible:opacity-100 group-hover:opacity-100"
         >
           <Icon name="close" size={16} />
         </button>

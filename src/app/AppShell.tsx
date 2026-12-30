@@ -8,8 +8,12 @@ import { PlayingBar } from './PlayingBar';
 import { ProblemNotice } from './ProblemNotice';
 import { SearchBar } from './SearchBar';
 import { Sidebar } from './Sidebar';
+import { type Slide, slideBetween } from './slide';
 import { UpdateQuestion } from './UpdateQuestion';
 import { useSearch } from './useSearch';
+
+/** Where the viewer looks through their titles. Any other page has no search bar. */
+const WITH_SEARCH = ['/', '/movies', '/series', '/search'];
 
 /** The floating sidebar, beside it the page that is open, and under that what plays. */
 export function AppShell() {
@@ -19,20 +23,29 @@ export function AppShell() {
   const [visits] = useState<Visits>(() => ({ pages: new Map(), hadFocus: false }));
   const { found, typed, type } = useSearch(location);
   const address = `${pathname}${search}`;
+  const [shown, show] = useState<{ pathname: string; slide: Slide }>({
+    pathname,
+    slide: 'still',
+  });
+
+  if (shown.pathname !== pathname) {
+    show({ pathname, slide: slideBetween(shown.pathname, pathname) });
+  }
 
   return (
-    <div className="flex h-full gap-8 pl-4">
+    <div className="flex h-full gap-8 overflow-hidden pl-4">
       <div className="flex py-[30px]">
         <Sidebar />
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
-        <SearchBar text={typed} onType={type} />
+        {WITH_SEARCH.includes(pathname) && <SearchBar text={typed} onType={type} />}
         {/* A new one for each page, so none opens where the last was scrolled to. */}
         <PageFrame
           key={address}
           address={address}
           isBack={isStepBack || (state as LinkState | null)?.isBack === true}
           visits={visits}
+          slide={shown.slide}
         >
           <ProblemNotice />
           <Outlet context={found} />

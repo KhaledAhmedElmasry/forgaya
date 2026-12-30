@@ -43,6 +43,21 @@ test('nothing is said on opening when nobody could be asked', async () => {
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
+test('a version without updates says so, and has no button that can not work', async () => {
+  rustAnswers({
+    look_for_update: () => {
+      throw { kind: 'updatesOff' };
+    },
+  });
+  openApp('#/settings');
+
+  expect(
+    await screen.findByText(/^Automatic updates are not switched on yet\./),
+  ).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Check for updates' })).toBeNull();
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
 test('an update that waits until later can still be had in Settings', async () => {
   const asked = rustAnswers({ look_for_update: NEWER, install_update: never });
   openApp('#/settings');
@@ -130,7 +145,6 @@ test('Settings looks for an update when it is asked to', async () => {
 test.each([
   [{ kind: 'updatesUnreachable' }, 'Check your internet'],
   [{ kind: 'updatesMissing' }, 'Try again later'],
-  [{ kind: 'updatesOff' }, 'This version can not update itself yet.'],
   [{ kind: 'updatesStrange', details: 'made up' }, 'made up'],
 ])('Settings says why it could not look: %o', async (problem, words) => {
   rustAnswers({

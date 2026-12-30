@@ -9,8 +9,17 @@ import { useUpdates } from '@/shared/updates/UpdatesContext';
 export function Updates() {
   const { t } = useText();
   const words = useProblemWords();
-  const { update, isAsking, isNewest, isLooking, progress, problem, look, install } =
-    useUpdates();
+  const updates = useUpdates();
+  const { update, isAsking, isNewest, isLooking, isOff, progress, problem } = updates;
+  const { look, install } = updates;
+
+  if (isOff) {
+    return (
+      <p className="max-w-[640px] border-line border-t pt-5 text-info">
+        {t('updates.off')}
+      </p>
+    );
+  }
 
   return (
     <div className="flex flex-col items-start gap-4 border-line border-t pt-5">

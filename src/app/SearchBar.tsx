@@ -9,7 +9,7 @@ type SearchBarProps = {
 };
 
 /**
- * Finds the titles of the viewer from every page. The first letter opens the search, and
+ * Finds the titles of the viewer. The first letter opens the search, and
  * without letters the page before it is back. While there are no titles it is not there.
  */
 export function SearchBar({ text, onType }: SearchBarProps) {
@@ -45,14 +45,14 @@ export function SearchBar({ text, onType }: SearchBarProps) {
             clear();
           }
         }}
-        className="h-12 w-full rounded-item border border-line bg-surface pr-12 pl-12 text-text placeholder:text-info [&::-webkit-search-cancel-button]:hidden"
+        className="h-12 w-full rounded-item border border-line bg-surface transition-colors hover:border-info pr-12 pl-12 text-text placeholder:text-info [&::-webkit-search-cancel-button]:hidden"
       />
       {text !== '' && (
         <button
           type="button"
           aria-label={t('search.clear')}
           onClick={clear}
-          className="absolute inset-y-0 right-2 my-auto flex size-9 items-center justify-center rounded-control text-info hover:text-text"
+          className="presses absolute inset-y-0 right-2 my-auto flex size-9 items-center justify-center rounded-control text-info hover:text-text"
         >
           <Icon name="close" size={18} />
         </button>

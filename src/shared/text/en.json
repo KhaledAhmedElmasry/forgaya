@@ -152,6 +152,7 @@
     "licensesMissing": "The licenses can not be read. Install Forgaya again."
   },
   "updates": {
+    "off": "Automatic updates are not switched on yet. Until they are, a new version of Forgaya comes as an installer that you open yourself.",
     "readyTitle": "Forgaya {{version}} is ready",
     "ready": "Forgaya {{version}} is ready.",
     "text": "It is downloaded, then Forgaya closes and opens again by itself. Your library and your progress stay.",

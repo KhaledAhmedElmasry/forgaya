@@ -71,7 +71,7 @@ export function EpisodeRow({
     // Always as high as this, so no row moves when its description comes.
     <li
       aria-current={isNext || undefined}
-      className="group relative isolate flex h-24 items-center rounded-item bg-surface pr-[23px] hover:bg-raised aria-current:bg-raised"
+      className="group relative isolate flex h-24 items-center rounded-item bg-surface pr-[23px] transition-[background-color,scale] has-[[data-row]:active:not([aria-disabled=true])]:scale-[0.99] hover:bg-raised aria-current:bg-raised"
     >
       {/* It lies over the row, and what else can be pressed lies over it. */}
       <button

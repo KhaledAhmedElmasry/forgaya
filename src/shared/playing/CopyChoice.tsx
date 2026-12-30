@@ -25,7 +25,7 @@ export function CopyChoice({ versions, onChoose, onClose }: CopyChoiceProps) {
             <button
               type="button"
               onClick={() => onChoose(version)}
-              className="flex w-full flex-col gap-1 rounded-item border border-line bg-raised px-5 py-3 text-left hover:border-main"
+              className="presses-little flex w-full flex-col gap-1 rounded-item border border-line bg-raised px-5 py-3 text-left hover:border-main"
             >
               <Facts version={version} />
               <span className="text-sm wrap-anywhere">

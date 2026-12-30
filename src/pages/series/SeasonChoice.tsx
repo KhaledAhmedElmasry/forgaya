@@ -140,7 +140,7 @@ export function SeasonChoice({ seasons, missing, open, onChoose }: SeasonChoiceP
           // The keyboard stays on the button.
           onMouseDown={(event) => event.preventDefault()}
           style={{ maxHeight: height }}
-          className={`absolute left-0 w-max min-w-full overflow-y-auto rounded-item border border-line bg-surface p-1.5 ${isAbove ? 'bottom-[calc(100%+8px)]' : 'top-[calc(100%+8px)]'}`}
+          className={`absolute left-0 w-max animate-pop min-w-full overflow-y-auto rounded-item border border-line bg-surface p-1.5 ${isAbove ? 'bottom-[calc(100%+8px)]' : 'top-[calc(100%+8px)]'}`}
         >
           {seasons.map((season, index) => (
             // biome-ignore lint/a11y/useKeyWithClickEvents: the button has the keyboard
