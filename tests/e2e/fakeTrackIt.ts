@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
@@ -62,9 +62,11 @@ export type FakeTrackIt = {
   address: string;
   /** Every call, without its password and its sign-in. */
   asked: Asked[];
-  /** Makes an account, as if it was made on the website. Its email is confirmed. */
-  addAccount: (email: string, password: string) => void;
+  /** Makes an account, as if it was made on the website. */
+  addAccount: (email: string, password: string, isVerified?: boolean) => void;
   account: (email: string) => WebAccount;
+  /** Who is logged in in the browser of the viewer. `refuses` presses “Not now”. */
+  inBrowser: (who: string | 'refuses' | null) => void;
   /** Answers with this problem from now on, or with none. */
   trouble: (trouble: Trouble | null) => void;
   /** Nobody answers at the address any more. The accounts stay. */
@@ -74,7 +76,7 @@ export type FakeTrackIt = {
 };
 
 /** What an older TrackIt does not have. */
-const NEW_CALLS = ['/api/sync', '/api/auth/recovery-codes'];
+const NEW_CALLS = ['/api/sync', '/api/auth/recovery-codes', '/api/auth/app/session'];
 const COOKIE = 'wt_session';
 const DAY = 24 * 60 * 60;
 const SIGN_IN_LASTS = 30 * DAY;
@@ -89,9 +91,12 @@ export async function startFakeTrackIt(): Promise<FakeTrackIt> {
   const users = new Map<string, User>();
   const asked: Asked[] = [];
   let trouble: Trouble | null = null;
+  let inBrowser: string | null = null;
+  const permissions = new Map<string, Permission>();
 
   const answer = async (request: IncomingMessage): Promise<Answer> => {
-    const { method = '', url: path = '' } = request;
+    const { method = '', url = '' } = request;
+    const { pathname: path, searchParams } = new URL(url, 'http://127.0.0.1');
     const body = await bodyOf(request);
     const changes = (body as { changes?: unknown }).changes;
     asked.push({ method, path, changes: Array.isArray(changes) ? changes : [] });
@@ -107,6 +112,12 @@ export async function startFakeTrackIt(): Promise<FakeTrackIt> {
     }
     const cookie = cookieOf(request);
     switch (`${method} ${path}`) {
+      case 'GET /connect':
+        return connect(searchParams, inBrowser, permissions);
+      case 'GET /connect/done':
+        return { status: 200, body: '<h1>Go back to Forgaya.</h1>' };
+      case 'POST /api/auth/app/session':
+        return newSession(users, permissions, body);
       case 'POST /api/auth/signup':
         return signUp(users, body);
       case 'POST /api/auth/login':
@@ -143,8 +154,10 @@ export async function startFakeTrackIt(): Promise<FakeTrackIt> {
   return {
     address: `http://127.0.0.1:${port}`,
     asked,
-    addAccount: (email, password) => {
-      users.set(email, newUser(email, password, true));
+    addAccount: (email, password, isVerified = true) => {
+      const user = newUser(email, password, isVerified);
+      giveCodes(user);
+      users.set(email, user);
     },
     account: (email) => {
       const user = users.get(email);
@@ -152,6 +165,9 @@ export async function startFakeTrackIt(): Promise<FakeTrackIt> {
         throw new Error(`Nobody has the address ${email}`);
       }
       return webAccount(user);
+    },
+    inBrowser: (who) => {
+      inBrowser = who;
     },
     trouble: (next) => {
       trouble = next;
@@ -164,7 +180,16 @@ export async function startFakeTrackIt(): Promise<FakeTrackIt> {
   };
 }
 
-type Answer = { status: number; body: object | string; signIn?: SignIn | null };
+type Answer = {
+  status: number;
+  body: object | string;
+  signIn?: SignIn | null;
+  /** Where the browser goes next. */
+  goTo?: string;
+};
+
+/** What a code of the browser is good for, once. */
+type Permission = { email: string; sentTo: string; challenge: string };
 
 const NOT_THERE: Answer = { status: 404, body: '<h1>This page could not be found.</h1>' };
 
@@ -183,7 +208,7 @@ const invalid = (message: string) => refusal(400, 'VALIDATION_ERROR', message);
 
 const signedOut = () => refusal(401, 'UNAUTHORIZED', 'Sign in first.');
 
-function send(response: ServerResponse, { status, body, signIn }: Answer) {
+function send(response: ServerResponse, { status, body, signIn, goTo }: Answer) {
   const isPage = typeof body === 'string';
   response.setHeader('Content-Type', isPage ? 'text/html' : 'application/json');
   if (signIn !== undefined) {
@@ -192,6 +217,9 @@ function send(response: ServerResponse, { status, body, signIn }: Answer) {
       'Set-Cookie',
       `${COOKIE}=${signIn?.value ?? ''}; Path=/; Max-Age=${lasts}; HttpOnly; SameSite=Lax`,
     );
+  }
+  if (goTo !== undefined) {
+    response.setHeader('Location', goTo);
   }
   response.writeHead(status);
   response.end(isPage ? body : JSON.stringify(body));
@@ -286,6 +314,56 @@ function logIn(users: Map<string, User>, form: Form) {
   return user && user.password === form.password
     ? success({}, newSignIn(user))
     : refusal(401, 'UNAUTHORIZED', 'Invalid email or password');
+}
+
+/** The page that Forgaya opens in the browser. */
+function connect(
+  asked: URLSearchParams,
+  who: string | null,
+  permissions: Map<string, Permission>,
+): Answer {
+  const value = (name: string) => asked.get(name) ?? '';
+  const sentTo = value('redirect_uri');
+  const isRight =
+    value('response_type') === 'code' &&
+    value('client_id') === 'forgaya' &&
+    value('code_challenge_method') === 'S256' &&
+    /^http:\/\/127\.0\.0\.1:\d+\/signed-in$/.test(sentTo) &&
+    /^[\w-]{16,200}$/.test(value('state')) &&
+    /^[\w-]{43}$/.test(value('code_challenge'));
+  if (!isRight) {
+    return { status: 400, body: '<h1>This link is not right.</h1>' };
+  }
+  if (who === null) {
+    return { status: 200, body: '<h1>Log in to go on to Forgaya.</h1>' };
+  }
+  const back = new URL(sentTo);
+  if (who === 'refuses') {
+    back.searchParams.set('error', 'access_denied');
+  } else {
+    const code = randomBytes(24).toString('hex');
+    permissions.set(code, { email: who, sentTo, challenge: value('code_challenge') });
+    back.searchParams.set('code', code);
+  }
+  back.searchParams.set('state', value('state'));
+  return { status: 302, body: '', goTo: back.href };
+}
+
+function newSession(
+  users: Map<string, User>,
+  permissions: Map<string, Permission>,
+  body: object,
+): Answer {
+  const { code, codeVerifier, redirectUri } = body as Record<string, unknown>;
+  const permission = permissions.get(String(code));
+  permissions.delete(String(code));
+  const challenge = createHash('sha256').update(String(codeVerifier)).digest('base64url');
+  const user = permission && users.get(permission.email);
+  if (!user || permission.sentTo !== redirectUri || permission.challenge !== challenge) {
+    return refusal(403, 'FORBIDDEN', 'This link is too old. Start again in Forgaya.');
+  }
+  const { email, isVerified } = user;
+  return success({ user: { id: `id of ${email}`, email, isVerified } }, newSignIn(user));
 }
 
 function logOut(users: Map<string, User>, value: string | undefined) {

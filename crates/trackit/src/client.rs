@@ -4,8 +4,8 @@ use std::io::ErrorKind;
 use std::time::Duration;
 
 use forgaya_actions::{
-    Account, AccountError, Answer, Everything, Permission, SignIn, SignedIn, TitleNumber,
-    TitleToSend,
+    Account, AccountError, Answer, Everything, News, Notices, Permission, SignIn, SignedIn, Switch,
+    TitleNumber, TitleToSend, Which,
 };
 use forgaya_core::AccountTitle;
 use serde::de::DeserializeOwned;
@@ -14,7 +14,9 @@ use ureq::http::Response;
 use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 use ureq::{Agent, Body};
 
-use crate::answers::{Bad, CodesAnswer, EverythingAnswer, Good, ItemsAnswer, SessionAnswer};
+use crate::answers::{
+    Bad, CodesAnswer, EverythingAnswer, Good, ItemsAnswer, NoticesAnswer, SessionAnswer,
+};
 use crate::changes::changes;
 
 /// Where TrackIt is.
@@ -26,6 +28,7 @@ const LARGEST_ANSWER: u64 = 20 * 1024 * 1024;
 /// TrackIt’s words about a problem are shown to the viewer, so they are kept short.
 const LONGEST_WORDS: usize = 200;
 const COOKIE: &str = "wt_session";
+const NOTICES: &str = "/api/notifications";
 
 /// The website TrackIt.
 pub struct TrackIt {
@@ -138,9 +141,12 @@ impl Account for TrackIt {
             .call()
             .map_err(|error| problem_of(&error))?;
         let answer = accepted(answer, About::Sync)?;
+        let renewed = sign_in_of(&answer).filter(|new| new != sign_in);
+        let everything: EverythingAnswer = data_of(answer)?;
         Ok(Answer {
-            renewed: sign_in_of(&answer).filter(|new| new != sign_in),
-            value: data_of::<EverythingAnswer>(answer)?.into(),
+            renewed,
+            switches: everything.switches(),
+            value: everything.into(),
         })
     }
 
@@ -156,10 +162,78 @@ impl Account for TrackIt {
             .send_json(changes(titles))
             .map_err(|error| problem_of(&error))?;
         let answer = accepted(answer, About::Sync)?;
+        let renewed = sign_in_of(&answer).filter(|new| new != sign_in);
+        let items: ItemsAnswer = data_of(answer)?;
         Ok(Answer {
-            renewed: sign_in_of(&answer).filter(|new| new != sign_in),
-            value: data_of::<ItemsAnswer>(answer)?.into_titles(),
+            renewed,
+            switches: items.switches(),
+            value: items.into_titles(),
         })
+    }
+}
+
+impl News for TrackIt {
+    fn notices(&self, sign_in: &SignIn) -> Result<Notices, AccountError> {
+        let answer = self
+            .agent
+            .get(self.at(NOTICES))
+            .header("Cookie", cookie_of(sign_in))
+            .call()
+            .map_err(|error| problem_of(&error))?;
+        let answer: NoticesAnswer = data_of(accepted(answer, About::Sync)?)?;
+        Ok(answer.into())
+    }
+
+    /// TrackIt takes one at a time, or all.
+    fn mark_read(&self, sign_in: &SignIn, which: &Which) -> Result<(), AccountError> {
+        let bodies = match which {
+            Which::All => vec![json!({})],
+            Which::These(ids) => ids.iter().map(|id| json!({ "id": id })).collect(),
+        };
+        for body in bodies {
+            let answer = self
+                .agent
+                .post(self.at(NOTICES))
+                .header("Cookie", cookie_of(sign_in))
+                .send_json(body)
+                .map_err(|error| problem_of(&error))?;
+            accepted(answer, About::Sync)?;
+        }
+        Ok(())
+    }
+
+    fn delete(&self, sign_in: &SignIn, which: &Which) -> Result<(), AccountError> {
+        let body = match which {
+            Which::All => json!({ "all": true }),
+            Which::These(ids) => json!({ "ids": ids }),
+        };
+        let answer = self
+            .agent
+            .delete(self.at(NOTICES))
+            .header("Cookie", cookie_of(sign_in))
+            .force_send_body()
+            .send_json(body)
+            .map_err(|error| problem_of(&error))?;
+        accepted(answer, About::Sync).map(drop)
+    }
+
+    fn switch(&self, sign_in: &SignIn, switch: &Switch) -> Result<Option<Switch>, AccountError> {
+        let answer = self
+            .agent
+            .post(self.at("/api/sync"))
+            .header("Cookie", cookie_of(sign_in))
+            .send_json(json!({ "changes": [{
+                "tmdbId": switch.series,
+                "mediaType": "tv",
+                // TrackIt knows the name already, but refuses a title without one.
+                "title": switch.name.as_deref().unwrap_or("Series"),
+                "notify": switch.is_on,
+                "videos": [],
+            }] }))
+            .map_err(|error| problem_of(&error))?;
+        let items: ItemsAnswer = data_of(accepted(answer, About::Sync)?)?;
+        let mut switches = items.switches().into_iter();
+        Ok(switches.find(|now| now.series == switch.series))
     }
 }
 

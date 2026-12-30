@@ -18,7 +18,7 @@ type TrackItMarkProps = {
 /** The T of Trackema, drawn like the F of Forgaya. */
 export function TrackItMark({ size, look = 'colors' }: TrackItMarkProps) {
   const cut = useId();
-  const color = (name: string) =>
+  const paint = (name: string) =>
     look === 'dark' ? 'var(--color-deep)' : `var(--color-${name})`;
 
   return (
@@ -40,17 +40,17 @@ export function TrackItMark({ size, look = 'colors' }: TrackItMarkProps) {
         <path fillRule="evenodd" d={`M0 0H256V256H0Z${HOLES}${KNOB_ROOM}`} />
       </mask>
       <g mask={`url(#${cut})`}>
-        <path d="M168 50H209A15 15 0 0 1 209 80H168Z" fill={color('blue')} />
+        <path d="M168 50H209A15 15 0 0 1 209 80H168Z" fill={paint('blue')} />
         <path
           d="M47 50H168V80H130V190A16 16 0 0 1 114 206H102A16 16 0 0 1 86 190V80H47A15 15 0 0 1 47 50Z"
-          fill={color('text')}
+          fill={paint('text')}
         />
       </g>
-      <circle cx="168" cy="65" r="19" fill={color('main')} />
+      <circle cx="168" cy="65" r="19" fill={paint('main')} />
       <path
         d="M160 118L211 146L160 174Z"
-        fill={color('main')}
-        stroke={color('main')}
+        fill={paint('main')}
+        stroke={paint('main')}
         strokeWidth="11.5"
         strokeLinejoin="round"
       />

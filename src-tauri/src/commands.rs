@@ -13,6 +13,7 @@ use tauri_plugin_dialog::DialogExt;
 use crate::app_account::AppAccount;
 use crate::app_library::AppLibrary;
 use crate::app_updates::AppUpdates;
+use crate::browser;
 use crate::messages::{
     AccountEventMessage, AccountMessage, CheckMessage, FoldersMessage, HitMessage, KeyMessage,
     LibraryMessage, MatchProgressMessage, OverviewMessage, PickedFolderMessage, PlayEventMessage,
@@ -88,7 +89,7 @@ pub fn forget_tmdb_key(library: State<'_, AppLibrary>) -> Result<(), Problem> {
 /// whether that worked.
 #[tauri::command(async)]
 pub fn open_tmdb_key_page() -> bool {
-    open::that_detached(KEY_PAGE).is_ok()
+    browser::open(KEY_PAGE)
 }
 
 #[tauri::command(async)]
@@ -191,7 +192,7 @@ pub fn follow_account(
 /// back, and is `false` when they gave up. The new state comes as an event.
 #[tauri::command(async)]
 pub fn sign_in(account: State<'_, AppAccount>, window: WebviewWindow) -> Result<bool, Problem> {
-    let is_signed_in = account.sign_in(|page| open::that_detached(page).is_ok())?;
+    let is_signed_in = account.sign_in(browser::open)?;
     if is_signed_in {
         // The browser lies over it now. If it stays there, the viewer finds it by itself.
         let _ = window.unminimize();
@@ -245,7 +246,7 @@ pub fn sync_now(account: State<'_, AppAccount>) {
 /// Opens TrackIt in the viewer's own browser. The answer is whether that worked.
 #[tauri::command(async)]
 pub fn open_trackit(account: State<'_, AppAccount>) -> bool {
-    open::that_detached(account.website()).is_ok()
+    browser::open(account.website())
 }
 
 /// Asks whether there is a newer Forgaya. The answer is `None` when this is the newest.

@@ -6,6 +6,7 @@
 mod app_account;
 mod app_library;
 mod app_updates;
+mod browser;
 mod commands;
 #[cfg(debug_assertions)]
 mod memory_vault;

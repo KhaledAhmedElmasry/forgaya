@@ -112,7 +112,10 @@ fn forget_titles(transaction: &Transaction) -> Result<(), Failure> {
     transaction.execute_batch(
         "DELETE FROM account_titles;
          DELETE FROM account_videos;
-         DELETE FROM corrected;",
+         DELETE FROM corrected;
+         DELETE FROM switches;
+         DELETE FROM notices;
+         DELETE FROM news;",
     )?;
     Ok(())
 }

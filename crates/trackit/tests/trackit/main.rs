@@ -8,7 +8,9 @@ mod scripted;
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use forgaya_actions::{Account, AccountError, Permission, SignIn, SignedIn, TitleToSend};
+use forgaya_actions::{
+    Account, AccountError, News, Notice, Permission, SignIn, SignedIn, Switch, TitleToSend, Which,
+};
 use forgaya_core::{
     AccountPlace, AccountTitle, AccountVideo, EpisodePlace, PlaceToSend, PlaybackPosition,
     TitleKind, VideoToSend,
@@ -468,4 +470,141 @@ fn a_title_with_more_episodes_than_any_series_has_is_left_out() {
     ]);
 
     assert_eq!(titles.unwrap(), [3]);
+}
+
+fn switch(series: u32, is_on: bool, name: Option<&str>) -> Switch {
+    Switch {
+        series,
+        is_on,
+        name: name.map(str::to_owned),
+    }
+}
+
+#[test]
+fn each_series_says_whether_it_tells_of_new_episodes() {
+    let item = |more: &str| format!(r#"{{"changedAt":1,{more}}}"#);
+    let items = [
+        item(r#""tmdbId":202,"mediaType":"tv","notify":true,"title":"Northern Lights""#),
+        item(r#""tmdbId":204,"mediaType":"tv","notify":false"#),
+        item(r#""tmdbId":101,"mediaType":"movie""#),
+    ];
+    let body = format!(
+        r#"{{"success":true,"data":{{"user":{{"isVerified":true}},"canNotify":true,"items":[{}]}}}}"#,
+        items.join(",")
+    );
+    let server = Scripted::with(200, "", &body);
+
+    let answer = TrackIt::new(&server.address).everything(&token()).unwrap();
+
+    assert!(answer.value.can_notify);
+    assert_eq!(answer.value.titles.len(), 3);
+    let expected = [
+        switch(202, true, Some("Northern Lights")),
+        switch(204, false, None),
+    ];
+    assert_eq!(answer.switches, expected);
+}
+
+#[test]
+fn a_switch_is_changed_without_any_video() {
+    let item = r#"{"tmdbId":202,"mediaType":"tv","changedAt":1,"notify":false}"#;
+    for (items, now) in [(item, Some(switch(202, false, None))), ("", None)] {
+        let body = format!(r#"{{"success":true,"data":{{"items":[{items}]}}}}"#);
+        let server = Scripted::with(200, "", &body);
+        let wanted = switch(202, false, Some("Northern Lights"));
+
+        let answer = TrackIt::new(&server.address).switch(&token(), &wanted);
+
+        assert_eq!(answer, Ok(now));
+        assert_eq!(server.asked()[0].line, "POST /api/sync");
+        let sent: serde_json::Value = serde_json::from_str(&server.asked()[0].body).unwrap();
+        let expected = serde_json::json!({ "changes": [{
+            "tmdbId": 202,
+            "mediaType": "tv",
+            "title": "Northern Lights",
+            "notify": false,
+            "videos": [],
+        }] });
+        assert_eq!(sent, expected);
+    }
+}
+
+#[test]
+fn the_list_of_new_episodes_is_read() {
+    let body = r#"{"success":true,"data":{"unreadCount":71,"notifications":[
+        {"_id":"b","type":"new_episode","title":"New Episode: Northern Lights",
+         "message":"Season 2, Episode 1 is now available.","link":"/title/tv/202","tmdbId":202,
+         "seasonNumber":2,"episodeNumber":1,"episodeName":"Quiet Water","read":false,
+         "createdAt":"2026-12-30T08:00:12.034Z"},
+        {"_id":"broken"},
+        {"_id":"a","type":"system","title":"Welcome","message":"","read":true,
+         "createdAt":"2026-12-30T08:00:12.000Z"}]}}"#;
+    let server = Scripted::with(200, "", body);
+
+    let notices = TrackIt::new(&server.address).notices(&token()).unwrap();
+
+    assert_eq!(server.asked()[0].line, "GET /api/notifications");
+    assert_eq!(
+        server.asked()[0].cookie.as_deref(),
+        Some("wt_session=abc.def-123")
+    );
+    assert_eq!(notices.unread, 71);
+    let expected = [
+        Notice {
+            id: "b".to_owned(),
+            series: Some(202),
+            title: "New Episode: Northern Lights".to_owned(),
+            words: "Season 2, Episode 1 is now available.".to_owned(),
+            episode: episode(2, 1),
+            episode_name: Some("Quiet Water".to_owned()),
+            is_read: false,
+            made_at: 1_798_617_612_034,
+        },
+        Notice {
+            id: "a".to_owned(),
+            series: None,
+            title: "Welcome".to_owned(),
+            words: String::new(),
+            episode: None,
+            episode_name: None,
+            is_read: true,
+            made_at: 1_798_617_612_000,
+        },
+    ];
+    assert_eq!(notices.newest, expected);
+}
+
+#[test]
+fn notices_are_read_and_deleted_there() {
+    let these = Which::These(vec!["a".to_owned(), "b".to_owned()]);
+    let ask = |ask: &dyn Fn(&TrackIt)| {
+        let server = Scripted::with(200, "", r#"{"success":true}"#);
+        ask(&TrackIt::new(&server.address));
+        let asked = server
+            .asked()
+            .iter()
+            .map(|it| format!("{} {}", it.line, it.body));
+        asked.collect::<Vec<_>>()
+    };
+
+    let read = "POST /api/notifications";
+    assert_eq!(
+        ask(&|site| site.mark_read(&token(), &these).unwrap()),
+        [
+            format!(r#"{read} {{"id":"a"}}"#),
+            format!(r#"{read} {{"id":"b"}}"#)
+        ]
+    );
+    assert_eq!(
+        ask(&|site| site.mark_read(&token(), &Which::All).unwrap()),
+        [format!("{read} {{}}")]
+    );
+    assert_eq!(
+        ask(&|site| site.delete(&token(), &these).unwrap()),
+        [r#"DELETE /api/notifications {"ids":["a","b"]}"#]
+    );
+    assert_eq!(
+        ask(&|site| site.delete(&token(), &Which::All).unwrap()),
+        [r#"DELETE /api/notifications {"all":true}"#]
+    );
 }

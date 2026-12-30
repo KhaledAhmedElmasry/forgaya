@@ -4,6 +4,7 @@ use std::fmt;
 use forgaya_core::{AccountTitle, RememberedTitle, TitleKind, VideoKey, VideoToSend, Watch};
 use thiserror::Error;
 
+use super::news::Switch;
 use crate::StoreError;
 
 /// The number of a title in the catalog.
@@ -93,6 +94,8 @@ pub enum AccountError {
 #[derive(Debug)]
 pub struct Answer<T> {
     pub value: T,
+    /// The switches of the series that the answer is about. An older TrackIt has none.
+    pub switches: Vec<Switch>,
     pub renewed: Option<SignIn>,
 }
 
@@ -105,6 +108,9 @@ pub struct Everything {
     /// Whether the website can remove a title that Forgaya added by mistake. An older
     /// TrackIt can not.
     pub can_remove: bool,
+    /// Whether the website tells of new episodes, with a switch for each series. An older
+    /// TrackIt does not say it.
+    pub can_notify: bool,
 }
 
 /// What was watched of a title, and what the website shows about it.

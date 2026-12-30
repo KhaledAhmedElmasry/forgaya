@@ -80,6 +80,8 @@ type StandIns = {
   tmdb?: string;
   /** The address of the server that stands in for TrackIt. */
   trackit?: string;
+  /** The file that gets the address of a page, in place of the browser. */
+  browser?: string;
   /** The program to open as VLC. Without it, the app finds no VLC. */
   vlc?: string;
   /** The story worlds that the app knows, as in `universes.txt`. */
@@ -91,12 +93,13 @@ type StandIns = {
 /** What the app is started with in a test. A second start needs the same. */
 export const environment = (
   data: string,
-  { tmdb, trackit, vlc, universes, updates }: StandIns = {},
+  { tmdb, trackit, browser, vlc, universes, updates }: StandIns = {},
 ) => ({
   ...process.env,
   FORGAYA_TEST_DATA: data,
   ...(tmdb === undefined ? {} : { FORGAYA_TEST_TMDB: tmdb }),
   ...(trackit === undefined ? {} : { FORGAYA_TEST_TRACKIT: trackit }),
+  ...(browser === undefined ? {} : { FORGAYA_TEST_BROWSER: browser }),
   ...(vlc === undefined ? {} : { FORGAYA_TEST_VLC: vlc }),
   ...(universes === undefined ? {} : { FORGAYA_TEST_UNIVERSES: universes }),
   ...(updates === undefined

@@ -26,7 +26,7 @@ serde_json = "1"
 base64 = "0.23"
 sha2 = "0.11"
 thiserror = "2"
-time = "0.3"
+time = { version = "0.3", features = ["parsing"] }
 ureq = { version = "3", default-features = false }
 getrandom = { version = "0.4", features = ["std"] }
 keyring-core = "1"
