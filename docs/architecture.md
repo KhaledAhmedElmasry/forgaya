@@ -37,18 +37,20 @@ A **port** is a Rust trait, such as `Player`. A **connection** is the real thing
 `VlcPlayer`. To add another player, write one new crate that implements `Player`. Nothing else
 changes.
 
-| Port            | What it is for                                                       | Behind it                         |
-| --------------- | -------------------------------------------------------------------- | --------------------------------- |
-| `Player`        | Opens a video and follows it                                         | `VlcPlayer` in `crates/vlc`       |
-| `FolderReader`  | Lists the files on the disk                                          | `DiskFolders` in `crates/folders` |
-| `LibraryStore`  | Saves the chosen folders and the files in them                       | `SqliteStore` in `crates/store`   |
-| `TitleCatalog`  | Searches titles, and gives a title, its episodes, a set or a picture | `Tmdb` in `crates/tmdb`           |
-| `MatchStore`    | Saves which title is which, and what TMDB said about it              | `SqliteStore` in `crates/store`   |
-| `PosterFolder`  | Keeps the pictures on the disk                                       | `PosterFiles` in `crates/store`   |
-| `ProgressStore` | Saves what was watched, and where the viewer stopped                 | `SqliteStore` in `crates/store`   |
-| `KeyVault`      | Keeps one password: the TMDB key, or the sign-in to TrackIt          | `SystemVault` in `crates/vault`   |
-| `Account`       | Signs in and out, says what the account knows, and takes what is new | `TrackIt` in `crates/trackit`     |
-| `AccountStore`  | Saves who is signed in, and what the account said last               | `SqliteStore` in `crates/store`   |
+| Port            | What it is for                                                         | Behind it                         |
+| --------------- | ---------------------------------------------------------------------- | --------------------------------- |
+| `Player`        | Opens a video and follows it                                           | `VlcPlayer` in `crates/vlc`       |
+| `FolderReader`  | Lists the files on the disk                                            | `DiskFolders` in `crates/folders` |
+| `LibraryStore`  | Saves the chosen folders and the files in them                         | `SqliteStore` in `crates/store`   |
+| `TitleCatalog`  | Searches titles, and gives a title, its episodes, a set or a picture   | `Tmdb` in `crates/tmdb`           |
+| `MatchStore`    | Saves which title is which, and what TMDB said about it                | `SqliteStore` in `crates/store`   |
+| `PosterFolder`  | Keeps the pictures on the disk                                         | `PosterFiles` in `crates/store`   |
+| `ProgressStore` | Saves what was watched, and where the viewer stopped                   | `SqliteStore` in `crates/store`   |
+| `KeyVault`      | Keeps one password: the TMDB key, or the sign-in to TrackIt            | `SystemVault` in `crates/vault`   |
+| `Account`       | Signs in and out, says what the account knows, and takes what is new   | `TrackIt` in `crates/trackit`     |
+| `AccountStore`  | Saves who is signed in, and what the account said last                 | `SqliteStore` in `crates/store`   |
+| `News`          | The list of new episodes in the account, and the switch of each series | `TrackIt` in `crates/trackit`     |
+| `NewsStore`     | Saves that list, and whether new ones show on the desktop              | `SqliteStore` in `crates/store`   |
 
 Cargo enforces the layers: a crate can only use what its `Cargo.toml` lists. Never add a connection
 to `core` or `actions`.
@@ -224,9 +226,17 @@ match that is sure or picked, never for a name that is kept or a match that is u
 
 ### When the window is closed
 
-While a video plays, closing the window only hides it. The process ends when VLC does. If Forgaya is
-opened again before that, the first one shows its window and the second one ends. This is in
-`src-tauri/src/only_one.rs`:
+On Windows, Forgaya stays open as an icon near the clock. The owner chose that on 30 December 2026:
+“Keep running quietly”. Closing the window only hides it. The icon opens it again, and its menu has
+**Open Forgaya** and **Close Forgaya**, which ends the program. It never starts with Windows by
+itself. This is in `src-tauri/src/tray.rs`. While the window is hidden, the account is asked every
+15 minutes and nothing else happens.
+
+Other systems have no icon yet, so there closing the window ends Forgaya. While a video plays it
+waits until VLC closes, there and after “Close Forgaya” too.
+
+If Forgaya is opened again while it runs, the first one shows its window and the second one ends.
+This is in `src-tauri/src/only_one.rs`:
 
 - The first one holds a lock on `open.lock` in the data folder. The system takes that lock away when
   the process ends, even after a crash.
@@ -297,9 +307,16 @@ that is not confirmed, and what the old one said is not about the new one.
 ### Where the sign-in is
 
 The sign-in is in Windows Credential Manager, as “TrackIt sign-in”. Like the TMDB key, no command
-gives it back to the screens. The password is sent to TrackIt once and not kept. Neither is in an
-error or in a log. Redirects are not followed, so they only go to TrackIt’s own address. The window
-does not remember what is typed in its boxes, because `generalAutofillEnabled` is off.
+gives it back to the screens. It is not in an error or in a log. Redirects are not followed, so it
+only goes to TrackIt’s own address. The window does not remember what is typed in its boxes, because
+`generalAutofillEnabled` is off.
+
+The viewer signs in on the website, in their own browser, as RFC 8252 describes. So the password
+never reaches Forgaya. `crates/trackit/src/browser.rs` waits for the answer on a port of this
+computer only, for ten minutes at most, and takes only the one that belongs to its own question.
+[trackit.md](trackit.md#signing-in-through-the-website) has the steps.
+
+Only making new recovery codes asks for the password inside Forgaya. It is sent once and not kept.
 
 Recovery codes come from TrackIt once, and stay in the memory of the screens until the viewer has
 saved them. Rust only knows that there are some. While there are, closing the window sends

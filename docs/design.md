@@ -1,11 +1,13 @@
 # Design
 
-The approved design is the **Deep water** palette, a floating sidebar and the Inter font. Version 1
-is dark only. Do not change the design, or add a color, without the owner’s word.
+The approved design is the **Deep water** palette with a **glass** look, a floating sidebar and the
+Inter font. The owner approved the glass look on 30 December 2026 from pictures: “This is very, very
+perfect”. Version 1 is dark only. Do not change the design, or add a color, without the owner’s
+word.
 
-| Home                            | Series                              |
-| ------------------------------- | ----------------------------------- |
-| ![Home](assets/design-home.png) | ![Series](assets/design-series.png) |
+| Home                         | Movies                           |
+| ---------------------------- | -------------------------------- |
+| ![Home](assets/app-home.png) | ![Movies](assets/app-movies.png) |
 
 ## Palette
 
@@ -44,18 +46,52 @@ The tests in `tests/palette` hold this:
 - `warning` and `danger` are easy to see on every dark background, and are used in those two files
   alone.
 
+## What things are made of
+
+Every look is a mix of the palette, and is in `src/styles/material.css`. Trackema uses the same
+values.
+
+| Look   | Class    | Means                                               | Where                                                                        |
+| ------ | -------- | --------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Glass  | `glass`  | It floats over something                            | The sidebar, the search bar, second buttons on a big picture, dialogs, lists |
+| Raised | `raised` | It can be pressed, or holds something               | Cards, buttons, rows                                                         |
+| Sunk   | `sunk`   | It is on, or waits for the viewer to type or choose | The open page in the sidebar, boxes to type in, a switch that is off         |
+| Shines | `shines` | The one button that a page is about                 | Play, Continue, Log in with Trackema                                         |
+
+Behind Home, Movies and the page of a title lies a big picture, from the top left corner of the
+window, so the glass of the sidebar has something to show. Other pages have soft glows there.
+`glass` blurs what is behind it, which costs time. So nothing that is on a page many times may use
+it: small round buttons on posters use `glass-dot`.
+
 ## Shapes and sizes
 
 | What          | Size                                                               |
 | ------------- | ------------------------------------------------------------------ |
-| Sidebar       | 202 wide, 16 from the left, 30 from the top and bottom, corners 18 |
-| Sidebar row   | 42 high, corners 10                                                |
-| Search bar    | 48 high, corners 10, as wide as the page                           |
+| Sidebar       | 216 wide, 16 from the left, 30 from the top and bottom, corners 22 |
+| Sidebar row   | 44 high, corners 13                                                |
+| Search bar    | Up to 380 wide, 48 high, round ends, in the top right corner       |
 | Page          | 32 after the sidebar, 40 from the right, 30 from the top           |
-| Card          | Corners 14                                                         |
-| Button        | Corners 8                                                          |
-| Page title    | 40, bold                                                           |
+| Card          | Corners 20                                                         |
+| Row, picture  | Corners 18                                                         |
+| Button        | 46 high, corners 14                                                |
+| Poster        | 180 to 260 wide, larger in a larger window, corners 18             |
+| Page title    | 42, bold                                                           |
 | Section title | 20, bold                                                           |
+
+The smallest window is 960 by 600. `tests/e2e/sizes.e2e.ts` opens every page in five windows, from
+that one to 2560 wide, with very long names. It fails when something sticks out, is cut off, lies
+over something else or is pulled wide. A screen at 125 or 150% is the same to a page as a smaller
+window.
+
+## How it answers and moves
+
+The owner asked for this on 30 December 2026. It is in `src/styles/feel.css`.
+
+- A hand cursor on all that can be pressed, and a change of color under the mouse.
+- What is pressed gives way a little, and a card comes up under the mouse.
+- A page slides in from the right, or from the left for one that is higher in the sidebar and on the
+  way back. It takes 240 ms, and nothing waits for it.
+- Nothing moves when Windows is set to show no animations.
 
 A poster is always two wide and three high. TMDB’s logo in About keeps its own colors and is never
 changed. See [tmdb.md](tmdb.md#tmdbs-rules).
@@ -65,10 +101,11 @@ changed. See [tmdb.md](tmdb.md#tmdbs-rules).
 | Page              | What is on it                                                                                                                                                                                                                            |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Home              | The title to go on with, large. Then Continue watching, a row of movies and a row of series                                                                                                                                              |
-| Movies, Series    | Posters in a grid                                                                                                                                                                                                                        |
+| Movies, Series    | One title, large, with Play. Under it posters in a grid: all, not watched, watched or sets, the newest first or by name or year                                                                                                          |
 | A movie, a series | The poster, the description, Play or Continue, “Mark as watched”. A series has [its seasons and episodes](#the-episodes-of-a-series) under it, and the other series of its story world. What is missing is dashed and can not be pressed |
 | A set             | Its movies, and the parts that are missing                                                                                                                                                                                               |
-| Settings          | The folders, the TMDB key, the TrackIt account and About                                                                                                                                                                                 |
+| Notifications     | New episodes, the same list as in Trackema, with a switch for each series                                                                                                                                                                |
+| Settings          | The folders, the TMDB key, the Trackema account, notifications of Windows, updates and About                                                                                                                                             |
 | Search            | Movies, sets and series, while the viewer types in [the bar at the top](#the-search-bar)                                                                                                                                                 |
 | “Wrong title?”    | Picks another title of TMDB                                                                                                                                                                                                              |
 
@@ -86,8 +123,9 @@ owner’s word:
 The owner asked for it on 29 December 2026: at the top, as in the new design of TrackIt. It took the
 place of “Search” in the sidebar.
 
-- It is on every page and stays there when the page scrolls. While the library has no titles, it is
-  not there.
+- It is on Home, Movies, Series and the page of the search. The owner did not want it on the others,
+  such as Settings. While the library has no titles, it is not there.
+- It stays in its corner when the page scrolls.
 - The first letter opens the page of the search, and what is found changes with each letter.
 - The cross, Escape, or taking the letters away leads back to the page that was open before.
 - “Back to search” on a title brings the letters back. Any other page has an empty bar.

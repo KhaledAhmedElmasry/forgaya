@@ -288,7 +288,7 @@ test('the key is sent with questions alone, and is not in the saved data', () =>
   expect(pictures.length).toBeGreaterThan(10);
   expect(pictures.filter((address) => address.includes(MADE_UP_KEY))).toEqual([]);
   // One of each kind, in the size that the app shows it in.
-  expect(pictures).toContain('/t/p/w342/bakery-1.png');
+  expect(pictures).toContain('/t/p/w500/bakery-1.png');
   expect(pictures).toContain('/t/p/w1280/mountains-1.png');
   expect(pictures).toContain('/t/p/w300/mountains-7.png');
 

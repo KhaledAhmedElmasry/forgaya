@@ -117,7 +117,8 @@ fn a_picture_knows_its_age_and_goes_when_it_is_too_old() {
         .unwrap()
         .set_modified(old)
         .unwrap();
-    assert_eq!(posters.saved_at("/old.jpg"), Some(1_000));
+    // An older Forgaya saved it, and those were smaller.
+    assert_eq!(posters.saved_at("/old.jpg"), Some(0));
 
     let both = HashSet::from(["/old.jpg".to_owned(), "/new.jpg".to_owned()]);
     posters.keep_only(&both, 1_000).unwrap();

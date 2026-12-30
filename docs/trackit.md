@@ -1,5 +1,8 @@
 # TrackIt
 
+TrackIt is called **Trackema** since 29 December 2026, and that is its name on the screens. Its
+address and its names in this code stay as they were.
+
 An account is optional. Without one, everything stays on the computer. With one, what the viewer
 watched is the same in Forgaya and on [TrackIt](https://track-itt.vercel.app).
 
@@ -7,28 +10,68 @@ Forgaya talks only to TrackIt’s website. It never opens the database. It sends
 in TMDB, its name, its poster and year, what was watched and the minute. It never sends the path of
 a file, or the TMDB key.
 
-**State:** the first three calls below exist. `/api/sync` waits for a pull request in TrackIt that
-the owner reviews and merges. Until it is live, Forgaya says that TrackIt is not ready for syncing
-yet.
+**State:** syncing is live, and the owner uses it. Signing in through the browser and the
+notifications wait for a pull request in TrackIt that the owner reviews and merges. Until then
+Forgaya says that TrackIt can not do it yet.
 
-## Signing in
+## Signing in through the website
 
-| Call                    | Sends                 | Gives                                                                    |
-| ----------------------- | --------------------- | ------------------------------------------------------------------------ |
-| `POST /api/auth/login`  | `{ email, password }` | The sign-in, as the cookie `wt_session`                                  |
-| `POST /api/auth/signup` | `{ email, password }` | The same cookie, and `data.recoveryCodes`: ten codes that are shown once |
-| `POST /api/auth/logout` | The cookie            | Ends that sign-in                                                        |
+This is the only way in from the screens of Forgaya. The email and the password are typed on the
+website, never here, and a new account is made there too.
 
-Problems come as `{ success: false, error: { code, message } }`. The codes that matter are
-`UNAUTHORIZED`, `CONFLICT` (the address has an account), `RATE_LIMIT_EXCEEDED` and
-`VALIDATION_ERROR`.
+It follows RFC 8252 (sign-in for desktop apps): the viewer's own browser, an answer to `127.0.0.1`,
+and PKCE. The password never reaches Forgaya, and no address ever holds the lasting sign-in.
 
-The password is sent once and never saved. The value of the cookie is kept in Windows Credential
-Manager, beside the TMDB key, and never reaches the screens.
+1. Forgaya makes three random values: `verifier` (43 to 128 characters of `A-Z a-z 0-9 - . _ ~`),
+   `state` (16 to 200 characters of `A-Z a-z 0-9 - _`), and `challenge` = base64url without `=` of
+   the SHA-256 of `verifier`.
+2. It listens on `127.0.0.1` only, on any free port from 1024, for one answer at `/signed-in`.
+3. It opens this in the default browser, with every value encoded:
+
+   ```
+   https://track-itt.vercel.app/connect?response_type=code&client_id=forgaya
+     &redirect_uri=http://127.0.0.1:PORT/signed-in&state=STATE
+     &code_challenge=CHALLENGE&code_challenge_method=S256
+   ```
+
+4. The website asks the viewer to sign in if they are not, and says that it is for Forgaya. After
+   that it goes on by itself. If they are signed in already, it shows the account and one button,
+   _Continue_.
+5. The browser then opens one of these on Forgaya's port:
+
+   | Address                                      | Means                        |
+   | -------------------------------------------- | ---------------------------- |
+   | `/signed-in?code=CODE&state=STATE`           | Go on with step 6            |
+   | `/signed-in?error=access_denied&state=STATE` | The viewer pressed _Not now_ |
+
+   Refuse any answer whose `state` is not the one from step 1, and keep waiting. Answer the browser
+   with a 303 to `https://track-itt.vercel.app/connect/done`, or to `/connect/done?problem=1` when
+   it did not work. That page tells the viewer to go back to Forgaya. Then stop listening. Also stop
+   after about ten minutes, or when the viewer cancels.
+
+6. `POST /api/auth/app/session` with `{ "code", "codeVerifier", "redirectUri" }`. `redirectUri` is
+   the same as in step 3. The answer is the one of `POST /api/auth/login`: the cookie `wt_session`,
+   and `data.user` with `id`, `email` and `isVerified`.
+
+| Answer                    | Means                                                                     |
+| ------------------------- | ------------------------------------------------------------------------- |
+| 403 `FORBIDDEN`           | The code is older than two minutes, was used, or is not from this request |
+| 400 `VALIDATION_ERROR`    | Something is missing or has a wrong shape                                 |
+| 503 `SERVICE_UNAVAILABLE` | The database can not be reached. Ask the viewer to start again            |
+| 404, without our JSON     | The website does not have this yet                                        |
+
+A code works once. The sign-in that Forgaya gets is its own: signing out in the browser does not end
+it, and signing out in Forgaya does not end the one in the browser.
+
+`POST /api/auth/logout` with the cookie ends that sign-in. Signing in with an email and a password,
+`POST /api/auth/login`, is only for Forgaya 0.8 and older.
+
+Problems come as `{ success: false, error: { code, message } }`. The value of the cookie is kept in
+Windows Credential Manager, beside the TMDB key, and never reaches the screens.
 
 ## New recovery codes
 
-**State:** in TrackIt's pull request 3, not live yet. Until then the call answers 404.
+**State:** live since 29 December 2026.
 
 `POST /api/auth/recovery-codes` with the sign-in cookie and `{ "password": "..." }` makes ten new
 codes and ends the old ones at once. The codes come only in this answer:
@@ -151,6 +194,88 @@ For the title:
   want to watch. A series: as TrackIt works it out today from the number of watched episodes, and
   also currently watching while an episode has a place.
 - `updatedAt` changes only when something changed.
+
+## Notifications of new episodes
+
+There is one switch for each series and one list, both in the account. Forgaya shows and changes the
+same ones as the website, and keeps no list of its own.
+
+**The switch.** `GET /api/sync` has `"canNotify": true` beside `user` and `items`, and every series
+in `items` has `"notify": true` or `false`. When `canNotify` is missing, the website is older: show
+no switch. To change it, send the title in `POST /api/sync` with `"notify": true` or `false`.
+`videos` can then be empty:
+
+```json
+{
+  "changes": [
+    {
+      "tmdbId": 202,
+      "mediaType": "tv",
+      "title": "Northern Lights",
+      "notify": false,
+      "videos": []
+    }
+  ]
+}
+```
+
+- Every series in `items` also has its `"title"` and `"posterPath"` (or `null`), as the account has
+  them, in both `GET` and `POST`. So a series without files on the computer has a name for its
+  switch. Movies have neither, and an older website leaves them out.
+- It sets the switch to that value. Left out, everything is as today: a series that is started gets
+  it on.
+- A series that is not in the account, and that no video adds, is left out of the answer. The
+  website has the switch only for titles on the lists, too.
+- It is refused for a movie, with 400.
+
+**The list.** All three calls need the cookie.
+
+| Call                                               | Does                                                    |
+| -------------------------------------------------- | ------------------------------------------------------- |
+| `GET /api/notifications`                           | The newest 50, and how many are unread in all           |
+| `POST /api/notifications` with `{ "id": "..." }`   | Marks one as read. With `{}` it marks all               |
+| `DELETE /api/notifications` with `{ "ids": [..] }` | Deletes these, at most 500. With `{ "all": true }`, all |
+
+```json
+{
+  "success": true,
+  "data": {
+    "unreadCount": 1,
+    "notifications": [
+      {
+        "_id": "6770c0ffee0123456789abcd",
+        "type": "new_episode",
+        "title": "New Episode: Northern Lights",
+        "message": "Season 2, Episode 1 \"Quiet Water\" is now available.",
+        "link": "/title/tv/202",
+        "tmdbId": 202,
+        "seasonNumber": 2,
+        "episodeNumber": 1,
+        "episodeName": "Quiet Water",
+        "read": false,
+        "createdAt": "2026-12-30T08:00:12.000Z"
+      }
+    ]
+  }
+}
+```
+
+- `createdAt` is a time in text here, not seconds. `seasonNumber`, `episodeNumber` and `episodeName`
+  are missing on notifications from before this version, and `tmdbId` on one that is about no title.
+- **401 and 503** mean the same as for `/api/sync`. The live version still answers 200 with an empty
+  list to a sign-in that ended, so ask only after `/api/sync` said `canNotify`.
+- Reading or deleting one that is gone already is no error.
+- **On Windows:** show each `_id` once, only while it is unread, and none from before the first time
+  that Forgaya asked. The website makes them once a day, so asking together with the sync is enough.
+
+What Forgaya does with it:
+
+- **It asks** right after every sync. While its window is closed it syncs every 15 minutes.
+- **What the viewer changes** goes to the website first, and only then shows here. Without the
+  internet nothing changes, and Forgaya says so.
+- **On the desktop** a notification comes with the poster, if there is one here. More than three at
+  once become a single one. Pressing it opens the page Notifications. The switch for it is in
+  Settings and belongs to this computer alone.
 
 ## Taking a wrong title out again
 

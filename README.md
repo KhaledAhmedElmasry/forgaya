@@ -25,7 +25,7 @@ A fast Windows app for the videos already on your computer.
 You choose the folder that holds your movies and the folder that holds your series. Forgaya finds
 what is inside, gives every title its real name and poster, plays it in VLC, and remembers the
 minute you stopped. An account is optional. With one, your progress stays in sync with
-[TrackIt](https://track-itt.vercel.app).
+[Trackema](https://track-itt.vercel.app).
 
 Forgaya only reads your files. It never renames, moves or deletes them.
 
@@ -33,7 +33,7 @@ Forgaya only reads your files. It never renames, moves or deletes them.
 
 Version 1 is built in seven phases. Only the ticked lines exist today.
 
-- [x] The app window, the sidebar and a search bar on every page
+- [x] The app window, the sidebar and a search bar for your library
 - [x] A small trial that checks VLC on your computer
 - [x] Finds movies, movie sets, series, seasons, episodes and subtitles in your folders
 - [x] Looks only for what changed since the last time
@@ -47,7 +47,9 @@ Version 1 is built in seven phases. Only the ticked lines exist today.
 - [x] Plays in VLC, goes on where you stopped, and marks a title watched at 90%
 - [x] “Continue watching”, and the next episode when one ends
 - [x] Asks which copy to play when you have two
-- [x] Optional account, in sync with TrackIt
+- [x] Optional account, in sync with Trackema
+- [x] New episodes of your series, in the app and as notifications of Windows
+- [x] Stays as an icon near the clock when you close it
 - [x] Looks for updates by itself, and asks before it installs one, from version 1 on
 
 [PROGRESS.md](PROGRESS.md) says what is done, what is proven and what comes next.
@@ -73,10 +75,13 @@ where you stopped, and closes it when the video ends. The minute is saved every 
 
 ## Your account
 
-It is optional, and without one everything stays on your computer. In **Settings**, sign in with
-your [TrackIt](https://track-itt.vercel.app) account or make one. What you watch is then the same on
-both sides, with the minute where you stopped. Forgaya sends the names and numbers of titles, never
-the paths of your files or your TMDB key.
+It is optional, and without one everything stays on your computer. In **Settings**, press **Log in
+with Trackema**. Your browser opens [Trackema](https://track-itt.vercel.app), and Forgaya never sees
+your password. What you watch is then the same on both sides, with the minute where you stopped.
+Forgaya sends the names and numbers of titles, never the paths of your files or your TMDB key.
+
+When a new episode of one of your series is out, Trackema and Forgaya both tell you. Each series has
+one switch for that, and it is the same in both.
 
 ## Pictures
 
@@ -106,9 +111,9 @@ The app today, with made-up titles:
 | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | <img src="docs/assets/app-folders.png" alt="Choosing which folder holds the movies and which the series" /> | <img src="docs/assets/app-settings.png" alt="The Settings page, with the folders and the TMDB key" /> |
 
-| Your account                                                                                               |
-| ---------------------------------------------------------------------------------------------------------- |
-| <img src="docs/assets/app-account.png" alt="The TrackIt account in Settings, signed in and just synced" /> |
+| Your account                                                                                                | New episodes                                                                                                 |
+| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| <img src="docs/assets/app-account.png" alt="The Trackema account in Settings, signed in and just synced" /> | <img src="docs/assets/app-notifications.png" alt="The list of new episodes, and a switch for each series" /> |
 
 ## Built with
 
@@ -119,7 +124,7 @@ The app today, with made-up titles:
 | The screens | [React](https://react.dev), [TypeScript](https://www.typescriptlang.org), [Tailwind CSS](https://tailwindcss.com) |
 | The names   | [TMDB](https://www.themoviedb.org)                                                                                |
 | Saved data  | [SQLite](https://www.sqlite.org)                                                                                  |
-| The account | [TrackIt](https://track-itt.vercel.app)                                                                           |
+| The account | [Trackema](https://track-itt.vercel.app)                                                                          |
 | The player  | [VLC](https://www.videolan.org)                                                                                   |
 
 ## How it is put together

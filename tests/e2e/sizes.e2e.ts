@@ -2,7 +2,9 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { type AppWindow, makeTestFolder, openAppWindow } from './appWindow';
+import { testBrowser } from './browser';
 import { type FakeTmdb, startFakeTmdb } from './fakeTmdb';
+import { type FakeTrackIt, startFakeTrackIt } from './fakeTrackIt';
 import { fillInFolders, getNames } from './folders';
 import { makeMedia } from './madeUpMedia';
 
@@ -11,7 +13,9 @@ const LONG =
 
 const disk = makeTestFolder();
 const media = join(disk.path, 'Media');
+const browser = testBrowser(disk.path);
 let tmdb: FakeTmdb;
+let trackit: FakeTrackIt;
 let app: AppWindow;
 
 beforeAll(async () => {
@@ -22,16 +26,43 @@ beforeAll(async () => {
   writeFileSync(join(season, 'S01E01.mkv'), 'a long one');
 
   tmdb = await startFakeTmdb();
-  app = await openAppWindow(join(disk.path, 'data'), { tmdb: tmdb.address });
+  trackit = await startFakeTrackIt();
+  const email = `${'a-very-long-address-of-a-viewer-'.repeat(2)}@example.com`;
+  trackit.addAccount(email, 'madeup1234', false);
+  trackit.inBrowser(email);
+  const account = trackit.account(email);
+  // More series than fit, and very long names among them.
+  for (let number = 0; number < 14; number += 1) {
+    const title = number % 3 === 0 ? `${LONG} ${number}` : `Series ${number}`;
+    const tmdbId = 201 + number;
+    account.setWatched({ mediaType: 'tv', tmdbId, title }, true, {
+      season: 1,
+      episode: 1,
+    });
+    const read = number % 4 === 0;
+    const name = number % 3 === 0 ? LONG : 'Home';
+    const about = { name, read, minutesAgo: number * 900 };
+    account.newEpisode(tmdbId, title, { season: 12, episode: number + 1 }, about);
+  }
+  app = await openAppWindow(join(disk.path, 'data'), {
+    tmdb: tmdb.address,
+    trackit: trackit.address,
+    browser: browser.file,
+  });
   await fillInFolders(app, media);
   await app.press('//button[. = "Scan my folders"]');
   await app.see('//h1[. = "Your library is ready"]');
   await getNames(app);
+  await app.open('Settings');
+  await app.press('//main//button[. = "Log in with Trackema"]');
+  await browser.follow();
+  await app.see('//main//button[. = "Check now"]');
 });
 
 afterAll(async () => {
   await app?.close();
   await tmdb?.stop();
+  await trackit?.stop();
   disk.remove();
 });
 
@@ -130,7 +161,22 @@ const PAGES: [name: string, open: () => Promise<unknown>][] = [
       await app.see('//h1[. = "Northern Lights"]');
     },
   ],
+  ['notifications', () => app.open('Notifications')],
+  [
+    'notifications-select',
+    async () => {
+      await app.press('//main//button[. = "Select"]');
+      await app.press('//main//button[. = "Select all"]');
+    },
+  ],
   ['settings', () => app.open('Settings')],
+  [
+    'account',
+    async () => {
+      const card = await app.see('//main//section[h2[. = "Trackema account"]]');
+      await app.page.executeScript('arguments[0].scrollIntoView()', card);
+    },
+  ],
 ];
 
 test.each(SIZES)('everything fits in $name', async ({ width, height }) => {
@@ -138,7 +184,9 @@ test.each(SIZES)('everything fits in $name', async ({ width, height }) => {
   const all: Record<string, string[]> = {};
   for (const [name, open] of PAGES) {
     await open();
-    await app.page.executeScript('document.querySelector("main").scrollTop = 0');
+    if (name !== 'account') {
+      await app.page.executeScript('document.querySelector("main").scrollTop = 0');
+    }
     await app.takePicture(`size-${width}-${name}`);
     const faults = await app.page.executeScript<string[]>(FAULTS);
     if (faults.length > 0) {

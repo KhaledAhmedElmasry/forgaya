@@ -286,7 +286,7 @@ fn a_poster_comes_without_the_key() {
         .unwrap();
 
     assert_eq!(answer, [0xff, 0xd8, 0x00, 0x01]);
-    assert_eq!(server.asked(), ["GET /t/p/w342/pB8_-1.jpg"]);
+    assert_eq!(server.asked(), ["GET /t/p/w500/pB8_-1.jpg"]);
 }
 
 #[test]

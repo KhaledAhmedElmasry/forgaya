@@ -271,7 +271,7 @@ fn tmdb() -> FakeTmdb {
                 "parts": [first, second, third],
             }),
         ),
-        ("/t/p/w342/", json!("a picture")),
+        ("/t/p/w500/", json!("a picture")),
     ])
 }
 
@@ -498,7 +498,7 @@ fn removing_the_key_waits_for_a_choice_and_a_search_that_are_going_on() {
         ("/3/search/movie?query=Loose%20Ends&", |app| {
             app.search(TitleKindMessage::Movie, "Loose Ends").unwrap();
         }),
-        ("/t/p/w342/", |app| {
+        ("/t/p/w500/", |app| {
             app.match_titles(&|_| {}).unwrap();
         }),
     ];

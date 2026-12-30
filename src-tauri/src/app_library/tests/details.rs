@@ -113,7 +113,7 @@ fn descriptions_wide_pictures_and_episodes_are_on_the_screen_and_stay() {
     assert!(fs::exists(second["still"].as_str().unwrap()).unwrap());
     assert_eq!(unknown["title"], Value::Null);
     assert_eq!(pictures(&disk), ALL_PICTURES);
-    for picture in ["/w342/5.jpg", "/w1280/wide5.jpg", "/w300/s1e2.jpg"] {
+    for picture in ["/w500/5.jpg", "/w1280/wide5.jpg", "/w300/s1e2.jpg"] {
         assert!(tmdb.asked().contains(&format!("/t/p{picture}")));
     }
 
@@ -211,7 +211,7 @@ fn an_update_from_version_0_3_keeps_the_names_and_brings_the_details() {
     assert!(
         !asked
             .iter()
-            .any(|asked| asked.contains("search/movie") || asked.ends_with("/w342/1.jpg")),
+            .any(|asked| asked.contains("search/movie") || asked.ends_with("/w500/1.jpg")),
         "{asked:?}"
     );
 }

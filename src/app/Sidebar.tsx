@@ -13,7 +13,7 @@ export function Sidebar() {
   return (
     <nav
       aria-label={t('sidebar.label')}
-      className="flex w-[202px] shrink-0 flex-col gap-2 glass relative rounded-panel px-[11px] pt-[23px] pb-[15px]"
+      className="flex w-[216px] shrink-0 flex-col gap-2 glass relative rounded-panel px-[11px] pt-[23px] pb-[15px]"
     >
       <div className="mb-[26px] pl-[14px]">
         <Logo />
@@ -77,7 +77,7 @@ function Count({ children: count }: { children: number }) {
   const { t } = useText();
 
   return (
-    <span className="absolute right-2 flex h-[21px] min-w-[21px] animate-pop items-center justify-center rounded-full bg-main px-1.5 font-bold text-[13px] text-deep">
+    <span className="mr-2 ml-auto flex h-[21px] shrink-0 min-w-[21px] animate-pop items-center justify-center rounded-full bg-main px-1.5 font-bold text-[13px] text-deep">
       <span aria-hidden="true">{count > 99 ? '99+' : count}</span>
       <span className="sr-only">{t('sidebar.unread', { count })}</span>
     </span>

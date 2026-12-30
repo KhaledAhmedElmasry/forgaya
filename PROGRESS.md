@@ -1,10 +1,10 @@
 # Progress
 
-Last updated: 29 December 2026
+Last updated: 30 December 2026
 
-**Now:** phase 7 has started, on the owner’s word of 29 December: “You start working on it now.”
-They may say stop at any moment. Its steps are [below](#phase-7). Nothing goes to `main` without a
-new yes.
+**Now:** phase 7 has started, on the owner’s word of 29 December: “You start working on it now.” The
+owner tried 0.8.0 on 30 December and asked for changes, which are in 0.9.0. They may say stop at any
+moment. Its steps are [below](#phase-7). Nothing goes to `main` without a new yes.
 
 ## Phases
 
@@ -27,10 +27,26 @@ A phase is finished when its tests pass **and** it works when the owner tries it
 | 1   | Automatic updates: looks when it opens, asks first, a button in Settings, a release on each push to `main` | Built. **Needs the owner’s signing key, and is not proven on Windows**                                            |
 | 2   | The missing seasons and episodes of a series, as the missing parts of a movie set                          | Built, and tested in the real window on Linux. **Never tried with the real TMDB**                                 |
 | 3   | The missing series of the same universe. The owner chose “Same story world”, not all of a brand            | Built, with a list of 87 story worlds, and tested in the real window on Linux. **Never tried with the real TMDB** |
-| 4   | A full check of every feature and button, CI on every pull request, version 1                              | Started. Every control of the screens has a test. **To try by the owner: 0.8.0**                                  |
+| 4   | A full check of every feature and button, CI on every pull request, version 1                              | Started. Every control of the screens has a test. **To try by the owner: 0.9.0**                                  |
 
-On 29 December the owner also asked for the search bar at the top, like the one of the new TrackIt.
-It is in 0.8.0. See [docs/design.md](docs/design.md#the-search-bar).
+### Version 0.9.0
+
+What the owner asked for on 30 December 2026, after trying 0.8.0. “Real window” means the built app
+on Linux, with made-up titles and a pretend Trackema.
+
+| Asked for                                                                         | State                                                                                                             |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| A glass look, first as pictures. They approved them: “This is very, very perfect” | Tested in the real window. **Not proven on Windows.** See [docs/design.md](docs/design.md)                        |
+| A search bar only where it is needed                                              | On Home, Movies, Series and the search. Tested in the real window                                                 |
+| A hand cursor, and small animations everywhere                                    | Tested in the real window                                                                                         |
+| Movies was “very, very, very empty”                                               | One movie on top, larger posters, and a choice of what shows and in which order                                   |
+| One button that logs in through Trackema                                          | Tested in the real window. **Needs the next release of Trackema**                                                 |
+| The same notifications and switches as Trackema, and notifications of Windows     | Tested in the real window. **Needs the next release of Trackema, and Windows’ own notifications were never seen** |
+| “Make sure that all the sizes, all the width, the height, everything is correct”  | Every page in five windows from 960 to 2560 wide, with very long names                                            |
+| After closing: “Keep running quietly”                                             | Staying open is tested in the real window. **The icon near the clock and its menu were never seen**               |
+| The updater “isn’t working”                                                       | It waits for the owner’s signing key. Settings now says that updates are not switched on yet                      |
+
+Forgaya does not start with Windows, because nobody asked for that.
 
 The licenses of the libraries and the Inter font are in the app since step 4, on a page that About
 leads to. The build collects them.
@@ -64,7 +80,7 @@ Ten choices, approved on 27 December 2026: “All ten are good”.
    watched again.
 6. Signing out keeps the progress on the computer and in TrackIt.
 7. A second account on the same computer: Forgaya asks before it adds the progress to it.
-8. Signing in is in Settings only.
+8. Signing in is in Settings only. Since 0.9.0 it is one button that opens Trackema in the browser.
 9. TrackIt’s sign-in of 30 days is renewed while Forgaya is used.
 10. Signing up shows the recovery codes once, and reminds to confirm the email, because TrackIt
     deletes an account that is not confirmed after 7 days.

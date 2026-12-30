@@ -629,7 +629,7 @@ function webAccount(user: User) {
 
     /** The viewer marks a video on the website. The title is added if it is new. */
     setWatched: (
-      title: Pick<Change, 'mediaType' | 'tmdbId'>,
+      title: Pick<Change, 'mediaType' | 'tmdbId'> & { title?: string },
       watched: boolean,
       episode: Partial<Episode> = {},
     ) => {

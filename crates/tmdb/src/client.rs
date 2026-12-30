@@ -239,11 +239,11 @@ impl TitleCatalog for Tmdb {
     }
 }
 
-/// Wide enough for a sharp screen: about 30 KB for a poster, 20 KB for the picture
+/// Wide enough for a sharp screen: about 60 KB for a poster, 20 KB for the picture
 /// of an episode and 150 KB for a wide one. TMDB lists the widths it has for each.
 fn width_of(kind: PictureKind) -> &'static str {
     match kind {
-        PictureKind::Poster => "w342",
+        PictureKind::Poster => "w500",
         PictureKind::Backdrop => "w1280",
         PictureKind::Still => "w300",
     }

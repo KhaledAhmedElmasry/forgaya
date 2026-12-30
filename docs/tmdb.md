@@ -156,7 +156,7 @@ were written down without that, so some may not show yet.
 | `…/tv/{id}` with `season/1`, `season/2` and so on     | A series with its episodes, 20 seasons at most                 |
 | `…/tv/{id}` with `season/1` to `season/20`            | The list of all episodes. Later seasons take one more question |
 | `…/collection/{id}`                                   | The parts of a movie set                                       |
-| `image.tmdb.org/t/p/w342`                             | A poster, without the key                                      |
+| `image.tmdb.org/t/p/w500`                             | A poster, without the key                                      |
 | `image.tmdb.org/t/p/w1280`                            | A wide picture, without the key                                |
 | `image.tmdb.org/t/p/w300`                             | The picture of an episode, without the key                     |
 
