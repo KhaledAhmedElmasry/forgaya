@@ -44,11 +44,11 @@ export function SeasonPart({
       </h2>
       {missing?.isWhole && <p className="mb-5 text-info">{t('series.missingSeason')}</p>}
       {season.zips > 0 ? (
-        <p className="rounded-item bg-surface px-6 py-5 text-info">
+        <p className="sunk rounded-item px-6 py-5 text-info">
           {t('series.zipped', { count: season.zips })}
         </p>
       ) : (
-        <ol className="flex flex-col gap-[9px]">
+        <ol className="flex flex-col gap-3">
           {episodes.map((episode) =>
             'first' in episode ? (
               <EpisodeRow

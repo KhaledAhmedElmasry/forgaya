@@ -1,5 +1,6 @@
 import { Channel, invoke } from '@tauri-apps/api/core';
 import type { Problem } from './library';
+import type { News } from './news';
 
 // The same shapes are written in Rust in `src-tauri/src/messages`.
 
@@ -47,7 +48,10 @@ export type AccountEvent =
   /** A sync brought something new, so the library has to be loaded again. */
   | { kind: 'libraryChanged' }
   /** The viewer closes the window, and it stays open while they may lose codes. */
-  | { kind: 'askBeforeClosing' };
+  | { kind: 'askBeforeClosing' }
+  | { kind: 'news'; news: News }
+  /** The viewer pressed a notification of Windows. */
+  | { kind: 'openNotices' };
 
 /** Gives the account as it is now. Every change after that comes as an event. */
 export function followAccount(onEvent: (event: AccountEvent) => void) {
@@ -55,15 +59,16 @@ export function followAccount(onEvent: (event: AccountEvent) => void) {
   return invoke<Account>('follow_account', { events });
 }
 
-/** The new state comes as an event. The password is sent once, and saved nowhere. */
-export const signIn = (email: string, password: string) =>
-  invoke<void>('sign_in', { email, password });
+/**
+ * Opens TrackIt in the browser, and waits until the viewer is back. The new state comes as an
+ * event. The answer is `false` if they gave up.
+ */
+export const signIn = () => invoke<boolean>('sign_in');
 
-/** Makes an account and signs in. Gives the recovery codes, which come only this once. */
-export const signUp = (email: string, password: string) =>
-  invoke<string[]>('sign_up', { email, password });
+/** The viewer does not want to wait for the browser any more, so `signIn` answers. */
+export const stopSigningIn = () => invoke<void>('stop_signing_in');
 
-/** Gives new recovery codes, and the old ones stop working. These too come only once. */
+/** Gives new recovery codes, and the old ones stop working. They come only this once. */
 export const newCodes = (password: string) => invoke<string[]>('new_codes', { password });
 
 /** From now on the window closes without a question. */
@@ -84,5 +89,4 @@ export const signOut = () => invoke<void>('sign_out');
 export const syncNow = () => invoke<void>('sync_now');
 
 /** Opens TrackIt in the browser. The answer is whether the browser opened. */
-export const openTrackItPage = (page: 'home' | 'forgotPassword') =>
-  invoke<boolean>('open_trackit_page', { page });
+export const openTrackIt = () => invoke<boolean>('open_trackit');

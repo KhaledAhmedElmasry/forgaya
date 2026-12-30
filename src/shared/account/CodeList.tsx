@@ -31,7 +31,7 @@ export function CodeList({ codes, children }: CodeListProps) {
       <ul
         ref={list}
         aria-label={t('account.codes')}
-        className="grid w-full max-w-lg select-text grid-cols-2 gap-x-8 gap-y-2 rounded-item border border-line bg-raised px-6 py-4 tabular-nums wrap-anywhere"
+        className="grid w-full max-w-lg select-text grid-cols-2 gap-x-8 gap-y-2 sunk rounded-item px-6 py-4 tabular-nums wrap-anywhere"
       >
         {codes.map((code) => (
           <li key={code}>{code}</li>

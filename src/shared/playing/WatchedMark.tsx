@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Watch } from '@/shared/bridge/library';
 import type { VideoKey } from '@/shared/bridge/playing';
 import { useText } from '@/shared/text';
@@ -21,6 +22,8 @@ export function WatchedMark({
 }: WatchedMarkProps) {
   const { t } = useText();
   const { mark } = usePlayingStore();
+  // A page that opens has many of these, and they must not all move then.
+  const [isPressed, setIsPressed] = useState(false);
 
   return (
     <button
@@ -29,12 +32,17 @@ export function WatchedMark({
       aria-label={name}
       title={watched ? t('playing.markNotWatched') : t('playing.markWatched')}
       onClick={() => {
+        setIsPressed(true);
         onPress?.();
         mark([video], !watched);
       }}
-      className="flex size-[26px] shrink-0 items-center justify-center rounded-full border-2 border-line text-deep hover:border-main aria-pressed:border-main aria-pressed:bg-main"
+      className="presses flex size-[26px] shrink-0 items-center justify-center rounded-full border-2 border-muted text-deep hover:border-main aria-pressed:border-main aria-pressed:bg-main"
     >
-      {watched && <Icon name="tick" />}
+      {watched && (
+        <span className={isPressed ? 'animate-tick' : ''}>
+          <Icon name="tick" />
+        </span>
+      )}
     </button>
   );
 }

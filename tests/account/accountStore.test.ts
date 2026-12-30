@@ -4,14 +4,7 @@ import { createAccountStore } from '@/shared/account/accountStore';
 import type { Account, AccountEvent } from '@/shared/bridge/account';
 import { createLibraryStore } from '@/shared/library/libraryStore';
 import { madeUpLibrary, movie, rustAnswers } from '../setup/rust';
-import {
-  CODES,
-  EMAIL,
-  JOINING,
-  madeUpAccount,
-  SIGNED_OUT,
-  signedIn,
-} from '../setup/trackit';
+import { CODES, JOINING, madeUpAccount, SIGNED_OUT, signedIn } from '../setup/trackit';
 
 const PASSWORD = 'made-up-password-1';
 
@@ -92,16 +85,21 @@ test('signing in is over when Rust says so, and not a moment before', async () =
   const rust = madeUpAccount();
   const { store, asked } = await openStore({
     follow_account: rust.follow_account,
-    sign_in: () => undefined,
+    sign_in: () => true,
   });
 
-  await store.signIn(EMAIL, PASSWORD);
-  expect(asked.at(-1)).toEqual({
-    command: 'sign_in',
-    args: { email: EMAIL, password: PASSWORD },
-  });
+  await store.signIn();
+  expect(asked.at(-1)?.command).toBe('sign_in');
   expect(store.getState().isSigning).toBe(true);
   await rust.becomes(signedIn());
+
+  expect(store.getState().isSigning).toBe(false);
+});
+
+test('who gave up in the browser can begin again', async () => {
+  const { store } = await openStore({ sign_in: () => false });
+
+  await store.signIn();
 
   expect(store.getState().isSigning).toBe(false);
 });
@@ -109,63 +107,13 @@ test('signing in is over when Rust says so, and not a moment before', async () =
 test('a refused sign-in throws why, and the next try is free', async () => {
   const { store } = await openStore({
     sign_in: () => {
-      throw { kind: 'wrongPassword' };
+      throw { kind: 'signInTooLate' };
     },
   });
 
-  await expect(store.signIn(EMAIL, PASSWORD)).rejects.toEqual({ kind: 'wrongPassword' });
+  await expect(store.signIn()).rejects.toEqual({ kind: 'signInTooLate' });
 
   expect(store.getState().isSigning).toBe(false);
-});
-
-test.each(['before', 'after'])(
-  'the codes are kept when the event comes %s them',
-  async (order) => {
-    const rust = madeUpAccount();
-    let giveCodes = (_: string[]) => {};
-    const { store } = await openStore({
-      follow_account: rust.follow_account,
-      sign_up: () =>
-        new Promise((resolve) => {
-          giveCodes = resolve;
-        }),
-    });
-
-    const signing = store.signUp(EMAIL, PASSWORD);
-    if (order === 'before') {
-      await rust.becomes(signedIn(undefined, false));
-      // Nothing else may show in the short time until the codes are here.
-      expect(store.getState().isSigning).toBe(true);
-    }
-    giveCodes(CODES);
-    await signing;
-    if (order === 'after') {
-      await rust.becomes(signedIn(undefined, false));
-    }
-
-    expect(store.getState()).toMatchObject({ codes: CODES, isSigning: false });
-    store.codesAreSaved();
-    expect(store.getState().codes).toBeNull();
-  },
-);
-
-test('the password never gets into the state', async () => {
-  const states: string[] = [];
-  const rust = madeUpAccount();
-  const { store } = await openStore({
-    follow_account: rust.follow_account,
-    sign_in: () => {
-      throw { kind: 'wrongPassword' };
-    },
-    sign_up: () => CODES,
-  });
-  store.subscribe(() => states.push(JSON.stringify(store.getState())));
-
-  await store.signIn(EMAIL, PASSWORD).catch(() => {});
-  await store.signUp(EMAIL, PASSWORD);
-
-  expect(states.length).toBeGreaterThan(2);
-  expect(states.join()).not.toContain(PASSWORD);
 });
 
 test('what a sync brings is loaded into the library', async () => {
@@ -206,20 +154,20 @@ test('a library that can not be loaded after a sync stays as it is, without a wo
 test('F5 asks before it takes away codes that are not saved', async () => {
   const { store } = await openStore({
     follow_account: () => SIGNED_OUT,
-    sign_up: () => CODES,
+    new_codes: () => CODES,
     codes_are_saved: () => undefined,
   });
   const leaves = () =>
     window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
 
-  await store.signUp(EMAIL, PASSWORD);
+  await store.newCodes(PASSWORD);
   expect(leaves()).toBe(false);
 
   store.codesAreSaved();
   expect(leaves()).toBe(true);
 });
 
-test('new codes wait for the viewer as the first ones do', async () => {
+test('new codes wait for the viewer', async () => {
   const { asked, store } = await openStore({
     follow_account: () => signedIn(),
     new_codes: () => CODES,

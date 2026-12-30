@@ -42,6 +42,10 @@ impl SavedPosters {
     }
 }
 
+/// Forgaya 0.8 and older saved smaller posters, which are not sharp on the larger cards.
+/// They count as very old, so new ones come in their place while they still show.
+const SHARP_SINCE: i64 = 1_798_654_800;
+
 impl PosterFiles {
     #[must_use]
     pub fn new(folder: PathBuf) -> Self {
@@ -121,7 +125,8 @@ impl PosterFiles {
 impl PosterFolder for PosterFiles {
     fn saved_at(&self, name: &str) -> Option<i64> {
         let file = fs::metadata(self.file(name)?).ok()?;
-        is_picture(&file).then(|| time_of(&file))
+        let time = time_of(&file);
+        is_picture(&file).then_some(if time < SHARP_SINCE { 0 } else { time })
     }
 
     fn save(&self, name: &str, picture: &[u8]) -> Result<(), PosterError> {

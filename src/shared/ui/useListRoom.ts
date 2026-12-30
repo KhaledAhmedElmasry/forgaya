@@ -16,7 +16,7 @@ const HIGHEST = 384;
  * Where a list has room in the part of the window that scrolls. That part ends above the
  * bar of what plays, so the list is never under it.
  */
-export function useRoom(
+export function useListRoom(
   button: RefObject<HTMLElement | null>,
   list: RefObject<HTMLElement | null>,
   isOpen: boolean,

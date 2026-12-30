@@ -14,7 +14,7 @@ export function useAccount() {
     ...state,
     askAgain: store.open,
     signIn: store.signIn,
-    signUp: store.signUp,
+    stopSigningIn: store.stopSigningIn,
     newCodes: store.newCodes,
     codesAreSaved: store.codesAreSaved,
     stay: store.stay,

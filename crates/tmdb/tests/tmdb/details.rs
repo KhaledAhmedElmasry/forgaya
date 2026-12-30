@@ -247,7 +247,7 @@ fn each_kind_of_picture_has_its_own_size() {
     assert_eq!(
         server.asked(),
         [
-            "GET /t/p/w342/a.jpg",
+            "GET /t/p/w500/a.jpg",
             "GET /t/p/w1280/a.jpg",
             "GET /t/p/w300/a.jpg",
         ]

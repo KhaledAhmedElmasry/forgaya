@@ -6,7 +6,7 @@ import { linkToTitle, moviesOf } from '@/shared/library/titles';
 import { continueList } from '@/shared/playing/continueList';
 import { useText } from '@/shared/text';
 import { ButtonLink } from '@/shared/ui/Button';
-import { Banner } from './Banner';
+import { Hero } from '@/shared/ui/Hero';
 import { ContinueWatching } from './ContinueWatching';
 import { newestMovies, newestSeries } from './newestFirst';
 import { Shelf } from './Shelf';
@@ -19,7 +19,7 @@ export function HomePage() {
   const [last] = started;
 
   return (
-    <div className="flex min-h-full flex-col gap-6">
+    <div className="flex min-h-full flex-col gap-8">
       {last ? <StartedBanner started={last} /> : <LibraryBanner />}
       <TitlesNotice />
       {library !== undefined && <ContinueWatching started={started} />}
@@ -69,21 +69,23 @@ function LibraryBanner() {
 
   // Rust answers in a moment. Words that change at once would only flicker.
   if (library === undefined) {
-    return <Banner title="" text="" />;
+    return <Hero isPage picture={null} title="" text="" />;
   }
 
   if (library === null) {
     return (
-      <Banner title={t('home.emptyTitle')} text={t('home.emptyText')}>
+      <Hero isPage picture={null} title={t('home.emptyTitle')} text={t('home.emptyText')}>
         <ButtonLink to="/folders">{t('folders.choose')}</ButtonLink>
-      </Banner>
+      </Hero>
     );
   }
 
   const movies = moviesOf(library.movies).length;
   const isEmpty = movies + library.series.length === 0;
   return (
-    <Banner
+    <Hero
+      isPage
+      picture={null}
       title={
         isEmpty && scan.state === 'running'
           ? t('home.scanningTitle')

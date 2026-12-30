@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import calls from '../../crates/trackit/tests/agreed/calls.json' with { type: 'json' };
 import { type FakeTrackIt, startFakeTrackIt } from './fakeTrackIt';
@@ -95,7 +96,12 @@ test.each(Object.entries(calls.kept))(
 
     const time = expect.any(Number);
     expect((await everything()).body.data?.items).toEqual(
-      items.map((item) => ({ ...item, addedAt: time, changedAt: time })),
+      items.map((item) => ({
+        ...item,
+        ...(item.mediaType === 'tv' ? { notify: true, title: expect.any(String) } : {}),
+        addedAt: time,
+        changedAt: time,
+      })),
     );
   },
 );
@@ -112,6 +118,7 @@ test('signing up gives ten codes and a sign-in, and an address only once', async
   expect(body.data).toEqual({
     user: { email: EMAIL, isVerified: false },
     canRemove: true,
+    canNotify: true,
     items: [],
   });
 
@@ -431,4 +438,50 @@ test('what was asked is remembered, without passwords and sign-ins', async () =>
   const said = JSON.stringify(trackit.asked);
   expect(said).not.toContain(PASSWORD);
   expect(said).not.toContain(cookie.split('=')[1]);
+});
+
+/** What Forgaya sends the browser with, and what it keeps. */
+function visit() {
+  const verifier = 'made-up-words-that-are-long-enough-to-be-fine-0001';
+  const sentTo = 'http://127.0.0.1:5123/signed-in';
+  const page = new URL('/connect', trackit.address);
+  page.search = new URLSearchParams({
+    response_type: 'code',
+    client_id: 'forgaya',
+    redirect_uri: sentTo,
+    state: 'made-up-state-0001',
+    code_challenge: createHash('sha256').update(verifier).digest('base64url'),
+    code_challenge_method: 'S256',
+  }).toString();
+  const back = async () => {
+    const answer = await fetch(page, { redirect: 'manual' });
+    return new URL(answer.headers.get('location') ?? '');
+  };
+  return { page, verifier, sentTo, back };
+}
+
+test('the browser brings a code that works once, and only for who asked', async () => {
+  trackit.addAccount(EMAIL, PASSWORD);
+  trackit.inBrowser(EMAIL);
+  const { verifier, sentTo, back } = visit();
+  const session = (code: string | null, codeVerifier: string) =>
+    ask('POST', '/api/auth/app/session', { code, codeVerifier, redirectUri: sentTo });
+
+  const address = await back();
+  expect(address.origin + address.pathname).toBe(sentTo);
+  expect(address.searchParams.get('state')).toBe('made-up-state-0001');
+  const stolen = await session(address.searchParams.get('code'), 'someone else');
+  expect([stolen.status, stolen.body.error?.code]).toEqual([403, 'FORBIDDEN']);
+
+  const code = (await back()).searchParams.get('code');
+  const { body, cookie } = await session(code, verifier);
+  expect(body.data?.user).toMatchObject({ email: EMAIL, isVerified: true });
+  expect((await ask('GET', '/api/sync', undefined, cookie ?? '')).status).toBe(200);
+  expect((await session(code, verifier)).status).toBe(403);
+});
+
+test('the browser says when the viewer does not want it', async () => {
+  trackit.inBrowser('refuses');
+
+  expect((await visit().back()).searchParams.get('error')).toBe('access_denied');
 });

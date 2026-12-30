@@ -30,7 +30,7 @@ export function TitlesNotice() {
         </Row>
       )}
       {matching.state === 'running' && matching.progress.total > 0 && (
-        <p role="status" className="rounded-item bg-surface px-6 py-4 text-info">
+        <p role="status" className="raised rounded-item px-6 py-4 text-info">
           {t('home.matching', matching.progress)}
         </p>
       )}
@@ -46,7 +46,7 @@ type RowProps = {
 
 function Row({ text, children }: RowProps) {
   return (
-    <div className="flex items-center justify-between gap-6 rounded-item bg-surface px-6 py-4">
+    <div className="flex items-center justify-between gap-6 raised rounded-item px-6 py-4">
       {text}
       <div className="shrink-0">{children}</div>
     </div>

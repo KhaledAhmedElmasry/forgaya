@@ -5,6 +5,7 @@ import { HomePage } from '@/pages/home/HomePage';
 import { MovieSetPage } from '@/pages/movies/MovieSetPage';
 import { MoviesPage } from '@/pages/movies/MoviesPage';
 import { MovieTitlePage } from '@/pages/movies/MovieTitlePage';
+import { NotificationsPage } from '@/pages/notifications/NotificationsPage';
 import { SearchPage } from '@/pages/search/SearchPage';
 import { SeriesPage } from '@/pages/series/SeriesPage';
 import { SeriesTitlePage } from '@/pages/series/SeriesTitlePage';
@@ -26,6 +27,7 @@ const routes: RouteObject[] = [
       { path: 'series', element: <SeriesPage /> },
       { path: 'series/title/:name?', element: <SeriesTitlePage /> },
       { path: 'series/match/:name?', element: <TitlePage kind="series" /> },
+      { path: 'notifications', element: <NotificationsPage /> },
       { path: 'search', element: <SearchPage /> },
       { path: 'settings', element: <SettingsPage /> },
       { path: 'settings/help', element: <HelpPage /> },

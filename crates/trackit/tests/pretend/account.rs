@@ -5,12 +5,25 @@ use serde_json::{Value, json};
 use super::{Number, Video};
 
 pub(super) struct PretendAccount {
+    /// A new one with the same address has another.
+    pub(super) number: String,
     pub(super) password: String,
     pub(super) is_verified: bool,
     /// They open the account when the password is forgotten.
     pub(super) codes: Vec<String>,
     pub(super) wrong_passwords: usize,
     pub(super) titles: BTreeMap<Number, Title>,
+    /// The oldest first.
+    pub(super) notices: Vec<PretendNotice>,
+}
+
+pub(super) struct PretendNotice {
+    pub(super) id: String,
+    pub(super) series: u32,
+    pub(super) episode: (u16, u16),
+    pub(super) is_read: bool,
+    /// Such as `2026-12-30T08:00:12.000Z`.
+    pub(super) made_at: String,
 }
 
 /// A title in the list of an account.
@@ -21,6 +34,8 @@ pub struct Title {
     /// The movie, or the episodes.
     pub watched: BTreeSet<Video>,
     pub places: BTreeMap<Video, Place>,
+    /// The website tells of new episodes of this series.
+    pub notify: bool,
     /// Only the website can set it.
     pub rating: Option<u8>,
     pub added_at: i64,
@@ -37,11 +52,13 @@ pub struct Place {
 impl PretendAccount {
     pub(super) fn new(password: &str) -> Self {
         Self {
+            number: "account".to_owned(),
             password: password.to_owned(),
             is_verified: true,
             codes: Vec::new(),
             wrong_passwords: 0,
             titles: BTreeMap::new(),
+            notices: Vec::new(),
         }
     }
 
@@ -61,8 +78,12 @@ impl PretendAccount {
             name: text("title"),
             years: text("yearRange"),
             added_at: now,
+            notify: kind == "tv",
             ..Title::default()
         });
+        if let Some(notify) = change["notify"].as_bool() {
+            title.notify = notify;
+        }
         for video in change["videos"].as_array().unwrap() {
             title.receive(video);
         }
@@ -144,7 +165,7 @@ impl Title {
             }
             position
         });
-        json!({
+        let mut item = json!({
             "tmdbId": number.1,
             "mediaType": number.0,
             "addedAt": title.added_at,
@@ -155,7 +176,12 @@ impl Title {
                 .map(|(season, ranges)| json!({ "season": season, "ranges": ranges }))
                 .collect::<Vec<_>>(),
             "positions": positions.collect::<Vec<_>>(),
-        })
+        });
+        if number.0 == "tv" {
+            item["notify"] = title.notify.into();
+            item["title"] = title.name.clone().into();
+        }
+        item
     }
 }
 

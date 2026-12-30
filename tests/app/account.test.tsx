@@ -42,16 +42,10 @@ function openSettings(
   return { rust, asked, user, count };
 }
 
-const region = () => screen.findByRole('region', { name: 'TrackIt account' });
+const region = () => screen.findByRole('region', { name: 'Trackema account' });
 const section = async () => within(await region());
 const button = (name: string) => screen.findByRole('button', { name });
 const hasFocusInside = async () => (await region()).contains(document.activeElement);
-
-async function fillIn(user: ReturnType<typeof userEvent.setup>) {
-  const form = await section();
-  await user.type(await form.findByLabelText('Email'), EMAIL);
-  await user.type(form.getByLabelText('Password'), PASSWORD);
-}
 
 test('the section is between the key and About', async () => {
   openSettings();
@@ -62,161 +56,136 @@ test('the section is between the key and About', async () => {
   expect(titles).toEqual([
     'Your folders',
     'Names and posters',
-    'TrackIt account',
+    'Trackema account',
     'About',
   ]);
 });
 
-test('without an account it says what one does, and that nobody needs one', async () => {
+test('without an account it says what one does, and has one button for it', async () => {
   openSettings();
   const account = await section();
 
-  expect(await account.findByText(/^You do not need an account/)).toBeVisible();
-  expect(account.getByLabelText('Email')).toHaveAttribute('autocomplete', 'username');
-  const password = account.getByLabelText('Password');
-  expect(password).toHaveAttribute('type', 'password');
-  expect(password).toHaveAttribute('autocomplete', 'current-password');
-  expect(account.queryByText(/ended your sign-in/)).not.toBeInTheDocument();
+  expect(
+    await account.findByText('Use the same list here and on Trackema'),
+  ).toBeVisible();
+  expect(account.getByText(/Without an account, everything stays/)).toBeVisible();
+  expect(account.getByText(/^Opens Trackema in your browser/)).toBeVisible();
+  expect(account.getAllByRole('button').map((one) => one.textContent)).toEqual([
+    'Log in with Trackema',
+  ]);
+  // Nobody types a password here.
+  expect(account.queryByRole('textbox')).not.toBeInTheDocument();
+  expect(account.queryByText(/ended your login/)).not.toBeInTheDocument();
   // Nothing was pressed, so nothing takes the keyboard.
   expect(document.body).toHaveFocus();
 });
 
-test('signing in sends the form once, and then the account shows', async () => {
-  const { rust, asked, user, count } = openSettings(SIGNED_OUT, {
-    sign_in: () => undefined,
-  });
-  await fillIn(user);
+/** What Rust answers once the viewer is back from the browser. */
+function browser() {
+  let answer = (_: boolean) => {};
+  const sign_in = () =>
+    new Promise<boolean>((resolve) => {
+      answer = resolve;
+    });
+  return {
+    sign_in,
+    comesBack: (isSignedIn: boolean) => act(async () => answer(isSignedIn)),
+  };
+}
 
-  await user.keyboard('{Enter}');
-  const waiting = await button('Signing in…');
+test('logging in waits for the browser once, and then the account shows', async () => {
+  const { sign_in, comesBack } = browser();
+  const { rust, user, count } = openSettings(SIGNED_OUT, { sign_in });
+
+  await user.click(await button('Log in with Trackema'));
+  const waiting = await button('Waiting for your browser…');
   await user.click(waiting);
-  await user.click(await button('Create an account'));
 
   expect(count('sign_in')).toBe(1);
-  expect(asked).toContainEqual({
-    command: 'sign_in',
-    args: { email: EMAIL, password: PASSWORD },
-  });
-  expect(
-    screen.queryByRole('button', { name: 'Create account' }),
-  ).not.toBeInTheDocument();
+  expect(waiting).toHaveFocus();
+  expect(screen.getByRole('status')).toHaveTextContent(/^Finish in your browser/);
   await rust.becomes(signedIn());
+  await comesBack(true);
   const account = await section();
   expect(account.getByText(EMAIL)).toBeVisible();
-  expect(account.getByText('Last synced just now.')).toBeVisible();
-  expect(account.queryByLabelText('Password')).not.toBeInTheDocument();
-  expect(document.body.innerHTML).not.toContain(PASSWORD);
+  expect(
+    account.getByText('Everything is the same on both. Last checked just now.'),
+  ).toBeVisible();
+  expect(account.queryByRole('button', { name: /^Log in/ })).not.toBeInTheDocument();
   expect(await hasFocusInside()).toBe(true);
 });
 
+test('who changes their mind can stop waiting, and begin again', async () => {
+  const { sign_in, comesBack } = browser();
+  const { user, count } = openSettings(SIGNED_OUT, {
+    sign_in,
+    stop_signing_in: () => undefined,
+  });
+  await user.click(await button('Log in with Trackema'));
+
+  await user.click(await button('Cancel'));
+  expect(count('stop_signing_in')).toBe(1);
+  await comesBack(false);
+
+  expect(await button('Log in with Trackema')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
+  expect((await section()).queryByRole('alert')).not.toBeInTheDocument();
+  expect(await hasFocusInside()).toBe(true);
+  await user.click(await button('Log in with Trackema'));
+  expect(count('sign_in')).toBe(2);
+});
+
 const REFUSALS: [Problem, string][] = [
-  [{ kind: 'wrongPassword' }, 'The email or the password is not right.'],
   [
-    { kind: 'accountRefused', details: 'Enter a valid email address.' },
-    'TrackIt did not accept this. It says: “Enter a valid email address.”',
+    { kind: 'browserUnusable' },
+    'Your browser did not open. Check which one is the default in Windows, then try again.',
   ],
   [
-    { kind: 'accountRefused', details: '' },
-    'TrackIt did not accept this. Check the email and the password.',
+    { kind: 'signInTooLate' },
+    'This login took too long, or was used already. Log in again.',
   ],
+  [
+    { kind: 'accountRefused', details: 'Something is missing.' },
+    'Trackema did not accept this. It says: “Something is missing.”',
+  ],
+  [{ kind: 'accountRefused', details: '' }, 'Trackema did not accept this. Try again.'],
   [
     { kind: 'tooManyTries' },
     'There were too many tries. Wait a few minutes, then try again.',
   ],
-  [{ kind: 'trackitUnreachable' }, 'TrackIt can not be reached. Check your internet.'],
-  [{ kind: 'trackitNotReady' }, 'TrackIt is not ready for Forgaya yet.'],
+  [{ kind: 'trackitUnreachable' }, 'Trackema can not be reached. Check your internet.'],
+  [{ kind: 'trackitNotReady' }, 'Trackema is not ready for Forgaya yet.'],
   [
     { kind: 'trackitStrange', details: 'no cookie' },
-    'TrackIt gave an answer that Forgaya does not understand: no cookie.',
+    'Trackema gave an answer that Forgaya does not understand: no cookie.',
   ],
 ];
 
-test.each(REFUSALS)('a sign-in that fails says why: %o', async (problem, words) => {
+test.each(REFUSALS)('a login that fails says why: %o', async (problem, words) => {
   const { user } = openSettings(SIGNED_OUT, {
     sign_in: () => {
       throw problem;
     },
   });
-  await fillIn(user);
 
-  await user.click(await button('Sign in'));
+  await user.click(await button('Log in with Trackema'));
 
-  const account = await section();
-  expect(await account.findByRole('alert')).toHaveTextContent(words);
-  // Nothing has to be typed again, and the keyboard did not move.
-  expect(account.getByLabelText('Email')).toHaveValue(EMAIL);
-  expect(account.getByLabelText('Password')).toHaveValue(PASSWORD);
-  expect(await button('Sign in')).toHaveFocus();
+  expect(await (await section()).findByRole('alert')).toHaveTextContent(words);
+  expect(await button('Log in with Trackema')).toHaveFocus();
 });
 
-test('the same form makes a new account, and says what a password needs', async () => {
-  const { user, asked } = openSettings(SIGNED_OUT, {
-    sign_up: () => {
-      throw { kind: 'emailTaken' };
-    },
-  });
-  await fillIn(user);
-
-  await user.click(await button('Create an account'));
-
-  const account = await section();
-  const password = account.getByLabelText('Password');
-  expect(password).toHaveAttribute('autocomplete', 'new-password');
-  expect(password).toHaveAccessibleDescription(
-    'Use 8 or more letters and numbers, with at least one of each.',
-  );
-  // Nobody has forgotten the password of an account that is not there yet.
-  expect(account.queryByRole('button', { name: /Forgot/ })).not.toBeInTheDocument();
-  expect(account.getByLabelText('Email')).toHaveFocus();
-  expect(account.getByLabelText('Email')).toHaveValue(EMAIL);
-
-  await user.click(await button('Create account'));
-  expect(await account.findByRole('alert')).toHaveTextContent(
-    'This email has an account already. Sign in, or use another email.',
-  );
-  expect(asked.at(-1)).toEqual({
-    command: 'sign_up',
-    args: { email: EMAIL, password: PASSWORD },
-  });
-
-  await user.click(await button('I have an account'));
-  expect(account.queryByRole('alert')).not.toBeInTheDocument();
-  expect(await button('Sign in')).toBeVisible();
-});
-
-test('a forgotten password is changed in the browser', async () => {
-  let opens = true;
-  const { user, asked } = openSettings(SIGNED_OUT, { open_trackit_page: () => opens });
-
-  await user.click(await button('Forgot your password?'));
-  expect(asked.at(-1)).toEqual({
-    command: 'open_trackit_page',
-    args: { page: 'forgotPassword' },
-  });
-  expect(screen.queryByText(/^Your browser did not open/)).not.toBeInTheDocument();
-
-  opens = false;
-  await user.click(await button('Forgot your password?'));
-  expect(await screen.findByText(/track-itt\.vercel\.app$/)).toBeVisible();
-});
-
-test('a sign-in that TrackIt ended asks to sign in again', async () => {
+test('a login that Trackema ended asks to log in again', async () => {
   const { rust } = openSettings(signedIn());
   await (await section()).findByText(EMAIL);
 
   await rust.becomes({ state: 'signedOut', hasEnded: true });
 
-  const account = await section();
-  expect(account.getByText(/^TrackIt ended your sign-in/)).toBeVisible();
-  expect(account.getByLabelText('Email')).toBeVisible();
+  expect((await section()).getByText(/^Trackema ended your login/)).toBeVisible();
+  expect(await button('Log in with Trackema')).toBeVisible();
 });
 
-test('the codes of a new account stay on every page until they are saved', async () => {
-  const { rust, user } = openSettings(SIGNED_OUT, { sign_up: () => CODES });
-  await user.click(await button('Create an account'));
-  await fillIn(user);
-  await user.click(await button('Create account'));
-  await rust.becomes(signedIn(undefined, false));
+test('the codes stay on every page until they are saved', async () => {
+  const { user } = await openCodes();
 
   const shown = async () =>
     within(await screen.findByRole('list', { name: 'Your recovery codes' }))
@@ -225,7 +194,6 @@ test('the codes of a new account stay on every page until they are saved', async
   expect(await shown()).toEqual(CODES);
   expect(await hasFocusInside()).toBe(true);
   expect(screen.getByText(/^If you forget your password/)).toBeVisible();
-  expect(screen.getByText(new RegExp(`${EMAIL}.*7 days`))).toBeVisible();
 
   await user.click(screen.getByRole('link', { name: 'Home' }));
   expect(await screen.findByText('Your library is empty')).toBeVisible();
@@ -235,31 +203,19 @@ test('the codes of a new account stay on every page until they are saved', async
   await user.click(await button('I saved them'));
   const account = await section();
   expect(account.queryByRole('list')).not.toBeInTheDocument();
-  expect(account.getByText('Last synced just now.')).toBeVisible();
+  expect(account.getByText(/Last checked just now\.$/)).toBeVisible();
   expect(await hasFocusInside()).toBe(true);
   expect(document.body.innerHTML).not.toContain(CODES[0]);
 });
 
-test('the codes of an account that could not be signed in show too', async () => {
-  const { user } = openSettings(SIGNED_OUT, { sign_up: () => CODES });
-  await user.click(await button('Create an account'));
-  await fillIn(user);
-  await user.click(await button('Create account'));
-  expect(await screen.findByText(CODES[0] as string)).toBeVisible();
-
-  await user.click(await button('I saved them'));
-
-  const account = await section();
-  expect(await account.findByLabelText('Email')).toBeVisible();
-  expect(await button('Sign in')).toBeVisible();
-});
-
 async function openCodes(answers: Parameters<typeof rustAnswers>[0] = {}) {
-  const opened = openSettings(SIGNED_OUT, { sign_up: () => CODES, ...answers });
-  await opened.user.click(await button('Create an account'));
-  await fillIn(opened.user);
-  await opened.user.click(await button('Create account'));
-  await opened.rust.becomes(signedIn(undefined, false));
+  const opened = openSettings(signedIn(), { new_codes: () => CODES, ...answers });
+  await opened.user.click(await button('Generate new codes'));
+  await opened.user.type(
+    await screen.findByLabelText('Your Trackema password'),
+    `${PASSWORD}{Enter}`,
+  );
+  await screen.findByRole('list', { name: 'Your recovery codes' });
   return opened;
 }
 
@@ -303,14 +259,14 @@ test.each([
 
   expect(asked.at(-1)).toEqual({ command: 'answer_joining', args: { add } });
   await rust.becomes(signedIn({ state: 'running' }));
-  expect((await section()).getByText('Syncing…')).toBeVisible();
+  expect((await section()).getByText('Checking…')).toBeVisible();
   expect(await hasFocusInside()).toBe(true);
 });
 
 test('who signed in with the wrong account can leave it before anything is added', async () => {
   const { asked, user } = openSettings(JOINING, { sign_out: () => undefined });
 
-  await user.click(await button('Sign out'));
+  await user.click(await button('Log out'));
 
   expect(asked.at(-1)?.command).toBe('sign_out');
 });
@@ -330,15 +286,15 @@ test('an answer that can not be saved says why, and can be given again', async (
 });
 
 const AGO: [number, string][] = [
-  [59, 'Last synced just now.'],
-  [60, 'Last synced 1 minute ago.'],
-  [5 * 60 + 10, 'Last synced 5 minutes ago.'],
-  [60 * 60, 'Last synced 1 hour ago.'],
-  [23 * 60 * 60, 'Last synced 23 hours ago.'],
-  [24 * 60 * 60, 'Last synced 1 day ago.'],
-  [9 * 24 * 60 * 60, 'Last synced 9 days ago.'],
+  [59, 'Everything is the same on both. Last checked just now.'],
+  [60, 'Everything is the same on both. Last checked 1 minute ago.'],
+  [5 * 60 + 10, 'Everything is the same on both. Last checked 5 minutes ago.'],
+  [60 * 60, 'Everything is the same on both. Last checked 1 hour ago.'],
+  [23 * 60 * 60, 'Everything is the same on both. Last checked 23 hours ago.'],
+  [24 * 60 * 60, 'Everything is the same on both. Last checked 1 day ago.'],
+  [9 * 24 * 60 * 60, 'Everything is the same on both. Last checked 9 days ago.'],
   // The clock of the computer was set back.
-  [-500, 'Last synced just now.'],
+  [-500, 'Everything is the same on both. Last checked just now.'],
 ];
 
 test.each(AGO)('a sync %i seconds ago', async (seconds, words) => {
@@ -350,11 +306,15 @@ test.each(AGO)('a sync %i seconds ago', async (seconds, words) => {
 test('the time since the last sync goes on by itself', async () => {
   vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
   openSettings(signedIn());
-  expect(await screen.findByText('Last synced just now.')).toBeVisible();
+  expect(
+    await screen.findByText('Everything is the same on both. Last checked just now.'),
+  ).toBeVisible();
 
   await act(async () => vi.advanceTimersByTime(3 * 60_000 + 1000));
 
-  expect(screen.getByText('Last synced 3 minutes ago.')).toBeVisible();
+  expect(
+    screen.getByText('Everything is the same on both. Last checked 3 minutes ago.'),
+  ).toBeVisible();
 });
 
 test('a failed sync says why, that it is tried again, and when it last worked', async () => {
@@ -367,59 +327,59 @@ test('a failed sync says why, that it is tried again, and when it last worked', 
   const { rust } = openSettings(signedIn(failed));
   const account = await section();
 
-  expect(await account.findByText(/^TrackIt can not be reached/)).toHaveTextContent(
+  expect(await account.findByText(/^Trackema can not be reached/)).toHaveTextContent(
     'Forgaya tries again by itself.',
   );
-  expect(noticeMark(account.getByText(/^TrackIt can not be reached/))).toBe('danger');
-  expect(account.getByText('Last synced 2 hours ago.')).toBeVisible();
+  expect(noticeMark(account.getByText(/^Trackema can not be reached/))).toBe('danger');
+  expect(account.getByText('Last checked 2 hours ago.')).toBeVisible();
 
   await rust.becomes(signedIn({ ...failed, at: null }));
-  expect(account.getByText('Not synced yet.')).toBeVisible();
+  expect(account.getByText('Not checked yet.')).toBeVisible();
 });
 
-test('Sync now runs once at a time, and a reader hears what came of it', async () => {
+test('Check now runs once at a time, and a reader hears what came of it', async () => {
   const { rust, user, count } = openSettings(signedIn(), { sync_now: () => undefined });
-  const press = await button('Sync now');
+  const press = await button('Check now');
   // What syncs by itself is not read out.
   expect((await section()).queryByRole('status')).not.toBeInTheDocument();
 
   await user.click(press);
   await rust.becomes(signedIn({ state: 'running' }));
-  expect((await section()).getByRole('status')).toHaveTextContent('Syncing…');
+  expect((await section()).getByRole('status')).toHaveTextContent('Checking…');
   await user.click(press);
 
   expect(count('sync_now')).toBe(1);
   expect(press).toHaveFocus();
   await rust.becomes(signedIn());
   expect((await section()).getByRole('status')).toHaveTextContent(
-    'Last synced just now.',
+    'Everything is the same on both. Last checked just now.',
   );
 });
 
-test('TrackIt opens in the browser, or its address shows', async () => {
-  const { asked, user } = openSettings(signedIn(), { open_trackit_page: () => false });
+test('Trackema opens in the browser, or its address shows', async () => {
+  const { asked, user } = openSettings(signedIn(), { open_trackit: () => false });
 
-  await user.click(await button('Open TrackIt'));
+  await user.click(await button('Open Trackema'));
 
-  expect(asked.at(-1)).toEqual({ command: 'open_trackit_page', args: { page: 'home' } });
+  expect(asked.at(-1)?.command).toBe('open_trackit');
   expect(await screen.findByText(/track-itt\.vercel\.app$/)).toBeVisible();
 });
 
-test('signing out asks first, and says that nothing is lost', async () => {
+test('logging out asks first, and says that nothing is lost', async () => {
   const { rust, user, count } = openSettings(signedIn(), { sign_out: () => undefined });
 
-  await user.click(await button('Sign out'));
+  await user.click(await button('Log out'));
   const account = await section();
-  expect(account.getByText(/stays on this computer and in TrackIt/)).toBeVisible();
+  expect(account.getByText(/stays on this computer and in Trackema/)).toBeVisible();
   expect(await hasFocusInside()).toBe(true);
-  await user.click(await button('Stay signed in'));
+  await user.click(await button('Stay logged in'));
   expect(count('sign_out')).toBe(0);
 
-  await user.click(await button('Sign out'));
-  await user.click(await button('Sign out'));
+  await user.click(await button('Log out'));
+  await user.click(await button('Log out'));
   expect(count('sign_out')).toBe(1);
   await rust.becomes(SIGNED_OUT);
-  expect(await account.findByLabelText('Email')).toBeVisible();
+  expect(await button('Log in with Trackema')).toBeVisible();
   expect(await hasFocusInside()).toBe(true);
 });
 
@@ -467,7 +427,7 @@ test('an account that can not be asked for says why, and can be asked for again'
   isLocked = false;
   await user.click(account.getByRole('button', { name: 'Try again' }));
 
-  expect(await account.findByLabelText('Email')).toBeVisible();
+  expect(await button('Log in with Trackema')).toBeVisible();
   expect(await hasFocusInside()).toBe(true);
 });
 
@@ -478,9 +438,7 @@ test('what happens to the account does not take the keyboard from elsewhere', as
   act(() => home.focus());
 
   await rust.becomes({ state: 'signedOut', hasEnded: true });
-  await waitFor(async () =>
-    expect((await section()).getByLabelText('Email')).toBeVisible(),
-  );
+  expect(await button('Log in with Trackema')).toBeVisible();
 
   expect(home).toHaveFocus();
 });
@@ -495,10 +453,10 @@ test('new codes ask for the password, and say that the old ones stop working', a
   expect(await hasFocusInside()).toBe(true);
   await user.click(await button('Cancel'));
   expect(count('new_codes')).toBe(0);
-  expect(await button('Sync now')).toBeVisible();
+  expect(await button('Check now')).toBeVisible();
 
   await user.click(await button('Generate new codes'));
-  const box = account.getByLabelText('Your TrackIt password');
+  const box = account.getByLabelText('Your Trackema password');
   expect(box).toHaveAttribute('type', 'password');
   await user.type(box, PASSWORD);
   await user.click(await button('Generate them'));
@@ -513,7 +471,7 @@ test('new codes ask for the password, and say that the old ones stop working', a
 });
 
 test.each<[Problem, RegExp]>([
-  [{ kind: 'notYourPassword' }, /^This is not your TrackIt password/],
+  [{ kind: 'notYourPassword' }, /^This is not your Trackema password/],
   [{ kind: 'noNewCodesYet' }, /Your old codes still work\.$/],
   [{ kind: 'newCodesUnsure' }, /your old codes may have stopped working/],
 ])(
@@ -527,7 +485,7 @@ test.each<[Problem, RegExp]>([
     await user.click(await button('Generate new codes'));
 
     await user.type(
-      await screen.findByLabelText('Your TrackIt password'),
+      await screen.findByLabelText('Your Trackema password'),
       `${PASSWORD}{Enter}`,
     );
 
@@ -568,13 +526,13 @@ test('closing while the codes are on their way says to wait, and then shows them
   });
   await user.click(await button('Generate new codes'));
   await user.type(
-    await screen.findByLabelText('Your TrackIt password'),
+    await screen.findByLabelText('Your Trackema password'),
     `${PASSWORD}{Enter}`,
   );
 
   await rust.asksBeforeClosing();
   const question = within(await screen.findByRole('dialog'));
-  expect(question.getByText(/^TrackIt is making your recovery codes/)).toBeVisible();
+  expect(question.getByText(/^Trackema is making your recovery codes/)).toBeVisible();
   expect(question.queryByRole('button', { name: 'Copy the codes' })).toBeNull();
   await act(async () => answer(CODES));
 

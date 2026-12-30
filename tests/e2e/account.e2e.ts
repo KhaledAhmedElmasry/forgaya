@@ -8,6 +8,7 @@ import {
   openAppWindow,
   SMALLEST,
 } from './appWindow';
+import { testBrowser } from './browser';
 import { type FakeTmdb, MADE_UP_KEY, startFakeTmdb } from './fakeTmdb';
 import { type FakeTrackIt, startFakeTrackIt } from './fakeTrackIt';
 import { fillInFolders, getNames } from './folders';
@@ -39,6 +40,7 @@ if (missing !== null) {
 const disk = makeTestFolder();
 const media = join(disk.path, 'Media');
 const data = join(disk.path, 'data');
+const browser = testBrowser(disk.path);
 /** Every sign-in that TrackIt gave, to look for them where they must not be. */
 const signIns = new Set<string>();
 let tmdb: FakeTmdb;
@@ -52,10 +54,12 @@ beforeAll(async () => {
   }
   tmdb = await startFakeTmdb();
   trackit = await startFakeTrackIt();
+  trackit.addAccount(EMAIL, PASSWORD, false);
   trackit.addAccount(OTHER, PASSWORD);
   app = await openAppWindow(data, {
     tmdb: tmdb.address,
     trackit: trackit.address,
+    browser: browser.file,
     vlc: missing === null ? vlcToOpen(disk.path) : undefined,
   });
   await fillInFolders(app, media);
@@ -76,8 +80,8 @@ afterAll(async () => {
 const SOON = { timeout: 15_000, interval: 200 };
 
 const QUESTION = '//dialog[h2[. = "Your recovery codes are not saved yet"]]';
-const CARD = '//section[h2[. = "TrackIt account"]]';
-const SYNCED = `${CARD}//p[. = "Last synced just now."]`;
+const CARD = '//section[h2[. = "Trackema account"]]';
+const SYNCED = `${CARD}//p[. = "Everything is the same on both. Last checked just now."]`;
 const press = (name: string) => app.press(`${CARD}//button[. = "${name}"]`);
 const account = () => trackit.account(EMAIL);
 
@@ -97,24 +101,21 @@ async function takePictures(name: string) {
   }
 }
 
-async function fillInForm(email: string, password: string) {
-  await app.type(`${CARD}//input[@name = "email"]`, email);
-  await app.type(`${CARD}//input[@name = "password"]`, password);
-}
-
-async function signIn(email: string) {
+/** Presses the button, and goes where the browser goes with this person logged in there. */
+async function signIn(who: string | 'refuses') {
+  trackit.inBrowser(who);
   await app.open('Settings');
-  await fillInForm(email, PASSWORD);
-  await press('Sign in');
+  await press('Log in with Trackema');
+  return browser.follow();
 }
 
 async function signOut() {
   await app.open('Settings');
-  await press('Sign out');
+  await press('Log out');
   await app.see(`${CARD}//p[starts-with(., "What you watched stays on this computer")]`);
   await takePictures('account-sign-out');
-  await press('Sign out');
-  await app.see(`${CARD}//input[@name = "email"]`);
+  await press('Log out');
+  await app.see(`${CARD}//button[. = "Log in with Trackema"]`);
 }
 
 /**
@@ -124,7 +125,7 @@ async function signOut() {
 async function syncNow() {
   await app.open('Settings');
   const before = trackit.asked.length;
-  await press('Sync now');
+  await press('Check now');
   await expect.poll(() => trackit.asked.length, SOON).toBeGreaterThan(before);
   await app.see(SYNCED);
 }
@@ -144,50 +145,34 @@ test('without an account nothing is sent, and Settings offers one', async () => 
   await app.see(UNMARK);
 
   await app.open('Settings');
-  await app.see(`${CARD}//p[starts-with(., "You do not need an account.")]`);
+  await app.see(`${CARD}//p[contains(., "Without an account, everything stays")]`);
   await takePictures('account-signed-out');
 
   expect(trackit.asked).toEqual([]);
 });
 
-test('a password that TrackIt refuses is said in its own words', async () => {
-  await app.open('Settings');
-  await press('Create an account');
-  await fillInForm(EMAIL, 'short');
-  await press('Create account');
+test('while the browser is open it waits, and the viewer can give that up', async () => {
+  trackit.inBrowser(null);
+  await press('Log in with Trackema');
+  // Nobody is logged in there yet, so the website asks.
+  expect((await browser.follow()).pathname).toBe('/connect');
+  await app.see(`${CARD}//button[. = "Waiting for your browser…"]`);
+  await takePictures('account-waiting');
 
-  expect(await app.text(`${CARD}//p[@role = "alert"]`)).toMatch(
-    /^TrackIt did not accept this\. It says: “.+”$/,
-  );
-  await takePictures('account-refused');
+  await press('Cancel');
+  await app.see(`${CARD}//button[. = "Log in with Trackema"]`);
+
+  const refused = await signIn('refuses');
+  expect(refused.pathname + refused.search).toBe('/connect/done?problem=1');
+  await app.see(`${CARD}//button[. = "Log in with Trackema"]`);
+  expect(account().signIns()).toEqual([]);
 });
 
-test('a new account shows its codes until they are saved', async () => {
-  await fillInForm(EMAIL, PASSWORD);
-  await press('Create account');
+test('logged in on the website already, one press is all', async () => {
+  const end = await signIn(EMAIL);
 
-  await app.see(`${CARD}//h3[. = "Your recovery codes"]`);
-  const codes = await app.lines(`${CARD}//ul`);
-  expect(codes).toHaveLength(10);
-  await takePictures('account-codes');
-  await app.open('Home');
-  await app.open('Settings');
-  expect(await app.lines(`${CARD}//ul`)).toEqual(codes);
-
-  // The X of the window, while nobody has saved them.
-  await app.open('Home');
-  pressClose(app.program);
-  expect(await app.lines(`${QUESTION}//ul`)).toEqual(codes);
-  await app.takePictures('account-close-question');
-  await app.press(`${QUESTION}//button[. = "Go back"]`);
-  await app.open('Settings');
-  expect(isRunning(app.program)).toBe(true);
-
-  await press('Copy the codes');
-  await app.see(`${CARD}//p[@role = "status" and starts-with(., "The codes are ")]`);
-  await press('I saved them');
+  expect(end.pathname + end.search).toBe('/connect/done');
   await app.see(`${CARD}//span[. = "${EMAIL}"]`);
-  expect(await app.words()).not.toContain(codes[0]);
 });
 
 test('what was watched before there was an account is in it', async () => {
@@ -215,14 +200,14 @@ test('new codes come for the password, and the old ones end', async () => {
   await press('Generate new codes');
   await app.type(`${CARD}//input[@name = "password"]`, 'madeup9999');
   await press('Generate them');
-  await app.see(`${CARD}//p[starts-with(., "This is not your TrackIt password.")]`);
+  await app.see(`${CARD}//p[starts-with(., "This is not your Trackema password.")]`);
   await takePictures('account-new-codes');
 
   trackit.trouble('noSync');
   await app.type(`${CARD}//input[@name = "password"]`, PASSWORD);
   await press('Generate them');
   await app.see(
-    `${CARD}//p[starts-with(., "TrackIt can not generate new codes from here")]`,
+    `${CARD}//p[starts-with(., "Trackema can not generate new codes from here")]`,
   );
   expect(account().recoveryCodes()).toEqual(old);
 
@@ -232,8 +217,25 @@ test('new codes come for the password, and the old ones end', async () => {
   const codes = await app.lines(`${CARD}//ul`);
   expect(codes).toEqual(account().recoveryCodes());
   expect(codes).not.toEqual(old);
+  await takePictures('account-codes');
+  await app.open('Home');
+  await app.open('Settings');
+  expect(await app.lines(`${CARD}//ul`)).toEqual(codes);
+
+  // The X of the window, while nobody has saved them.
+  await app.open('Home');
+  pressClose(app.program);
+  expect(await app.lines(`${QUESTION}//ul`)).toEqual(codes);
+  await app.takePictures('account-close-question');
+  await app.press(`${QUESTION}//button[. = "Go back"]`);
+  await app.open('Settings');
+  expect(isRunning(app.program)).toBe(true);
+
+  await press('Copy the codes');
+  await app.see(`${CARD}//p[@role = "status" and starts-with(., "The codes are ")]`);
   await press('I saved them');
   await app.see(`${CARD}//span[. = "${EMAIL}"]`);
+  expect(await app.words()).not.toContain(codes[0]);
 });
 
 test('a mark made here is soon in the account, and so is taking it away', async () => {
@@ -336,12 +338,12 @@ test('without TrackIt everything works, and what was missed is sent later', asyn
   await app.see(UNMARK);
 
   await app.open('Settings');
-  await press('Sync now');
-  await app.see(`${CARD}//p[starts-with(., "TrackIt can not be reached.")]`);
+  await press('Check now');
+  await app.see(`${CARD}//p[starts-with(., "Trackema can not be reached.")]`);
   await takePictures('account-unreachable');
   await app.open('Movies');
   await app.see('//a[@aria-label = "The Night Bakery 2023"]');
-  expect(await app.words()).not.toContain('TrackIt');
+  expect(await app.words()).not.toContain('Trackema');
 
   await trackit.comeBack();
   await syncNow();
@@ -351,34 +353,30 @@ test('without TrackIt everything works, and what was missed is sent later', asyn
 test('a database that is away signs nobody out', async () => {
   trackit.trouble('database');
   await app.open('Settings');
-  await press('Sync now');
+  await press('Check now');
   await app.see(`${CARD}//p[contains(., "Forgaya tries again by itself.")]`);
   await app.see(`${CARD}//span[. = "${EMAIL}"]`);
 
   trackit.trouble('noSync');
-  await press('Sync now');
-  await app.see(`${CARD}//p[starts-with(., "TrackIt is not ready for Forgaya yet.")]`);
+  await press('Check now');
+  await app.see(`${CARD}//p[starts-with(., "Trackema is not ready for Forgaya yet.")]`);
   await takePictures('account-not-ready');
 
   trackit.trouble(null);
   await syncNow();
 });
 
-test('a sign-in that ended asks for the password again, and the marks stay', async () => {
+test('a sign-in that ended asks to log in again, and the marks stay', async () => {
   rememberSignIns();
   account().endSignIns();
   await app.open('Settings');
-  await press('Sync now');
-  await app.see(`${CARD}//p[starts-with(., "TrackIt ended your sign-in.")]`);
+  await press('Check now');
+  await app.see(`${CARD}//p[starts-with(., "Trackema ended your login.")]`);
   await takePictures('account-ended');
   await openTitle('Movies', 'Foggy Harbor 2008');
   await app.see(UNMARK);
 
   await app.open('Settings');
-  await fillInForm(EMAIL, 'madeup9999');
-  await press('Sign in');
-  await app.see(`${CARD}//p[. = "The email or the password is not right."]`);
-  await takePictures('account-wrong-password');
   await signIn(EMAIL);
 
   // The same account as before, so there is nothing to ask.

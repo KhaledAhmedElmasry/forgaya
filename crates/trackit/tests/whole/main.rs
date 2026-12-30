@@ -4,6 +4,8 @@
 #[path = "../agreed/mod.rs"]
 mod agreed;
 mod computer;
+#[path = "../entrance/mod.rs"]
+mod entrance;
 #[allow(dead_code, reason = "these stories ask only a part of what it can do")]
 #[path = "../pretend/mod.rs"]
 mod pretend;
@@ -15,8 +17,8 @@ use std::thread;
 use std::time::Duration;
 
 use forgaya_actions::{
-    Account, AccountError, AccountStore, Answer, Everything, NewAccount, ProgressStore, SignIn,
-    SyncError, TitleNumber, TitleToSend, end_sign_in,
+    Account, AccountError, AccountStore, Answer, Everything, Permission, ProgressStore, SignIn,
+    SignedIn, SyncError, TitleNumber, TitleToSend, end_sign_in,
 };
 use forgaya_core::{AccountTitle, MatchState, TitleKind};
 use forgaya_store::SqliteStore;
@@ -658,12 +660,8 @@ impl UntilKilled {
 }
 
 impl Account for UntilKilled {
-    fn sign_in(&self, _: &str, _: &str) -> Result<SignIn, AccountError> {
+    fn sign_in(&self, _: &Permission) -> Result<SignedIn, AccountError> {
         unreachable!("syncing never signs in")
-    }
-
-    fn sign_up(&self, _: &str, _: &str) -> Result<NewAccount, AccountError> {
-        unreachable!("syncing never signs up")
     }
 
     fn new_codes(&self, _: &SignIn, _: &str) -> Result<Vec<String>, AccountError> {

@@ -4,6 +4,7 @@ mod account;
 mod catalog;
 mod episodes;
 mod guides;
+mod news;
 mod posters;
 mod progress;
 mod schema;

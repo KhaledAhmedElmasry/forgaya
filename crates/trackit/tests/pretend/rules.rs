@@ -54,11 +54,17 @@ fn is_title(title: &Value) -> bool {
         && (title["posterPath"].is_null() || is_text("posterPath", 200))
         && is_text("yearRange", 50)
         && title.get("remove").is_none_or(Value::is_boolean)
+        && title
+            .get("notify")
+            .is_none_or(|it| it.is_boolean() && kind == Some("tv"))
         && videos.is_some_and(|videos| {
             videos.iter().all(is_video)
                 && match kind {
                     Some("movie") => videos.len() == 1 && !has_number(&videos[0]),
-                    Some("tv") => !videos.is_empty() && videos.iter().all(has_numbers),
+                    Some("tv") => {
+                        (!videos.is_empty() || title.get("notify").is_some())
+                            && videos.iter().all(has_numbers)
+                    }
                     _ => false,
                 }
         })

@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use forgaya_core::{AccountTitle, Moment};
 use thiserror::Error;
@@ -6,7 +6,7 @@ use thiserror::Error;
 use super::here::{Before, Here, Joined};
 use super::sending::Sending;
 use super::{
-    Account, AccountError, AccountStore, Answer, Saving, SignIn, TitleNumber, TitleToSend,
+    Account, AccountError, AccountStore, Answer, Saving, SignIn, Switch, TitleNumber, TitleToSend,
 };
 use crate::{LibraryStore, MatchStore, ProgressStore, StoreError, saved_library};
 
@@ -35,6 +35,9 @@ pub enum SyncError {
 pub struct SyncEnd {
     /// Whether what was watched here is different now, also if something failed later.
     pub has_changed_here: bool,
+    /// The switches of all series in the account. It is `None` if the website has none, or
+    /// did not say it.
+    pub switches: Option<Vec<Switch>>,
     pub result: Result<(), SyncError>,
 }
 
@@ -59,12 +62,23 @@ pub fn sync(
         renewed,
         now,
         has_changed_here: false,
+        switches: None,
     };
     let result = syncing.run();
     SyncEnd {
         has_changed_here: syncing.has_changed_here,
+        switches: syncing
+            .switches
+            .map(|switches| switches.into_values().collect()),
         result,
     }
+}
+
+fn by_series(switches: &[Switch]) -> BTreeMap<u32, Switch> {
+    let pairs = switches
+        .iter()
+        .map(|switch| (switch.series, switch.clone()));
+    pairs.collect()
 }
 
 struct Syncing<'a> {
@@ -75,12 +89,15 @@ struct Syncing<'a> {
     renewed: &'a mut dyn FnMut(&SignIn),
     now: &'a dyn Fn() -> i64,
     has_changed_here: bool,
+    switches: Option<BTreeMap<u32, Switch>>,
 }
 
 impl Syncing<'_> {
     fn run(&mut self) -> Result<(), SyncError> {
         let answer = self.account.everything(&self.sign_in)?;
+        let switches = by_series(&answer.switches);
         let everything = self.value_of(answer);
+        self.switches = everything.can_notify.then_some(switches);
 
         let mut sending =
             Sending::of(self.join(None, &everything.titles, everything.can_remove)?);
@@ -90,6 +107,10 @@ impl Syncing<'_> {
                 break;
             }
             let answer = self.account.send(&self.sign_in, &batch)?;
+            // A series that was added just now has a switch too.
+            if let Some(switches) = &mut self.switches {
+                switches.extend(by_series(&answer.switches));
+            }
             let said = self.value_of(answer);
             let sent = batch.iter().map(|title| title.number).collect();
             sending.again(self.join(Some(&sent), &said, everything.can_remove)?);

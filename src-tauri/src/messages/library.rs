@@ -122,6 +122,8 @@ struct TitleMessage {
     added_at: i64,
     /// The viewer took it out of Continue watching.
     is_put_away: bool,
+    /// Its number in TMDB, if it is known there.
+    tmdb_id: Option<u32>,
 }
 
 #[derive(Debug, Serialize)]
@@ -323,6 +325,7 @@ impl Shown<'_> {
                 .max()
                 .unwrap_or(0),
             is_put_away: self.progress.is_put_away(key),
+            tmdb_id: about.map(|about| about.id),
         }
     }
 

@@ -8,18 +8,19 @@ import {
   newCodes,
   signIn,
   signOut,
-  signUp,
+  stopSigningIn,
   syncNow,
 } from '@/shared/bridge/account';
 import { type Problem, problemFrom } from '@/shared/bridge/library';
 import type { LibraryStore } from '@/shared/library/libraryStore';
+import { createNewsStore } from '@/shared/news/newsStore';
 
 export type AccountState = {
   /** `undefined` until Rust answers. */
   account: Account | undefined;
   /** Why Rust could not say which account there is. */
   problem: Problem | null;
-  /** The viewer sent the form, and waits for what comes of it. */
+  /** The browser is open for the viewer, and Forgaya waits for what comes of it. */
   isSigning: boolean;
   /**
    * The recovery codes that were just made, until the viewer has saved them. They come
@@ -35,8 +36,8 @@ export type AccountStore = ReturnType<typeof createAccountStore>;
 /** Has the window ask before the page is loaded anew, as F5 does. */
 const askBeforeLeaving = (event: Event) => event.preventDefault();
 
-/** The account on TrackIt, for all the pages. The library follows what it brings. */
-export function createAccountStore(library: LibraryStore) {
+/** The account on TrackIt, for all the pages. The library and the news follow what it brings. */
+export function createAccountStore(library: LibraryStore, news = createNewsStore()) {
   let state: AccountState = {
     account: undefined,
     problem: null,
@@ -53,21 +54,21 @@ export function createAccountStore(library: LibraryStore) {
     }
   };
 
-  /** Codes are on their way. For those of a new account the form has to wait too. */
-  let coming: 'withAccount' | 'alone' | null = null;
+  /** Codes are on their way. */
+  let areCodesComing = false;
 
   /** Has codes made, and keeps them until the viewer has saved them. */
-  const makeCodes = async (from: typeof coming, ask: () => Promise<string[]>) => {
-    coming = from;
+  const makeCodes = async (password: string) => {
+    areCodesComing = true;
     try {
-      const codes = await ask();
+      const codes = await newCodes(password);
       window.addEventListener('beforeunload', askBeforeLeaving);
-      change({ codes, isSigning: false });
+      change({ codes });
     } catch (thrown) {
       change({ isClosing: false });
       throw thrown;
     } finally {
-      coming = null;
+      areCodesComing = false;
     }
   };
 
@@ -84,31 +85,43 @@ export function createAccountStore(library: LibraryStore) {
       return;
     }
     if (event.kind === 'askBeforeClosing') {
-      if (state.codes !== null || coming !== null) {
+      if (state.codes !== null || areCodesComing) {
         change({ isClosing: true });
       } else {
         closeWithoutCodes();
       }
       return;
     }
+    if (event.kind === 'news') {
+      news.hear(event.news);
+      return;
+    }
+    if (event.kind === 'openNotices') {
+      news.wasOpened();
+      return;
+    }
     const { account } = event;
-    // The codes of a new account can still be on their way, and they show first.
-    const isOver = account.state !== 'signedOut' && coming !== 'withAccount';
-    change({ account, problem: null, ...(isOver ? { isSigning: false } : {}) });
+    const isIn = account.state !== 'signedOut';
+    change({ account, problem: null, ...(isIn ? { isSigning: false } : {}) });
   };
 
-  /** If it fails, it throws why, for the form to say it. */
-  const sign = async <Answer>(ask: () => Promise<Answer>) => {
+  /** If it fails, it throws why, for the page to say it. */
+  const sign = async () => {
     change({ isSigning: true });
+    let isIn = false;
     try {
-      return await ask();
-    } catch (thrown) {
-      change({ isSigning: false });
-      throw thrown;
+      isIn = await signIn();
+    } finally {
+      // Otherwise it is over when the event with the account is here.
+      if (!isIn) {
+        change({ isSigning: false });
+      }
     }
   };
 
   return {
+    news,
+
     getState: () => state,
 
     subscribe: (listener: () => void) => {
@@ -124,19 +137,17 @@ export function createAccountStore(library: LibraryStore) {
         const account = await followAccount(hear);
         // An event is newer than this answer, also when it came first.
         change({ account: state.account ?? account, problem: null });
+        news.open();
       } catch (thrown) {
         change({ problem: problemFrom(thrown) });
       }
     },
 
+    signIn: sign,
+    stopSigningIn,
+
     // The password goes through here to Rust, and is never put in the state.
-
-    signIn: (email: string, password: string) => sign(() => signIn(email, password)),
-
-    signUp: (email: string, password: string) =>
-      makeCodes('withAccount', () => sign(() => signUp(email, password))),
-
-    newCodes: (password: string) => makeCodes('alone', () => newCodes(password)),
+    newCodes: makeCodes,
 
     codesAreSaved: () => {
       forgetCodes();

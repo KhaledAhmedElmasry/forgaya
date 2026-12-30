@@ -1,0 +1,154 @@
+/*
+ * What the app is made of. Glass floats over something, what is raised can be pressed or holds
+ * something, and what is sunk is on, or waits for the viewer to type or choose. Every color is
+ * mixed from the palette. The approved drawings are in docs/design.md.
+ */
+@utility glass {
+  /* What lies over words or bright pictures sets a larger `--glass-depth`, to stay easy to read. */
+  border: 1px solid --alpha(var(--color-text) / 17%);
+  background:
+    linear-gradient(
+      160deg,
+      --alpha(var(--color-text) / 15%),
+      --alpha(var(--color-text) / 4%) 38%,
+      --alpha(var(--color-deep) / 34%)
+    ),
+    --alpha(var(--color-deep) / var(--glass-depth, 0%));
+  backdrop-filter: blur(26px) saturate(1.35);
+  box-shadow:
+    0 24px 60px --alpha(var(--color-deep) / 60%),
+    inset 0 1px 0 --alpha(var(--color-text) / 30%),
+    inset 0 -1px 0 --alpha(var(--color-deep) / 40%);
+}
+
+/* The same for what is small and there many times, where the blur would cost too much. */
+@utility glass-dot {
+  border: 1px solid --alpha(var(--color-text) / 20%);
+  background: --alpha(var(--color-deep) / 72%);
+  box-shadow: inset 0 1px 0 --alpha(var(--color-text) / 26%);
+}
+
+@utility raised {
+  /* It is lighter than the page, so quiet words on it are lighter too. */
+  --color-info: color-mix(in srgb, var(--info-itself) 78%, var(--color-text));
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--color-raised) 92%, var(--color-line)),
+    var(--color-surface)
+  );
+  box-shadow:
+    7px 8px 18px --alpha(var(--color-deep) / 78%),
+    -4px -4px 12px --alpha(var(--color-line) / 34%),
+    inset 1px 1px 0 --alpha(var(--color-text) / 11%);
+}
+
+@utility sunk {
+  background: --alpha(var(--color-deep) / 55%);
+  box-shadow:
+    inset 4px 4px 9px --alpha(var(--color-deep) / 88%),
+    inset -2px -2px 6px --alpha(var(--color-line) / 55%);
+}
+
+/* The one button that a page is about. */
+@utility shines {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-main) 82%, var(--color-text)),
+    var(--color-main) 55%
+  );
+  box-shadow:
+    0 10px 26px --alpha(var(--color-main) / 30%),
+    inset 0 1px 0 --alpha(var(--color-text) / 80%),
+    inset 0 -3px 6px --alpha(var(--color-deep) / 18%);
+}
+
+/* The big picture of a page ends in the page, and is darker where words stand on it. */
+@utility big-picture {
+  mask-image: linear-gradient(
+    to top,
+    transparent,
+    --alpha(var(--color-deep) / 30%) 26%,
+    var(--color-deep) 62%
+  );
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to right,
+      --alpha(var(--color-background) / 78%) 14%,
+      --alpha(var(--color-background) / 40%) 45%,
+      transparent 72%
+    );
+    content: "";
+  }
+}
+
+/* Soft light behind the sidebar, so its glass has something to show on every page. */
+@utility glows {
+  background:
+    radial-gradient(
+      520px 420px at 60px 120px,
+      --alpha(var(--color-second) / 85%),
+      transparent 72%
+    ),
+    radial-gradient(
+      460px 420px at 170px 640px,
+      --alpha(var(--color-blue) / 70%),
+      transparent 72%
+    ),
+    radial-gradient(
+      260px 220px at 40px 420px,
+      --alpha(var(--color-main) / 34%),
+      transparent 72%
+    ),
+    radial-gradient(
+      900px 500px at calc(100% - 140px) -80px,
+      --alpha(var(--color-second) / 34%),
+      transparent 70%
+    );
+}
+
+/* A picture on the page: a shadow under it, and light on its upper edge. */
+@utility framed {
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    8px 12px 24px --alpha(var(--color-deep) / 80%),
+    -3px -3px 10px --alpha(var(--color-line) / 26%);
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow:
+      inset 0 1px 0 --alpha(var(--color-text) / 34%),
+      inset 0 0 0 1px --alpha(var(--color-text) / 9%);
+    content: "";
+    pointer-events: none;
+    transition: box-shadow 140ms;
+
+    .group:hover & {
+      box-shadow: inset 0 0 0 2px var(--color-main);
+    }
+  }
+}
+
+/* On, it is filled with the main color, and its knob is dark on the other side. */
+.switch-knob {
+  background: var(--color-info);
+  box-shadow: 2px 3px 6px var(--color-deep);
+  transition:
+    translate 180ms cubic-bezier(0.3, 1.3, 0.5, 1),
+    background-color 140ms;
+}
+
+.switch[aria-checked="true"] {
+  background: --alpha(var(--color-main) / 88%);
+  box-shadow: inset 3px 3px 7px --alpha(var(--color-deep) / 45%);
+
+  & .switch-knob {
+    background: linear-gradient(145deg, var(--color-raised), var(--color-deep));
+    translate: 24px;
+  }
+}

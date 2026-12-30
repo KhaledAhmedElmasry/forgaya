@@ -45,8 +45,8 @@ const found = (kind = 'Movies') =>
     .getAllByRole('link')
     .map((card) => card.getAttribute('aria-label'));
 
-test.each(['#/movies', '#/series/title/lanternstreet?year=2013', '#/settings'])(
-  'the bar is on every page, and the first letter opens the search: %s',
+test.each(['#/', '#/movies', '#/series'])(
+  'the bar is on every page to look through, and the first letter opens the search: %s',
   async (address) => {
     const { user, box } = await openSearch(LIBRARY, address);
 
@@ -58,6 +58,25 @@ test.each(['#/movies', '#/series/title/lanternstreet?year=2013', '#/settings'])(
     expect(box).toHaveFocus();
   },
 );
+
+test.each([
+  '#/settings',
+  '#/settings/help',
+  '#/settings/licenses',
+  '#/folders',
+  '#/series/title/lanternstreet?year=2013',
+  '#/series/match/lanternstreet?year=2013',
+])('there is no bar where nothing is looked through: %s', async (address) => {
+  rustAnswers({
+    library: () => madeUpLibrary(LIBRARY),
+    check_library: () => NOTHING_NEW,
+  });
+  openApp(address);
+
+  expect(await screen.findByRole('heading', { level: 1 })).toBeVisible();
+  expect(window.location.hash).toBe(address);
+  expect(screen.queryByRole('searchbox')).toBeNull();
+});
 
 test('without titles there is no bar', async () => {
   rustAnswers({ library: () => madeUpLibrary(), check_library: () => NOTHING_NEW });
@@ -150,24 +169,25 @@ test('another page has an empty bar, and its search starts anew', async () => {
   const { user, box } = await openSearch();
   await user.type(box, 'lantern');
 
-  await user.click(inSidebar('Settings'));
-  expect(title()).toHaveTextContent('Settings');
+  await user.click(inSidebar('Series'));
+  expect(title()).toHaveTextContent('Series');
   expect(box).toHaveValue('');
 
   await user.type(box, 'ferry');
   expect(found()).toEqual(['The Long Ferry 2019']);
   await user.keyboard('{Escape}');
-  expect(title()).toHaveTextContent('Settings');
+  expect(title()).toHaveTextContent('Series');
 });
 
-test('a title that was opened from the search has an empty bar', async () => {
+test('the bar is empty again after a page without one', async () => {
   const { user, box } = await openSearch();
-  await user.type(box, 'ferry');
+  await user.type(box, 'lantern');
 
-  await user.click(screen.getByRole('link', { name: 'The Long Ferry 2019' }));
+  await user.click(inSidebar('Settings'));
+  expect(screen.queryByRole('searchbox')).toBeNull();
+  await user.click(inSidebar('Movies'));
 
-  expect(await screen.findByRole('heading', { name: 'The Long Ferry' })).toBeVisible();
-  expect(box).toHaveValue('');
+  expect(await findBox()).toHaveValue('');
 });
 
 test('other letters start at the top of what they find', async () => {

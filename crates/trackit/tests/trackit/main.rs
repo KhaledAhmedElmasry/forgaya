@@ -8,7 +8,9 @@ mod scripted;
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use forgaya_actions::{Account, AccountError, SignIn, TitleToSend};
+use forgaya_actions::{
+    Account, AccountError, News, Notice, Permission, SignIn, SignedIn, Switch, TitleToSend, Which,
+};
 use forgaya_core::{
     AccountPlace, AccountTitle, AccountVideo, EpisodePlace, PlaceToSend, PlaybackPosition,
     TitleKind, VideoToSend,
@@ -39,35 +41,39 @@ fn refusal(code: &str, message: &str) -> String {
     format!(r#"{{"success":false,"error":{{"code":"{code}","message":"{message}"}}}}"#)
 }
 
-#[test]
-fn signing_in_sends_the_password_once_and_brings_the_cookie() {
-    let server = Scripted::with(200, COOKIE, r#"{"success":true,"data":{}}"#);
-
-    let sign_in = TrackIt::new(&server.address).sign_in(EMAIL, PASSWORD);
-
-    assert_eq!(sign_in.unwrap(), token());
-    let asked = server.asked();
-    assert_eq!(asked.len(), 1);
-    assert_eq!(asked[0].line, "POST /api/auth/login");
-    assert_eq!(asked[0].cookie, None);
-    let sent: serde_json::Value = serde_json::from_str(&asked[0].body).unwrap();
-    assert_eq!(
-        sent,
-        serde_json::json!({ "email": EMAIL, "password": PASSWORD })
-    );
+fn permission() -> Permission {
+    Permission {
+        code: "a-code".to_owned(),
+        verifier: "a-verifier".to_owned(),
+        sent_to: "http://127.0.0.1:5000/signed-in".to_owned(),
+    }
 }
 
 #[test]
-fn a_new_account_brings_its_recovery_codes() {
-    let body = r#"{"success":true,"data":{"recoveryCodes":["one-1","two-2"],"user":{}}}"#;
-    let server = Scripted::with(201, COOKIE, body);
+fn what_the_browser_brought_becomes_a_sign_in() {
+    let body = r#"{"success":true,"data":{"user":{"id":"abc1","email":"viewer@example.com","isVerified":false}}}"#;
+    let server = Scripted::with(200, COOKIE, body);
 
-    let new = TrackIt::new(&server.address).sign_up(EMAIL, PASSWORD);
-    let new = new.ok().unwrap();
+    let signed_in = TrackIt::new(&server.address).sign_in(&permission());
 
-    assert_eq!(server.asked()[0].line, "POST /api/auth/signup");
-    assert_eq!(new.sign_in, token());
-    assert_eq!(new.recovery_codes, ["one-1", "two-2"]);
+    let expected = SignedIn {
+        sign_in: token(),
+        email: EMAIL.to_owned(),
+        number: Some("abc1".to_owned()),
+        is_verified: false,
+    };
+    assert_eq!(signed_in.unwrap(), expected);
+    let asked = server.asked();
+    assert_eq!(asked.len(), 1);
+    assert_eq!(asked[0].line, "POST /api/auth/app/session");
+    assert_eq!(asked[0].cookie, None);
+    let sent: serde_json::Value = serde_json::from_str(&asked[0].body).unwrap();
+    let expected = serde_json::json!({
+        "code": "a-code",
+        "codeVerifier": "a-verifier",
+        "redirectUri": "http://127.0.0.1:5000/signed-in",
+    });
+    assert_eq!(sent, expected);
 }
 
 #[test]
@@ -313,24 +319,11 @@ fn a_renewed_sign_in_is_told() {
 fn each_problem_with_an_account_is_told_apart() {
     let limit = refusal("RATE_LIMIT_EXCEEDED", "Slow down");
     for (status, body, problem) in [
-        (
-            401,
-            refusal("UNAUTHORIZED", "No"),
-            AccountError::WrongPassword,
-        ),
-        (409, refusal("CONFLICT", "Taken"), AccountError::EmailTaken),
-        (
-            400,
-            refusal("VALIDATION_ERROR", "Use at least\\n8 letters"),
-            AccountError::Refused("Use at least8 letters".to_owned()),
-        ),
+        (403, refusal("FORBIDDEN", "Too old"), AccountError::TooLate),
         (429, limit, AccountError::TooManyTries),
         (503, String::new(), AccountError::Unreachable),
-        (
-            404,
-            "<html>".to_owned(),
-            AccountError::Strange("status 404".to_owned()),
-        ),
+        // A TrackIt that does not have the call yet.
+        (404, "<html>".to_owned(), AccountError::NotReady),
         (
             500,
             refusal("OTHER", "x"),
@@ -345,8 +338,7 @@ fn each_problem_with_an_account_is_told_apart() {
         let server = Scripted::with(status, "", &body);
         let trackit = TrackIt::new(&server.address);
 
-        assert_eq!(trackit.sign_in(EMAIL, PASSWORD), Err(problem.clone()));
-        assert_eq!(trackit.sign_up(EMAIL, PASSWORD).err(), Some(problem));
+        assert_eq!(trackit.sign_in(&permission()), Err(problem));
     }
 }
 
@@ -389,11 +381,11 @@ fn only_trackit_itself_can_end_a_sign_in() {
 #[test]
 fn nothing_is_sent_on_to_another_address() {
     let other = Scripted::with(200, COOKIE, "{}");
-    let headers = format!("Location: {}/api/auth/login\r\n", other.address);
+    let headers = format!("Location: {}/api/auth/app/session\r\n", other.address);
     for status in [301, 307, 308] {
         let server = Scripted::with(status, &headers, "");
 
-        let answer = TrackIt::new(&server.address).sign_in(EMAIL, PASSWORD);
+        let answer = TrackIt::new(&server.address).sign_in(&permission());
 
         let problem = AccountError::Strange(format!("status {status}"));
         assert_eq!(answer, Err(problem));
@@ -406,7 +398,7 @@ fn without_a_connection_it_is_not_reached() {
     let trackit = TrackIt::new("http://127.0.0.1:1");
 
     assert_eq!(
-        trackit.sign_in(EMAIL, PASSWORD),
+        trackit.sign_in(&permission()),
         Err(AccountError::Unreachable)
     );
 }
@@ -417,11 +409,16 @@ fn the_password_and_the_sign_in_are_in_no_error_and_no_log() {
     let server = Scripted::with(400, "", &words);
     let trackit = TrackIt::new(&server.address);
 
-    let error = trackit.sign_in(EMAIL, PASSWORD).unwrap_err();
+    let error = trackit.new_codes(&token(), PASSWORD).unwrap_err();
 
-    let told = format!("{error} {error:?} {trackit:?} {:?}", token());
+    let told = format!(
+        "{error} {error:?} {trackit:?} {:?} {:?}",
+        token(),
+        permission()
+    );
     assert!(!told.contains(PASSWORD), "{told}");
     assert!(!told.contains("abc.def"), "{told}");
+    assert!(!told.contains("a-code"), "{told}");
 }
 
 fn everything_with(items: &[serde_json::Value]) -> Result<Vec<u32>, AccountError> {
@@ -473,4 +470,142 @@ fn a_title_with_more_episodes_than_any_series_has_is_left_out() {
     ]);
 
     assert_eq!(titles.unwrap(), [3]);
+}
+
+fn switch(series: u32, is_on: bool, name: Option<&str>) -> Switch {
+    Switch {
+        series,
+        is_on,
+        name: name.map(str::to_owned),
+    }
+}
+
+#[test]
+fn each_series_says_whether_it_tells_of_new_episodes() {
+    let item = |more: &str| format!(r#"{{"changedAt":1,{more}}}"#);
+    let items = [
+        item(r#""tmdbId":202,"mediaType":"tv","notify":true,"title":"Northern Lights""#),
+        item(r#""tmdbId":204,"mediaType":"tv","notify":false"#),
+        item(r#""tmdbId":101,"mediaType":"movie""#),
+    ];
+    let body = format!(
+        r#"{{"success":true,"data":{{"user":{{"isVerified":true}},"canNotify":true,"items":[{}]}}}}"#,
+        items.join(",")
+    );
+    let server = Scripted::with(200, "", &body);
+
+    let answer = TrackIt::new(&server.address).everything(&token()).unwrap();
+
+    assert!(answer.value.can_notify);
+    assert_eq!(answer.value.titles.len(), 3);
+    let expected = [
+        switch(202, true, Some("Northern Lights")),
+        switch(204, false, None),
+    ];
+    assert_eq!(answer.switches, expected);
+}
+
+#[test]
+fn a_switch_is_changed_without_any_video() {
+    let item = r#"{"tmdbId":202,"mediaType":"tv","changedAt":1,"notify":false}"#;
+    for (items, now) in [(item, Some(switch(202, false, None))), ("", None)] {
+        let body = format!(r#"{{"success":true,"data":{{"items":[{items}]}}}}"#);
+        let server = Scripted::with(200, "", &body);
+        let wanted = switch(202, false, Some("Northern Lights"));
+
+        let answer = TrackIt::new(&server.address).switch(&token(), &wanted);
+
+        assert_eq!(answer, Ok(now));
+        assert_eq!(server.asked()[0].line, "POST /api/sync");
+        let sent: serde_json::Value = serde_json::from_str(&server.asked()[0].body).unwrap();
+        let expected = serde_json::json!({ "changes": [{
+            "tmdbId": 202,
+            "mediaType": "tv",
+            "title": "Northern Lights",
+            "notify": false,
+            "videos": [],
+        }] });
+        assert_eq!(sent, expected);
+    }
+}
+
+#[test]
+fn the_list_of_new_episodes_is_read() {
+    let body = r#"{"success":true,"data":{"unreadCount":71,"notifications":[
+        {"_id":"b","type":"new_episode","title":"New Episode: Northern Lights",
+         "message":"Season 2, Episode 1 is now available.","link":"/title/tv/202","tmdbId":202,
+         "seasonNumber":2,"episodeNumber":1,"episodeName":"Quiet Water","read":false,
+         "createdAt":"2026-12-30T08:00:12.034Z"},
+        {"_id":"broken"},
+        {"_id":"a","type":"system","title":"Welcome","message":"","read":true,
+         "createdAt":"2026-12-30T08:00:12.000Z"}]}}"#;
+    let server = Scripted::with(200, "", body);
+
+    let notices = TrackIt::new(&server.address).notices(&token()).unwrap();
+
+    assert_eq!(server.asked()[0].line, "GET /api/notifications");
+    assert_eq!(
+        server.asked()[0].cookie.as_deref(),
+        Some("wt_session=abc.def-123")
+    );
+    assert_eq!(notices.unread, 71);
+    let expected = [
+        Notice {
+            id: "b".to_owned(),
+            series: Some(202),
+            title: "New Episode: Northern Lights".to_owned(),
+            words: "Season 2, Episode 1 is now available.".to_owned(),
+            episode: episode(2, 1),
+            episode_name: Some("Quiet Water".to_owned()),
+            is_read: false,
+            made_at: 1_798_617_612_034,
+        },
+        Notice {
+            id: "a".to_owned(),
+            series: None,
+            title: "Welcome".to_owned(),
+            words: String::new(),
+            episode: None,
+            episode_name: None,
+            is_read: true,
+            made_at: 1_798_617_612_000,
+        },
+    ];
+    assert_eq!(notices.newest, expected);
+}
+
+#[test]
+fn notices_are_read_and_deleted_there() {
+    let these = Which::These(vec!["a".to_owned(), "b".to_owned()]);
+    let ask = |ask: &dyn Fn(&TrackIt)| {
+        let server = Scripted::with(200, "", r#"{"success":true}"#);
+        ask(&TrackIt::new(&server.address));
+        let asked = server.asked();
+        let said = asked.iter().map(|it| {
+            let body: serde_json::Value = serde_json::from_str(&it.body).unwrap();
+            format!("{} {body}", it.line)
+        });
+        said.collect::<Vec<_>>()
+    };
+
+    let read = "POST /api/notifications";
+    assert_eq!(
+        ask(&|site| site.mark_read(&token(), &these).unwrap()),
+        [
+            format!(r#"{read} {{"id":"a"}}"#),
+            format!(r#"{read} {{"id":"b"}}"#)
+        ]
+    );
+    assert_eq!(
+        ask(&|site| site.mark_read(&token(), &Which::All).unwrap()),
+        [format!("{read} {{}}")]
+    );
+    assert_eq!(
+        ask(&|site| site.delete(&token(), &these).unwrap()),
+        [r#"DELETE /api/notifications {"ids":["a","b"]}"#]
+    );
+    assert_eq!(
+        ask(&|site| site.delete(&token(), &Which::All).unwrap()),
+        [r#"DELETE /api/notifications {"all":true}"#]
+    );
 }

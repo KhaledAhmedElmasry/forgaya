@@ -9,7 +9,7 @@ mod problem;
 mod titles;
 mod updates;
 
-pub use account::{AccountEventMessage, AccountMessage, SyncMessage, TrackItPageMessage};
+pub use account::{AccountEventMessage, AccountMessage, NewsMessage, SyncMessage, WhichMessage};
 pub use folders::{CheckMessage, FoldersMessage, PickedFolderMessage, UnclearMessage};
 pub use library::{LibraryMessage, Shown};
 pub use playing::{PlayEventMessage, PlayRequestMessage, VideoKeyMessage};

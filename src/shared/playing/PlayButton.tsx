@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { useText } from '@/shared/text';
 import { Button } from '@/shared/ui/Button';
+import { Icon } from '@/shared/ui/Icon';
 import { type Playable, usePlay } from './usePlay';
 
 type PlayButtonProps = Playable & {
@@ -18,7 +19,14 @@ export function PlayButton({ children, ...video }: PlayButtonProps) {
     <span className="inline-flex flex-wrap items-center gap-x-4 gap-y-1">
       {/* Not `disabled`, because then the keyboard would lose its place. */}
       <Button ref={button} aria-disabled={isOpen} onClick={() => play()}>
-        {isOpen ? t('playing.open') : children}
+        {isOpen ? (
+          t('playing.open')
+        ) : (
+          <>
+            <Icon name="play" size={18} />
+            {children}
+          </>
+        )}
       </Button>
       {isStarted && !isOpen && (
         <button

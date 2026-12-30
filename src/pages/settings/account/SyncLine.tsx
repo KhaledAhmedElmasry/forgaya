@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
 import type { SyncState } from '@/shared/bridge/account';
 import { useProblemWords } from '@/shared/library/useProblemWords';
 import { useText } from '@/shared/text';
 import { Notice } from '@/shared/ui/Notice';
+import { useNow } from '@/shared/ui/useNow';
 
 type SyncLineProps = {
   sync: SyncState;
@@ -24,44 +24,49 @@ export function SyncLine({ sync, isAsked }: SyncLineProps) {
           </Notice>
         </div>
       )}
-      <p className="text-info">
-        {sync.state === 'running' ? t('account.syncing') : <LastSync at={sync.at} />}
+      <p className="text-info text-sm">
+        {sync.state === 'running' ? (
+          t('account.syncing')
+        ) : (
+          <LastSync at={sync.at} isSame={sync.state === 'done'} />
+        )}
       </p>
     </div>
   );
 }
 
-function LastSync({ at }: { at: number | null }) {
+type LastSyncProps = {
+  at: number | null;
+  isSame: boolean;
+};
+
+function LastSync({ at, isSame }: LastSyncProps) {
   const { t } = useText();
-  const now = useNow();
+  const since = useSince();
 
   if (at === null) {
     return t('account.notSynced');
   }
-  const minutes = Math.floor((now / 1000 - at) / 60);
-  const hours = Math.floor(minutes / 60);
-  if (minutes < 1) {
-    return t('account.syncedNow');
-  }
-  if (hours < 1) {
-    return t('account.syncedMinutes', { count: minutes });
-  }
-  return hours < 24
-    ? t('account.syncedHours', { count: hours })
-    : t('account.syncedDays', { count: Math.floor(hours / 24) });
+  const checked = since(at);
+  return isSame ? t('account.same', { checked }) : checked;
 }
 
-/** How often the words are looked at again, in milliseconds. */
-const LOOK_EVERY = 10_000;
+/** Says how long ago a time was. The words go on while they show. */
+function useSince() {
+  const { t } = useText();
+  const now = useNow();
 
-/** The time, which goes on while it shows. */
-function useNow() {
-  const [now, setNow] = useState(Date.now);
-
-  useEffect(() => {
-    const clock = setInterval(() => setNow(Date.now()), LOOK_EVERY);
-    return () => clearInterval(clock);
-  }, []);
-
-  return now;
+  return (at: number) => {
+    const minutes = Math.floor((now / 1000 - at) / 60);
+    const hours = Math.floor(minutes / 60);
+    if (minutes < 1) {
+      return t('account.syncedNow');
+    }
+    if (hours < 1) {
+      return t('account.syncedMinutes', { count: minutes });
+    }
+    return hours < 24
+      ? t('account.syncedHours', { count: hours })
+      : t('account.syncedDays', { count: Math.floor(hours / 24) });
+  };
 }

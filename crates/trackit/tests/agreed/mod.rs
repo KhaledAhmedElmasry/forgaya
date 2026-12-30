@@ -3,10 +3,11 @@
 
 use std::collections::BTreeMap;
 
-use forgaya_actions::{Account, SignIn};
-use forgaya_trackit::TrackIt;
+use forgaya_actions::SignIn;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
+
+use crate::entrance::sign_up;
 
 /// A title that is sent, as what is different from the example in `titles`.
 type Change = Map<String, Value>;
@@ -33,12 +34,9 @@ pub struct Sender {
 
 impl Sender {
     pub fn with_a_new_account(address: &str, email: &str, password: &str) -> Self {
-        let Ok(new) = TrackIt::new(address).sign_up(email, password) else {
-            panic!("{email} got no account");
-        };
         Self {
             address: address.to_owned(),
-            sign_in: new.sign_in,
+            sign_in: sign_up(address, email, password).0,
         }
     }
 
@@ -57,7 +55,7 @@ impl Sender {
         )
     }
 
-    /// The titles in the account, without the times that the website gave them.
+    /// The titles in the account, without what the website adds to them.
     fn items(&self) -> Value {
         let mut answer = ureq::get(format!("{}/api/sync", self.address))
             .header("Cookie", format!("wt_session={}", self.sign_in.as_str()))
@@ -67,7 +65,10 @@ impl Sender {
         for item in items.as_array_mut().unwrap() {
             let item = item.as_object_mut().unwrap();
             assert!(item.remove("changedAt").is_some_and(|at| at.is_i64()));
-            item.remove("addedAt");
+            // An older TrackIt does not say these.
+            for name in ["addedAt", "notify", "title", "posterPath"] {
+                item.remove(name);
+            }
         }
         items
     }

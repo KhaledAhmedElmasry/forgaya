@@ -11,7 +11,7 @@ const PICTURES = '/t/p/';
 
 /** What is drawn for each width that the app asks for. TMDB has others too. */
 const DRAWN = {
-  w342: drawPoster,
+  w500: drawPoster,
   w1280: (name: string) => drawWidePicture(name, 1280, 720),
   w300: (name: string) => drawWidePicture(name, 300, 169),
 };
@@ -71,7 +71,7 @@ function sendJson(response: ServerResponse, status: number, body: object) {
 
 const drawn = new Map<string, Buffer | null>();
 
-/** `address` is the width and the name, such as `w342/tide-2.png`. */
+/** `address` is the width and the name, such as `w500/tide-2.png`. */
 function sendPicture(response: ServerResponse, address: string) {
   const [, width = '', name = ''] = /^(w\d+)(\/.+)$/.exec(address) ?? [];
   const draw = width in DRAWN ? DRAWN[width as keyof typeof DRAWN] : () => null;

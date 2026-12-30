@@ -61,6 +61,10 @@ const cards = (list: string) =>
     list,
   );
 
+/** All cards of the page that is open. The newest come first there, which is tested elsewhere. */
+const cardsByName = async () =>
+  (await cards('main ul')).sort((one, other) => one.name.localeCompare(other.name));
+
 const withPoster = (...names: string[]): Card[] =>
   names.map((name) => ({ name, hasPoster: true }));
 const withoutPoster = (...names: string[]): Card[] =>
@@ -119,7 +123,7 @@ test('the movies have their names and posters', async () => {
   await app.open('Movies');
   await app.see('//a[@aria-label = "The Night Bakery 2023"]');
 
-  expect(await cards('main ul')).toEqual([
+  expect(await cardsByName()).toEqual([
     ...withPoster('A Thousand Kites', 'Copper Tide', 'Foggy Harbor', 'Glass Orchard'),
     ...withoutPoster('Letters to Nobody'),
     ...withPoster('Paper Lantern'),
@@ -168,7 +172,7 @@ test('the series have their posters, and the one with enough seasons is taken', 
   await app.open('Series');
   await app.see('//li[contains(., "Northern Lights") and contains(., "2015")]');
 
-  expect(await cards('main ul')).toEqual([
+  expect(await cardsByName()).toEqual([
     ...withPoster('Northern Lights'),
     ...withoutPoster('Old Riders'),
     ...withPoster('The Clockmakers', 'Tide Pool'),
@@ -288,7 +292,7 @@ test('the key is sent with questions alone, and is not in the saved data', () =>
   expect(pictures.length).toBeGreaterThan(10);
   expect(pictures.filter((address) => address.includes(MADE_UP_KEY))).toEqual([]);
   // One of each kind, in the size that the app shows it in.
-  expect(pictures).toContain('/t/p/w342/bakery-1.png');
+  expect(pictures).toContain('/t/p/w500/bakery-1.png');
   expect(pictures).toContain('/t/p/w1280/mountains-1.png');
   expect(pictures).toContain('/t/p/w300/mountains-7.png');
 
@@ -349,7 +353,7 @@ test('after a restart without TMDB, the names and posters still show', async () 
 
   await app.open('Movies');
   await app.see('//a[@aria-label = "The Night Bakery 2023"]');
-  expect(await cards('main ul')).toEqual(MATCHED);
+  expect(await cardsByName()).toEqual(MATCHED);
   await app.takePicture('tmdb-movies-offline');
 });
 
@@ -375,5 +379,5 @@ test('removing the key removes the names and posters, and the next key brings th
   await saveKey(MADE_UP_KEY);
   await app.see('//p[starts-with(., "Your key is saved")]');
   await app.open('Movies');
-  await expect.poll(() => cards('main ul'), { timeout: 25_000 }).toEqual(MATCHED);
+  await expect.poll(cardsByName, { timeout: 25_000 }).toEqual(MATCHED);
 });

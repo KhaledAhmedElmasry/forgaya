@@ -4,6 +4,7 @@ use std::fmt;
 use forgaya_core::{AccountTitle, RememberedTitle, TitleKind, VideoKey, VideoToSend, Watch};
 use thiserror::Error;
 
+use super::news::Switch;
 use crate::StoreError;
 
 /// The number of a title in the catalog.
@@ -32,12 +33,42 @@ impl fmt::Debug for SignIn {
     }
 }
 
+/// What the browser of the viewer brought back from the website. It works once, and soon
+/// not any more.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Permission {
+    pub code: String,
+    /// Shows that the one who asks is the one who sent the viewer there.
+    pub verifier: String,
+    /// The address that the website sent the browser back to.
+    pub sent_to: String,
+}
+
+/// It opens the account for a moment, so it stays out of every log too.
+impl fmt::Debug for Permission {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("Permission(hidden)")
+    }
+}
+
+/// An account that the viewer signed in to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SignedIn {
+    pub sign_in: SignIn,
+    pub email: String,
+    /// What the website calls the account.
+    pub number: Option<String>,
+    /// Whether the viewer confirmed their email.
+    pub is_verified: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum AccountError {
     #[error("the email or the password is wrong")]
     WrongPassword,
-    #[error("this email has an account already")]
-    EmailTaken,
+    /// The code of the browser is too old, or was used already.
+    #[error("the way through the browser took too long")]
+    TooLate,
     /// It holds the words of the website, such as about a password that is too short.
     #[error("the account was refused: {0}")]
     Refused(String),
@@ -59,17 +90,12 @@ pub enum AccountError {
     Strange(String),
 }
 
-/// An account that was just made.
-pub struct NewAccount {
-    pub sign_in: SignIn,
-    /// They open the account when the password is forgotten, and are given only once.
-    pub recovery_codes: Vec<String>,
-}
-
 /// An answer of the website, which may bring a new sign-in in place of an old one.
 #[derive(Debug)]
 pub struct Answer<T> {
     pub value: T,
+    /// The switches of the series that the answer is about. An older TrackIt has none.
+    pub switches: Vec<Switch>,
     pub renewed: Option<SignIn>,
 }
 
@@ -82,6 +108,9 @@ pub struct Everything {
     /// Whether the website can remove a title that Forgaya added by mistake. An older
     /// TrackIt can not.
     pub can_remove: bool,
+    /// Whether the website tells of new episodes, with a switch for each series. An older
+    /// TrackIt does not say it.
+    pub can_notify: bool,
 }
 
 /// What was watched of a title, and what the website shows about it.
@@ -99,9 +128,8 @@ pub struct TitleToSend {
 
 /// A website that keeps what the viewer watched, such as TrackIt.
 pub trait Account: Send + Sync {
-    fn sign_in(&self, email: &str, password: &str) -> Result<SignIn, AccountError>;
-
-    fn sign_up(&self, email: &str, password: &str) -> Result<NewAccount, AccountError>;
+    /// Signs in with what the browser brought.
+    fn sign_in(&self, permission: &Permission) -> Result<SignedIn, AccountError>;
 
     /// Makes new recovery codes, and the old ones stop working. The password is for that,
     /// because the codes open the account.
@@ -125,6 +153,9 @@ pub trait Account: Send + Sync {
 pub struct SavedAccount {
     /// What is remembered about titles is what this account said.
     pub email: String,
+    /// What the website calls it. An address can get a new account after the old one was
+    /// deleted. Older versions of Forgaya did not save it.
+    pub number: Option<String>,
     /// Another account is signed in, and the viewer has not said yet whether it gets what
     /// was watched here.
     pub joining: Option<String>,

@@ -20,7 +20,7 @@ export function TitleDetails({ title, facts, back, children }: TitleDetailsProps
 
   return (
     <div className="flex items-start gap-[30px]">
-      <div className="aspect-2/3 w-[200px] shrink-0 overflow-hidden rounded-card bg-surface">
+      <div className="framed aspect-2/3 w-[clamp(200px,19vw,300px)] shrink-0 rounded-item bg-surface">
         <Poster
           file={title.poster}
           icon={title.key.kind === 'movie' ? 'movies' : 'series'}
@@ -29,11 +29,11 @@ export function TitleDetails({ title, facts, back, children }: TitleDetailsProps
       <div className="min-w-0 flex-1">
         <h1
           dir="auto"
-          className="text-left font-bold text-[40px] leading-14 wrap-anywhere"
+          className="text-left font-bold text-[42px] leading-[1.15] tracking-[-0.02em] wrap-anywhere"
         >
           {title.title}
         </h1>
-        {facts !== '' && <p className="text-info">{facts}</p>}
+        {facts !== '' && <p className="mt-2 text-info">{facts}</p>}
         {title.overview !== null && (
           <p
             dir="auto"

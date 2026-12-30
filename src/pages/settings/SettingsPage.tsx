@@ -3,6 +3,7 @@ import { useText } from '@/shared/text';
 import { Page } from '@/shared/ui/Page';
 import { About } from './About';
 import { TrackItAccount } from './account/TrackItAccount';
+import { DesktopNotices } from './DesktopNotices';
 import { TmdbKey } from './TmdbKey';
 import { YourFolders } from './YourFolders';
 
@@ -15,6 +16,7 @@ export function SettingsPage() {
       {library !== undefined && <YourFolders folders={library?.folders ?? null} />}
       <TmdbKey />
       <TrackItAccount />
+      <DesktopNotices />
       <About />
     </Page>
   );

@@ -65,6 +65,7 @@ fn file_only(title: &str, year: u16, path: &str) -> Value {
         "state": "waiting",
         "fileTitle": title,
         "isPutAway": false,
+        "tmdbId": null,
         "minutes": null,
         "watch": untouched(),
         "versions": [{ "path": path, "size": 0 }],
@@ -161,6 +162,7 @@ fn from_choosing_the_folders_to_the_library_on_the_screen() {
                 "state": "waiting",
                 "fileTitle": "Tide",
                 "isPutAway": false,
+        "tmdbId": null,
                 "lastYear": null,
                 "next": { "season": 1, "episode": 1 },
                 "missing": [],
@@ -269,7 +271,7 @@ fn tmdb() -> FakeTmdb {
                 "parts": [first, second, third],
             }),
         ),
-        ("/t/p/w342/", json!("a picture")),
+        ("/t/p/w500/", json!("a picture")),
     ])
 }
 
@@ -496,7 +498,7 @@ fn removing_the_key_waits_for_a_choice_and_a_search_that_are_going_on() {
         ("/3/search/movie?query=Loose%20Ends&", |app| {
             app.search(TitleKindMessage::Movie, "Loose Ends").unwrap();
         }),
-        ("/t/p/w342/", |app| {
+        ("/t/p/w500/", |app| {
             app.match_titles(&|_| {}).unwrap();
         }),
     ];

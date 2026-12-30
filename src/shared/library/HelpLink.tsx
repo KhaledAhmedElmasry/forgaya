@@ -25,7 +25,7 @@ export function HelpLink({ isAfterOne = false }: HelpLinkProps) {
     <Link
       to="/settings/help"
       draggable={false}
-      className="flex items-center justify-between gap-6 rounded-item border border-line bg-surface px-6 py-4 font-bold hover:border-main"
+      className="presses-little flex items-center justify-between gap-6 raised rounded-item px-6 py-4 font-bold hover:brightness-125"
     >
       {isAfterOne ? t('help.more', { count }) : t('help.link', { count })}
       <span className="text-main">

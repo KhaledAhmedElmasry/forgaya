@@ -108,9 +108,11 @@ pnpm test:e2e
 The tests of playing also need VLC and ffmpeg, and python3 on Linux. Without them they are skipped,
 and say so. They play short videos to the end, so they take about 3 minutes.
 
-Linux also needs `webkit2gtk-driver`, and without a screen `xvfb-run -a pnpm test:e2e`. Windows also
-needs the [Edge driver](https://developer.microsoft.com/microsoft-edge/tools/webdriver/) that
-matches the installed Edge. Pictures of each page are saved in `tests/e2e/pictures`.
+Linux also needs `webkit2gtk-driver`, and without a screen
+`xvfb-run -a -s "-screen 0 2600x1500x24" pnpm test:e2e`. The screen has to be that large, because
+`sizes.e2e.ts` opens every page in windows from 960 to 2560 wide. Windows also needs the
+[Edge driver](https://developer.microsoft.com/microsoft-edge/tools/webdriver/) that matches the
+installed Edge. Pictures of each page are saved in `tests/e2e/pictures`.
 
 The tests make their own folders and keep their data apart. These names in the environment do this,
 and only a debug build looks for them:
@@ -121,6 +123,9 @@ and only a debug build looks for them:
 | `FORGAYA_TEST_TMDB`      | The address of the server to ask in place of TMDB, such as `http://127.0.0.1:5000`. It counts only beside the first. Without it, TMDB can not be reached |
 | `FORGAYA_TEST_TRACKIT`   | The address of the server to ask in place of TrackIt. It counts only beside the first. Without it, TrackIt can not be reached                            |
 | `FORGAYA_TEST_UNIVERSES` | The story worlds to know, in the shape of `crates/core/src/universes.txt`. It counts only beside the first. Without it, there are none                   |
+| `FORGAYA_TEST_BROWSER`   | The full path of a file that takes the address in place of the browser. It counts only beside the first. Without it, no browser opens                    |
+| `FORGAYA_TEST_DESKTOP`   | The full path of a file that takes the notifications in place of the desktop. It counts only beside the first                                            |
+| `FORGAYA_TEST_TRAY`      | Any value. Forgaya then stays open when its window closes, as on Windows, without an icon                                                                |
 | `FORGAYA_TEST_VLC`       | The full path of a program to open in place of VLC. It counts only beside the first. Without it, VLC is not there                                        |
 
 `FORGAYA_TEST_UPDATES`, `FORGAYA_TEST_UPDATE_KEY` and `FORGAYA_TEST_PROGRAM` do the same for

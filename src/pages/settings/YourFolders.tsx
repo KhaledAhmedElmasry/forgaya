@@ -13,7 +13,7 @@ export function YourFolders({ folders }: YourFoldersProps) {
 
   return (
     <Section title={t('settings.foldersTitle')}>
-      <div className="flex flex-col items-start gap-5 rounded-card bg-surface px-6 py-5">
+      <div className="flex flex-col items-start gap-5 raised rounded-card p-6">
         {folders === null ? (
           <>
             <p className="text-info">{t('settings.noFolders')}</p>

@@ -1,7 +1,6 @@
 use serde_json::{Value, json};
 
-use forgaya_actions::{Account, SignIn};
-use forgaya_trackit::TrackIt;
+use forgaya_actions::SignIn;
 use ureq::http::Response;
 use ureq::{Agent, Body};
 
@@ -14,7 +13,7 @@ pub struct Website {
 
 impl Website {
     pub fn open(address: &str, email: &str, password: &str) -> Self {
-        let sign_in = TrackIt::new(address).sign_in(email, password).unwrap();
+        let sign_in = crate::entrance::log_in(address, email, password);
         Self {
             address: address.to_owned(),
             agent: Agent::new_with_defaults(),

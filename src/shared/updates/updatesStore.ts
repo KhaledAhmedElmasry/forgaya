@@ -17,6 +17,8 @@ export type UpdatesState = {
   /** How far the download is, or `null` when nothing is installed. */
   progress: UpdateProgress | null;
   problem: Problem | null;
+  /** This version was made without updates, so there is nothing to look for. */
+  isOff: boolean;
 };
 
 export type UpdatesStore = ReturnType<typeof createUpdatesStore>;
@@ -30,6 +32,7 @@ export function createUpdatesStore() {
     isLooking: false,
     progress: null,
     problem: null,
+    isOff: false,
   };
   const listeners = new Set<() => void>();
 
@@ -52,9 +55,13 @@ export function createUpdatesStore() {
 
     /** Looks once when Forgaya opens. The viewer did not ask, so a problem stays quiet. */
     open: async () => {
-      const update = await lookForUpdate().catch(() => null);
-      if (update !== null) {
-        change({ update, isAsking: true });
+      try {
+        const update = await lookForUpdate();
+        if (update !== null) {
+          change({ update, isAsking: true });
+        }
+      } catch (thrown) {
+        change({ isOff: problemFrom(thrown).kind === 'updatesOff' });
       }
     },
 

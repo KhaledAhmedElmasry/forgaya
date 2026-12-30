@@ -1,25 +1,28 @@
 import type { ComponentProps } from 'react';
 import { Link, type LinkProps } from 'react-router';
 
-/** `danger` is for what deletes something. */
-type Look = 'main' | 'second' | 'danger';
+/** `glass` is for a button on a picture, and `danger` for what deletes something. */
+type Look = 'main' | 'second' | 'glass' | 'danger';
 
 /** A page that opens deletes nothing. */
 type LinkLook = Exclude<Look, 'danger'>;
 
 /** A place that wants all its buttons larger sets these two sizes around them. */
 const SHAPE =
-  'inline-flex min-h-(--button-height,42px) min-w-(--button-width,0) shrink-0 items-center justify-center whitespace-nowrap rounded-control px-6 font-bold disabled:cursor-default disabled:opacity-50 aria-disabled:cursor-default aria-disabled:opacity-70';
+  'presses inline-flex min-h-(--button-height,46px) min-w-(--button-width,0) shrink-0 items-center justify-center gap-2.5 whitespace-nowrap rounded-control px-6 font-bold disabled:cursor-default disabled:opacity-50 aria-disabled:cursor-default aria-disabled:opacity-70';
 
 const LOOKS: Record<Look, string> = {
-  main: 'bg-main text-deep enabled:not-aria-disabled:hover:bg-text',
-  second: 'bg-raised text-text enabled:not-aria-disabled:hover:bg-line',
-  danger: 'border border-danger text-text enabled:not-aria-disabled:hover:bg-raised',
+  main: 'shines text-deep enabled:not-aria-disabled:hover:brightness-110',
+  second: 'raised text-text enabled:not-aria-disabled:hover:brightness-125',
+  glass: 'glass text-text enabled:not-aria-disabled:hover:brightness-125',
+  danger:
+    'raised border border-danger text-text enabled:not-aria-disabled:hover:brightness-125',
 };
 
 const LINK_LOOKS: Record<LinkLook, string> = {
-  main: 'bg-main text-deep hover:bg-text',
-  second: 'bg-raised text-text hover:bg-line',
+  main: 'shines text-deep hover:brightness-110',
+  second: 'raised text-text hover:brightness-125',
+  glass: 'glass text-text hover:brightness-125',
 };
 
 type ButtonProps = Omit<ComponentProps<'button'>, 'className'> & {

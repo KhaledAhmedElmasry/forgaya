@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 
-/** As wide as the posters that the app asks for. */
+/** The size that the posters are drawn in. The real ones are wider. */
 export const WIDTH = 342;
 export const HEIGHT = 513;
 

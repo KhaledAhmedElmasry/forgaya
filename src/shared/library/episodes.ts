@@ -21,6 +21,12 @@ export const inOrder = (seasons: Season[]): Season[] => [
 export const episodesOf = ({ seasons }: Series): Episode[] =>
   seasons.flatMap(({ episodes }) => episodes);
 
+/** Every episode with its season, in the order to watch them. The specials come last. */
+export const placesOf = (series: Series) =>
+  inOrder(series.seasons).flatMap((season) =>
+    season.episodes.map((episode) => ({ season: season.number, episode })),
+  );
+
 /** One file can hold several episodes. */
 export const countEpisodes = (episodes: Numbers[]) =>
   episodes.reduce((count, { first, last }) => count + last - first + 1, 0);

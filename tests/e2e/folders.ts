@@ -24,23 +24,28 @@ export async function fillInFolders(app: AppWindow, media: string) {
   await app.see('//button[. = "Scan my folders" and not(@disabled)]');
 }
 
-/** Finds the rows of episodes that show a play button, and those that are lighter. */
-export const ROWS = `
+export type Rows = { button: string[]; lighter: string[]; next: string[] };
+
+/**
+ * The rows of episodes that show a play button, those that are lighter, and the one that is
+ * next. A row changes softly, so this waits until it has.
+ */
+export async function rowsOf(app: AppWindow) {
+  await app.page.sleep(250);
+  return app.page.executeScript<Rows>(ROWS);
+}
+
+const ROWS = `
   const numbers = (is) =>
     [...document.querySelectorAll('ol > li')]
       .filter(is)
       .map((row) => row.innerText.trim().split('\\n')[0]);
-  const color = (row) => getComputedStyle(row).backgroundColor;
-  const probe = document.body.appendChild(document.createElement('i'));
-  probe.style.background = 'var(--color-raised)';
-  const raised = color(probe);
-  probe.remove();
   return {
     button: numbers((row) => {
       const button = [...row.querySelectorAll('span[aria-hidden=true]')].find((one) => one.querySelector(':scope > svg'));
       return button !== undefined && getComputedStyle(button).opacity !== '0';
     }),
-    lighter: numbers((row) => color(row) === raised),
+    lighter: numbers((row) => getComputedStyle(row).filter !== 'none'),
     next: numbers((row) => row.hasAttribute('aria-current')),
   };
 `;

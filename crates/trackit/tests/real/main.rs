@@ -7,6 +7,8 @@ mod agreed;
 #[allow(dead_code, reason = "these stories need only a part of what it can do")]
 #[path = "../whole/computer.rs"]
 mod computer;
+#[path = "../entrance/mod.rs"]
+mod entrance;
 mod random;
 mod website;
 
@@ -20,6 +22,7 @@ use forgaya_trackit::TrackIt;
 use serde_json::json;
 
 use computer::{Computer, PASSWORD, episode, movie};
+use entrance::{log_in, sign_up};
 use website::Website;
 
 const BOATS: u32 = 101;
@@ -54,8 +57,8 @@ struct Viewer {
 impl Viewer {
     fn new() -> Option<Self> {
         let (address, email) = (address()?, new_email());
-        let new = TrackIt::new(&address).sign_up(&email, PASSWORD);
-        assert_eq!(new.ok().unwrap().recovery_codes.len(), 10);
+        let (_, codes) = sign_up(&address, &email, PASSWORD);
+        assert_eq!(codes.len(), 10);
         Some(Self {
             website: Website::open(&address, &email, PASSWORD),
             address,
@@ -105,19 +108,11 @@ fn it_answers_as_agreed() {
 }
 
 #[test]
-fn an_account_is_made_and_used_and_left() {
+fn an_account_is_used_and_left() {
     let Some(viewer) = Viewer::new() else { return };
     let trackit = TrackIt::new(&viewer.address);
 
-    let taken = trackit.sign_up(&viewer.email.to_uppercase(), PASSWORD);
-    assert_eq!(taken.err(), Some(AccountError::EmailTaken));
-    let refused = trackit.sign_up("someone@example.com", "short");
-    let words = "Password must be at least 8 characters long".to_owned();
-    assert_eq!(refused.err(), Some(AccountError::Refused(words)));
-    let wrong = trackit.sign_in(&viewer.email, "made-up-password2");
-    assert_eq!(wrong, Err(AccountError::WrongPassword));
-
-    let sign_in = trackit.sign_in(&viewer.email, PASSWORD).unwrap();
+    let sign_in = log_in(&viewer.address, &viewer.email, PASSWORD);
     let everything = trackit.everything(&sign_in).unwrap();
     assert!(!everything.value.is_verified);
     assert!(everything.value.titles.is_empty());
@@ -167,7 +162,7 @@ fn what_was_watched_before_the_first_sign_in_is_shown_on_the_website() {
 fn a_title_without_a_year_and_a_poster_is_taken() {
     let Some(viewer) = Viewer::new() else { return };
     let trackit = TrackIt::new(&viewer.address);
-    let sign_in = trackit.sign_in(&viewer.email, PASSWORD).unwrap();
+    let sign_in = log_in(&viewer.address, &viewer.email, PASSWORD);
     let title = forgaya_actions::TitleToSend {
         number: (TitleKind::Movie, BOATS),
         title: "Paper Boats".to_owned(),

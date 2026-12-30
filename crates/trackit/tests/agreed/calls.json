@@ -23,6 +23,8 @@
     "half a number": [{ "tmdbId": 1.5 }],
     "a number in words": [{ "tmdbId": "101" }],
     "neither a movie nor a series": [{ "mediaType": "movies" }],
+    "a switch for a movie": [{ "notify": true }],
+    "a switch in words": [{ "mediaType": "tv", "notify": "on" }],
     "no name": [{ "without": ["title"] }],
     "null for a name": [{ "title": null }],
     "a name of spaces": [{ "title": "  " }],

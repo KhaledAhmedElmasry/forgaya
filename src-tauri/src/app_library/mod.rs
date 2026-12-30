@@ -13,7 +13,7 @@ use forgaya_actions::{
     ProgressStore, check_library, choose_folders, saved_library,
 };
 use forgaya_core::{
-    Knowledge, Library, MissingEpisodes, Universes, arrange_movies, join_same_titles,
+    Knowledge, Library, MissingEpisodes, TitleKind, Universes, arrange_movies, join_same_titles,
 };
 use forgaya_folders::DiskFolders;
 use forgaya_store::{PosterFiles, SqliteStore};
@@ -118,6 +118,14 @@ impl AppLibrary {
                 .map(UnclearMessage::from)
                 .collect(),
         }))
+    }
+
+    /// The file of the poster of a series, by its number in TMDB.
+    pub fn poster_of(&self, series: u32) -> Option<PathBuf> {
+        let catalog = self.store().ok()?.catalog().ok()?;
+        let about = catalog.titles.get(&(TitleKind::Series, series))?;
+        let posters = self.posters.list().ok()?;
+        posters.file(about.value.poster.as_ref())
     }
 
     /// Lists the folders to choose from in a main folder.

@@ -25,7 +25,7 @@ export function SubfolderChoice({
         {subfolders.map((subfolder) => (
           <label
             key={subfolder}
-            className="flex items-center gap-3 rounded-item border border-line bg-surface px-4 py-3 wrap-anywhere has-enabled:hover:bg-raised has-checked:border-main has-checked:bg-main/14 has-disabled:opacity-40"
+            className="flex items-center gap-3 presses raised rounded-item px-4 py-3 wrap-anywhere has-enabled:hover:brightness-115 has-checked:text-main has-checked:outline-2 has-checked:outline-main has-disabled:opacity-40"
           >
             <input
               type="radio"

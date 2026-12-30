@@ -3,8 +3,8 @@ import { Link } from 'react-router';
 import { Icon } from '@/shared/ui/Icon';
 import { useRoom } from './useRoom';
 
-const CARD = 146;
-const GAP = 16;
+const CARD = 168;
+const GAP = 24;
 
 type ShelfProps<Item> = {
   title: string;
@@ -23,12 +23,12 @@ export function Shelf<Item>(props: ShelfProps<Item>) {
   const { ref, room } = useRoom<HTMLUListElement>(CARD, GAP);
 
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-2.5">
+    <section aria-labelledby={id} className="flex flex-col gap-4">
       <Link
         to={to}
         aria-label={toLabel}
         draggable={false}
-        className="group flex items-center gap-1.5 self-start hover:text-main"
+        className="group flex items-center gap-1.5 self-start rounded-control hover:text-main"
       >
         <h2 id={id} className="font-bold text-xl">
           {title}

@@ -24,14 +24,25 @@ pub fn start_sign_in(
     })
 }
 
-/// A new account was made with this address. If one with the same address was used here, it
-/// was deleted, and what it said is not about the new one. Otherwise its titles would look
-/// like they were removed from the new one.
-pub fn forget_deleted_account(store: &mut dyn AccountStore, email: &str) -> Result<(), StoreError> {
-    match store.account()? {
-        Some(before) if is_same_address(&before.email, email.trim()) => store.forget_titles(),
-        _ => Ok(()),
+/// Remembers what the website calls the account that is signed in. If an account with the
+/// same address was called something else, it was deleted, and what it said is not about the
+/// new one. Otherwise its titles would look like they were removed from the new one.
+pub fn tell_apart(store: &mut dyn AccountStore, number: &str) -> Result<(), StoreError> {
+    let Some(before) = store.account()?.filter(|account| account.joining.is_none()) else {
+        return Ok(());
+    };
+    if before
+        .number
+        .as_deref()
+        .is_some_and(|known| known != number)
+    {
+        store.forget_titles()?;
     }
+    store.change_account(&|account| SavedAccount {
+        number: Some(number.to_owned()),
+        ..account.unwrap_or_default()
+    })?;
+    Ok(())
 }
 
 fn is_same_address(one: &str, other: &str) -> bool {
@@ -52,6 +63,7 @@ pub fn answer_joining<S: AccountStore + ProgressStore>(
         let mut account = before.unwrap_or_default();
         if let Some(email) = account.joining.take() {
             account.email = email;
+            account.number = None;
             account.synced_at = None;
             account.starts_at = if add { 0 } else { newest };
             account.visit += 1;

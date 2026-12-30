@@ -4,7 +4,8 @@ use std::io::ErrorKind;
 use std::time::Duration;
 
 use forgaya_actions::{
-    Account, AccountError, Answer, Everything, NewAccount, SignIn, TitleNumber, TitleToSend,
+    Account, AccountError, Answer, Everything, News, Notices, Permission, SignIn, SignedIn, Switch,
+    TitleNumber, TitleToSend, Which,
 };
 use forgaya_core::AccountTitle;
 use serde::de::DeserializeOwned;
@@ -13,7 +14,9 @@ use ureq::http::Response;
 use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 use ureq::{Agent, Body};
 
-use crate::answers::{Bad, CodesAnswer, EverythingAnswer, Good, ItemsAnswer};
+use crate::answers::{
+    Bad, CodesAnswer, EverythingAnswer, Good, ItemsAnswer, NoticesAnswer, SessionAnswer,
+};
 use crate::changes::changes;
 
 /// Where TrackIt is.
@@ -25,6 +28,7 @@ const LARGEST_ANSWER: u64 = 20 * 1024 * 1024;
 /// TrackIt’s words about a problem are shown to the viewer, so they are kept short.
 const LONGEST_WORDS: usize = 200;
 const COOKIE: &str = "wt_session";
+const NOTICES: &str = "/api/notifications";
 
 /// The website TrackIt.
 pub struct TrackIt {
@@ -35,7 +39,7 @@ pub struct TrackIt {
 /// What a call is about, because the same problem means something else for each.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum About {
-    Password,
+    Browser,
     NewCodes,
     Sync,
 }
@@ -64,48 +68,31 @@ impl TrackIt {
         Self { address, agent }
     }
 
-    /// Sends the email and the password. The answer brings the sign-in as a cookie.
-    fn sign(
-        &self,
-        path: &str,
-        email: &str,
-        password: &str,
-    ) -> Result<(SignIn, Response<Body>), AccountError> {
-        let words = json!({ "email": email, "password": password });
-        let answer = self
-            .agent
-            .post(self.at(path))
-            .send_json(&words)
-            .map_err(|error| problem_of(&error))?;
-        let answer = accepted(answer, About::Password).map_err(|problem| match problem {
-            // TrackIt never says it, but nobody can promise that for it.
-            AccountError::Refused(words) if !password.is_empty() && words.contains(password) => {
-                AccountError::Refused(String::new())
-            }
-            problem => problem,
-        })?;
-        let sign_in = sign_in_of(&answer)
-            .ok_or_else(|| AccountError::Strange("no sign-in came with it".to_owned()))?;
-        Ok((sign_in, answer))
-    }
-
     fn at(&self, path: &str) -> String {
         format!("{}{path}", self.address)
     }
 }
 
 impl Account for TrackIt {
-    fn sign_in(&self, email: &str, password: &str) -> Result<SignIn, AccountError> {
-        let (sign_in, _) = self.sign("/api/auth/login", email, password)?;
-        Ok(sign_in)
-    }
-
-    fn sign_up(&self, email: &str, password: &str) -> Result<NewAccount, AccountError> {
-        let (sign_in, answer) = self.sign("/api/auth/signup", email, password)?;
-        let CodesAnswer { recovery_codes } = data_of(answer)?;
-        Ok(NewAccount {
+    fn sign_in(&self, permission: &Permission) -> Result<SignedIn, AccountError> {
+        let answer = self
+            .agent
+            .post(self.at("/api/auth/app/session"))
+            .send_json(json!({
+                "code": permission.code,
+                "codeVerifier": permission.verifier,
+                "redirectUri": permission.sent_to,
+            }))
+            .map_err(|error| problem_of(&error))?;
+        let answer = accepted(answer, About::Browser)?;
+        let sign_in = sign_in_of(&answer)
+            .ok_or_else(|| AccountError::Strange("no sign-in came with it".to_owned()))?;
+        let SessionAnswer { user } = data_of(answer)?;
+        Ok(SignedIn {
             sign_in,
-            recovery_codes,
+            email: user.email,
+            number: user.id,
+            is_verified: user.is_verified,
         })
     }
 
@@ -125,7 +112,13 @@ impl Account for TrackIt {
                 }
                 _ => AccountError::MaybeDone,
             })?;
-        let answer = accepted(answer, About::NewCodes)?;
+        let answer = accepted(answer, About::NewCodes).map_err(|problem| match problem {
+            // TrackIt never says it, but nobody can promise that for it.
+            AccountError::Refused(words) if !password.is_empty() && words.contains(password) => {
+                AccountError::Refused(String::new())
+            }
+            problem => problem,
+        })?;
         let codes: CodesAnswer = data_of(answer).map_err(|_| AccountError::MaybeDone)?;
         Ok(codes.recovery_codes)
     }
@@ -148,9 +141,12 @@ impl Account for TrackIt {
             .call()
             .map_err(|error| problem_of(&error))?;
         let answer = accepted(answer, About::Sync)?;
+        let renewed = sign_in_of(&answer).filter(|new| new != sign_in);
+        let everything: EverythingAnswer = data_of(answer)?;
         Ok(Answer {
-            renewed: sign_in_of(&answer).filter(|new| new != sign_in),
-            value: data_of::<EverythingAnswer>(answer)?.into(),
+            renewed,
+            switches: everything.switches(),
+            value: everything.into(),
         })
     }
 
@@ -166,10 +162,78 @@ impl Account for TrackIt {
             .send_json(changes(titles))
             .map_err(|error| problem_of(&error))?;
         let answer = accepted(answer, About::Sync)?;
+        let renewed = sign_in_of(&answer).filter(|new| new != sign_in);
+        let items: ItemsAnswer = data_of(answer)?;
         Ok(Answer {
-            renewed: sign_in_of(&answer).filter(|new| new != sign_in),
-            value: data_of::<ItemsAnswer>(answer)?.into_titles(),
+            renewed,
+            switches: items.switches(),
+            value: items.into_titles(),
         })
+    }
+}
+
+impl News for TrackIt {
+    fn notices(&self, sign_in: &SignIn) -> Result<Notices, AccountError> {
+        let answer = self
+            .agent
+            .get(self.at(NOTICES))
+            .header("Cookie", cookie_of(sign_in))
+            .call()
+            .map_err(|error| problem_of(&error))?;
+        let answer: NoticesAnswer = data_of(accepted(answer, About::Sync)?)?;
+        Ok(answer.into())
+    }
+
+    /// TrackIt takes one at a time, or all.
+    fn mark_read(&self, sign_in: &SignIn, which: &Which) -> Result<(), AccountError> {
+        let bodies = match which {
+            Which::All => vec![json!({})],
+            Which::These(ids) => ids.iter().map(|id| json!({ "id": id })).collect(),
+        };
+        for body in bodies {
+            let answer = self
+                .agent
+                .post(self.at(NOTICES))
+                .header("Cookie", cookie_of(sign_in))
+                .send_json(body)
+                .map_err(|error| problem_of(&error))?;
+            accepted(answer, About::Sync)?;
+        }
+        Ok(())
+    }
+
+    fn delete(&self, sign_in: &SignIn, which: &Which) -> Result<(), AccountError> {
+        let body = match which {
+            Which::All => json!({ "all": true }),
+            Which::These(ids) => json!({ "ids": ids }),
+        };
+        let answer = self
+            .agent
+            .delete(self.at(NOTICES))
+            .header("Cookie", cookie_of(sign_in))
+            .force_send_body()
+            .send_json(body)
+            .map_err(|error| problem_of(&error))?;
+        accepted(answer, About::Sync).map(drop)
+    }
+
+    fn switch(&self, sign_in: &SignIn, switch: &Switch) -> Result<Option<Switch>, AccountError> {
+        let answer = self
+            .agent
+            .post(self.at("/api/sync"))
+            .header("Cookie", cookie_of(sign_in))
+            .send_json(json!({ "changes": [{
+                "tmdbId": switch.series,
+                "mediaType": "tv",
+                // TrackIt knows the name already, but refuses a title without one.
+                "title": switch.name.as_deref().unwrap_or("Series"),
+                "notify": switch.is_on,
+                "videos": [],
+            }] }))
+            .map_err(|error| problem_of(&error))?;
+        let items: ItemsAnswer = data_of(accepted(answer, About::Sync)?)?;
+        let mut switches = items.switches().into_iter();
+        Ok(switches.find(|now| now.series == switch.series))
     }
 }
 
@@ -235,15 +299,13 @@ fn accepted(mut answer: Response<Body>, about: About) -> Result<Response<Body>, 
     });
 
     Err(match (about, code.as_str(), status) {
-        (About::Password, "UNAUTHORIZED", _) | (About::NewCodes, "WRONG_PASSWORD", _) => {
-            AccountError::WrongPassword
-        }
-        (About::Password, "CONFLICT", _) => AccountError::EmailTaken,
-        (About::Password | About::NewCodes, "VALIDATION_ERROR", _) => AccountError::Refused(words),
-        (About::Password | About::NewCodes, "RATE_LIMIT_EXCEEDED", _)
-        | (About::Password | About::NewCodes, _, 429) => AccountError::TooManyTries,
+        (About::NewCodes, "WRONG_PASSWORD", _) => AccountError::WrongPassword,
+        (About::NewCodes, "VALIDATION_ERROR", _) => AccountError::Refused(words),
+        (About::Browser, "FORBIDDEN", _) => AccountError::TooLate,
+        (About::Browser | About::NewCodes, "RATE_LIMIT_EXCEEDED", _)
+        | (About::Browser | About::NewCodes, _, 429) => AccountError::TooManyTries,
         (About::NewCodes | About::Sync, "UNAUTHORIZED", 401) => AccountError::Ended,
-        (About::NewCodes | About::Sync, _, 404) => AccountError::NotReady,
+        (_, _, 404) => AccountError::NotReady,
         (About::NewCodes, ..) => AccountError::MaybeDone,
         (_, _, 429 | 502..=504) => AccountError::Unreachable,
         _ => AccountError::Strange(format!("status {status}")),

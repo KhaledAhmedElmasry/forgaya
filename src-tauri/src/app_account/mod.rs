@@ -2,32 +2,35 @@
 //!
 //! Nothing in the app waits for it. Playing and marking only say that something changed.
 
+mod news;
 mod runner;
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use forgaya_actions::{
-    Account, AccountError, AccountStore, KeyVault, SavedAccount, SignIn, SyncEnd, SyncError,
-    answer_joining, end_sign_in, forget_deleted_account, start_sign_in, sync,
+    Account, AccountError, AccountStore, KeyVault, SavedAccount, SignIn, SignedIn, SyncEnd,
+    SyncError, answer_joining, end_sign_in, start_sign_in, sync, tell_apart,
 };
 use forgaya_store::SqliteStore;
 use forgaya_trackit::TrackIt;
+use forgaya_trackit::browser::{Returned, Visit};
 use time::OffsetDateTime;
 
-use crate::messages::{
-    AccountEventMessage, AccountMessage, Problem, SyncMessage, TrackItPageMessage,
-};
+use crate::messages::{AccountEventMessage, AccountMessage, NewsMessage, Problem, SyncMessage};
 use runner::Runner;
 
+pub use news::Desktop;
 pub use runner::Pace;
 
 /// How long the app may stay open after its window is closed, to sync what was watched
 /// last.
 const LAST_SYNC: Duration = Duration::from_secs(10);
+/// How long the viewer has for signing in on the website.
+const BROWSER_WITHIN: Duration = Duration::from_mins(10);
 
 /// What is different between the real app and one in a test.
 pub struct AccountParts {
@@ -38,6 +41,8 @@ pub struct AccountParts {
     /// Where TrackIt is.
     pub address: String,
     pub pace: Pace,
+    /// Shows new notices on the desktop.
+    pub desktop: Desktop,
 }
 
 /// Every copy of it is about the same account.
@@ -51,6 +56,14 @@ struct Shared {
     /// Held while someone signs in or out, so what is in the vault and what is saved always
     /// go together.
     signing: Mutex<()>,
+    /// Goes up whenever the viewer goes to the browser or gives that up, so only the last
+    /// time counts.
+    asking: AtomicU64,
+    /// Held while the news are read and saved, but not while the website is asked.
+    news: Mutex<()>,
+    /// Goes up when the viewer changes something in the news. What the website said before
+    /// that is too old then.
+    news_changes: AtomicU64,
     /// Why the last sync failed.
     problem: Mutex<Option<Problem>>,
     /// Recovery codes that the viewer has not saved yet, or that are on their way.
@@ -66,6 +79,7 @@ struct Listeners {
     all: Vec<Listener>,
     /// What they know already.
     told: Option<AccountMessage>,
+    told_news: Option<NewsMessage>,
 }
 
 impl AppAccount {
@@ -75,6 +89,9 @@ impl AppAccount {
             runner: Runner::new(parts.pace),
             parts,
             signing: Mutex::default(),
+            asking: AtomicU64::default(),
+            news: Mutex::default(),
+            news_changes: AtomicU64::default(),
             problem: Mutex::default(),
             has_new_codes: AtomicBool::default(),
             listeners: Mutex::default(),
@@ -103,29 +120,42 @@ impl AppAccount {
         self.codes_are_saved();
         listeners.all.push(Box::new(listener));
         listeners.told = Some(account.clone());
+        // They ask for the news themselves.
+        listeners.told_news = None;
         Ok(account)
     }
 
-    pub fn sign_in(&self, email: &str, password: &str) -> Result<(), Problem> {
-        let _signing = locked(&self.0.signing);
-        let sign_in = self.0.trackit.sign_in(email.trim(), password)?;
-        // Until TrackIt says something else, there is nothing to remind of.
-        self.0.keep(email, &sign_in, true)
-    }
-
-    /// Makes an account and signs in. The answer is its recovery codes, which nobody can
-    /// ask for again. So they come also if it could not be signed in here.
-    pub fn sign_up(&self, email: &str, password: &str) -> Result<Vec<String>, Problem> {
-        let _signing = locked(&self.0.signing);
-        // If one of these can not be used, it is better to know before there is an account.
-        let mut store = self.0.store()?;
+    /// Signs in with the browser of the viewer. `open` shows a page in it. The answer comes
+    /// when the viewer is back, and is `false` when they gave up here or there.
+    pub fn sign_in(&self, open: impl Fn(&str) -> bool) -> Result<bool, Problem> {
+        let turn = self.0.asking.fetch_add(1, Ordering::SeqCst) + 1;
+        // If one of these can not be used, it is better to know before the browser opens.
+        self.0.store()?;
         self.0.parts.vault.key()?;
 
+        let visit = Visit::begin(&self.0.parts.address).map_err(|_| Problem::BrowserUnusable)?;
+        if !open(&visit.page()) {
+            return Err(Problem::BrowserUnusable);
+        }
+        let goes_on = || self.0.asking.load(Ordering::SeqCst) == turn;
+        let (permission, browser) = match visit.wait(Instant::now() + BROWSER_WITHIN, goes_on) {
+            Returned::Allowed(permission, browser) => (permission, browser),
+            Returned::Refused | Returned::Nobody => return Ok(false),
+        };
+
+        let _signing = locked(&self.0.signing);
         let trackit = &self.0.trackit;
-        let new = self.ask_for_codes(|| trackit.sign_up(email.trim(), password))?;
-        let _ = forget_deleted_account(&mut store, email);
-        let _ = self.0.keep(email, &new.sign_in, false);
-        Ok(new.recovery_codes)
+        let kept = trackit
+            .sign_in(&permission)
+            .map_err(Problem::from)
+            .and_then(|signed_in| self.0.keep(&signed_in));
+        browser.show_end(kept.is_ok());
+        kept.map(|()| true)
+    }
+
+    /// Nobody waits for the browser any more. A page that is still open there leads nowhere.
+    pub fn stop_signing_in(&self) {
+        self.0.asking.fetch_add(1, Ordering::SeqCst);
     }
 
     /// Makes new recovery codes for the account that is signed in. The old ones stop
@@ -138,13 +168,7 @@ impl AppAccount {
         };
         codes.map_err(|error| match error {
             AccountError::NotReady => Problem::NoNewCodesYet,
-            AccountError::WrongPassword => Problem::NotYourPassword,
-            AccountError::Ended => {
-                let ended = self.0.end(visit);
-                self.0.tell();
-                ended.err().unwrap_or_else(|| error.into())
-            }
-            error => error.into(),
+            error => self.0.problem_of(error, visit),
         })
     }
 
@@ -210,6 +234,11 @@ impl AppAccount {
         self.0.runner.ask_within(Duration::ZERO);
     }
 
+    /// The window is closed, or open again.
+    pub fn rest(&self, is_resting: bool) {
+        self.0.runner.rest(is_resting);
+    }
+
     /// Something was marked or matched. A few of these together become one sync.
     pub fn changed(&self) {
         self.0.runner.ask_within(self.0.parts.pace.after_a_mark);
@@ -231,13 +260,9 @@ impl AppAccount {
         self.0.runner.finish(LAST_SYNC);
     }
 
-    /// The address of a page of TrackIt.
-    pub fn page(&self, page: TrackItPageMessage) -> String {
-        let path = match page {
-            TrackItPageMessage::Home => "/",
-            TrackItPageMessage::ForgotPassword => "/forgot-password",
-        };
-        format!("{}{path}", self.0.parts.address)
+    /// The address of the website.
+    pub fn website(&self) -> &str {
+        &self.0.parts.address
     }
 
     /// The app can have ended right between the two halves of signing in or out. Then a
@@ -259,12 +284,25 @@ impl Shared {
     }
 
     /// Keeps a new sign-in, and syncs with it.
-    fn keep(&self, email: &str, sign_in: &SignIn, is_verified: bool) -> Result<(), Problem> {
+    fn keep(&self, signed_in: &SignedIn) -> Result<(), Problem> {
         let mut store = self.store()?;
-        self.parts.vault.save_key(sign_in.as_str())?;
-        start_sign_in(&mut store, email, is_verified)?;
+        self.parts.vault.save_key(signed_in.sign_in.as_str())?;
+        start_sign_in(&mut store, &signed_in.email, signed_in.is_verified)?;
+        if let Some(number) = &signed_in.number {
+            tell_apart(&mut store, number)?;
+        }
         self.account_changed();
         Ok(())
+    }
+
+    /// If the sign-in ended, the screens hear that too.
+    fn problem_of(&self, error: AccountError, visit: i64) -> Problem {
+        if error != AccountError::Ended {
+            return error.into();
+        }
+        let ended = self.end(visit);
+        self.tell();
+        ended.err().unwrap_or_else(|| error.into())
     }
 
     /// Someone signed in or out, or answered.
@@ -272,6 +310,7 @@ impl Shared {
         *locked(&self.problem) = None;
         self.follow_saved();
         self.tell();
+        self.tell_news();
     }
 
     /// Syncs if there is an account to sync with, and rests if not.
@@ -327,8 +366,10 @@ impl Shared {
             return self.end(visit);
         };
 
+        let changes = self.news_changes.load(Ordering::SeqCst);
         let SyncEnd {
             has_changed_here,
+            switches,
             result,
         } = sync(
             &self.trackit,
@@ -341,6 +382,8 @@ impl Shared {
         if has_changed_here {
             locked(&self.listeners).send(&AccountEventMessage::LibraryChanged);
         }
+        let result = result.and_then(|()| self.follow_news(visit, switches, changes));
+        self.tell_news();
         match result {
             Ok(()) | Err(SyncError::SignedOut) => Ok(()),
             Err(SyncError::Account(AccountError::Ended)) => self.end(visit),

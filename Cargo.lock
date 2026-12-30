@@ -896,7 +896,7 @@ checksum = "aa9a19cbb55df58761df49b23516a86d432839add4af60fc256da840f66ed35b"
 
 [[package]]
 name = "forgaya"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "forgaya-actions",
  "forgaya-core",
@@ -914,13 +914,14 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-dialog",
  "tauri-plugin-updater",
+ "tauri-winrt-notification",
  "tempfile",
  "time",
 ]
 
 [[package]]
 name = "forgaya-actions"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "forgaya-core",
  "thiserror 2.0.24",
@@ -928,7 +929,7 @@ dependencies = [
 
 [[package]]
 name = "forgaya-core"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "regex",
  "unicode-normalization",
@@ -936,7 +937,7 @@ dependencies = [
 
 [[package]]
 name = "forgaya-folders"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "forgaya-actions",
  "forgaya-core",
@@ -946,7 +947,7 @@ dependencies = [
 
 [[package]]
 name = "forgaya-speed"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "forgaya-actions",
  "forgaya-core",
@@ -962,7 +963,7 @@ dependencies = [
 
 [[package]]
 name = "forgaya-store"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "forgaya-actions",
  "forgaya-core",
@@ -973,7 +974,7 @@ dependencies = [
 
 [[package]]
 name = "forgaya-tmdb"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "forgaya-actions",
  "forgaya-core",
@@ -985,20 +986,24 @@ dependencies = [
 
 [[package]]
 name = "forgaya-trackit"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
+ "base64 0.23.1",
  "forgaya-actions",
  "forgaya-core",
  "forgaya-store",
+ "getrandom 0.4.4",
  "serde",
  "serde_json",
+ "sha2",
  "tempfile",
+ "time",
  "ureq",
 ]
 
 [[package]]
 name = "forgaya-vault"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "forgaya-actions",
  "keyring-core",
@@ -1007,7 +1012,7 @@ dependencies = [
 
 [[package]]
 name = "forgaya-vlc"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "base64 0.23.1",
  "forgaya-actions",
@@ -1022,7 +1027,7 @@ dependencies = [
 
 [[package]]
 name = "forgaya-vlc-trial"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "forgaya-actions",
  "forgaya-core",
@@ -3672,6 +3677,17 @@ dependencies = [
  "dunce",
  "embed-resource",
  "toml",
+]
+
+[[package]]
+name = "tauri-winrt-notification"
+version = "0.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8f01786b66918c193611fdfd1c75e665cdd36e3eb081bc31a8820466c2562d16"
+dependencies = [
+ "thiserror 2.0.24",
+ "windows",
+ "windows-version",
 ]
 
 [[package]]
