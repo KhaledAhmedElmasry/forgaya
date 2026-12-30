@@ -96,7 +96,12 @@ test.each(Object.entries(calls.kept))(
 
     const time = expect.any(Number);
     expect((await everything()).body.data?.items).toEqual(
-      items.map((item) => ({ ...item, addedAt: time, changedAt: time })),
+      items.map((item) => ({
+        ...item,
+        ...(item.mediaType === 'tv' ? { notify: true, title: expect.any(String) } : {}),
+        addedAt: time,
+        changedAt: time,
+      })),
     );
   },
 );
@@ -113,6 +118,7 @@ test('signing up gives ten codes and a sign-in, and an address only once', async
   expect(body.data).toEqual({
     user: { email: EMAIL, isVerified: false },
     canRemove: true,
+    canNotify: true,
     items: [],
   });
 

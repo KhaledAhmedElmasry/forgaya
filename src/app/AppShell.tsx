@@ -4,6 +4,7 @@ import { BehindContext } from '@/shared/ui/BigPicture';
 import type { LinkState } from '@/shared/visits/visit';
 import { CloseQuestion } from './CloseQuestion';
 import { NextEpisode } from './NextEpisode';
+import { OpenedFromDesktop } from './OpenedFromDesktop';
 import { PageFrame, type Visits } from './PageFrame';
 import { PlayingBar } from './PlayingBar';
 import { ProblemNotice } from './ProblemNotice';
@@ -64,6 +65,7 @@ export function AppShell() {
         <NextEpisode />
         <UpdateQuestion />
         <CloseQuestion />
+        <OpenedFromDesktop />
       </div>
     </BehindContext>
   );

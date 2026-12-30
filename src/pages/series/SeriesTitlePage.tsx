@@ -17,6 +17,7 @@ import { WayBack } from '@/shared/library/WayBack';
 import { MarkSeriesButton } from '@/shared/playing/MarkSeriesButton';
 import { useText } from '@/shared/text';
 import { useKept } from '@/shared/visits/visit';
+import { NotifySwitch } from './NotifySwitch';
 import { PlaySeries } from './PlaySeries';
 import { SeasonChoice } from './SeasonChoice';
 import { SeasonPart } from './SeasonPart';
@@ -61,6 +62,7 @@ function SeriesDetails({ series }: SeriesDetailsProps) {
         back={<WayBack to="/series">{t('series.all')}</WayBack>}
       >
         <Progress series={series} />
+        <NotifySwitch series={series} />
       </TitleDetails>
       {open && (
         <div className="flex flex-col gap-5">

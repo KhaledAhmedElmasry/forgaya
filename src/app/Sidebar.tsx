@@ -1,11 +1,13 @@
 import { type RefObject, useLayoutEffect, useRef } from 'react';
 import { NavLink } from 'react-router';
+import { useNews } from '@/shared/news/NewsContext';
 import { useText } from '@/shared/text';
 import { Icon, type IconName } from '@/shared/ui/Icon';
 import { Logo } from '@/shared/ui/Logo';
 
 export function Sidebar() {
   const { t } = useText();
+  const { news } = useNews();
   const place = useRef<number | null>(null);
 
   return (
@@ -19,6 +21,13 @@ export function Sidebar() {
       <SidebarLink to="/" icon="home" label={t('sidebar.home')} place={place} />
       <SidebarLink to="/movies" icon="movies" label={t('sidebar.movies')} place={place} />
       <SidebarLink to="/series" icon="series" label={t('sidebar.series')} place={place} />
+      <SidebarLink
+        to="/notifications"
+        icon="bell"
+        label={t('sidebar.notifications')}
+        count={news?.unread}
+        place={place}
+      />
       <div className="flex-1" />
       <SidebarLink
         to="/settings"
@@ -34,13 +43,15 @@ type SidebarLinkProps = {
   to: string;
   icon: IconName;
   label: string;
+  /** How many new things are there. */
+  count?: number | undefined;
   place: Place;
 };
 
 /** How far down the page that is open stands in the sidebar. */
 type Place = RefObject<number | null>;
 
-function SidebarLink({ to, icon, label, place }: SidebarLinkProps) {
+function SidebarLink({ to, icon, label, count = 0, place }: SidebarLinkProps) {
   return (
     <NavLink
       to={to}
@@ -54,9 +65,22 @@ function SidebarLink({ to, icon, label, place }: SidebarLinkProps) {
             <Icon name={icon} />
           </span>
           {label}
+          {count > 0 && <Count>{count}</Count>}
         </>
       )}
     </NavLink>
+  );
+}
+
+/** The number shows at most two signs, and a screen reader says all of it. */
+function Count({ children: count }: { children: number }) {
+  const { t } = useText();
+
+  return (
+    <span className="absolute right-2 flex h-[21px] min-w-[21px] animate-pop items-center justify-center rounded-full bg-main px-1.5 font-bold text-[13px] text-deep">
+      <span aria-hidden="true">{count > 99 ? '99+' : count}</span>
+      <span className="sr-only">{t('sidebar.unread', { count })}</span>
+    </span>
   );
 }
 

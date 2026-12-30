@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
 import type { SyncState } from '@/shared/bridge/account';
 import { useProblemWords } from '@/shared/library/useProblemWords';
 import { useText } from '@/shared/text';
 import { Notice } from '@/shared/ui/Notice';
+import { useNow } from '@/shared/ui/useNow';
 
 type SyncLineProps = {
   sync: SyncState;
@@ -69,19 +69,4 @@ function useSince() {
       ? t('account.syncedHours', { count: hours })
       : t('account.syncedDays', { count: Math.floor(hours / 24) });
   };
-}
-
-/** How often the words are looked at again, in milliseconds. */
-const LOOK_EVERY = 10_000;
-
-/** The time, which goes on while it shows. */
-function useNow() {
-  const [now, setNow] = useState(Date.now);
-
-  useEffect(() => {
-    const clock = setInterval(() => setNow(Date.now()), LOOK_EVERY);
-    return () => clearInterval(clock);
-  }, []);
-
-  return now;
 }

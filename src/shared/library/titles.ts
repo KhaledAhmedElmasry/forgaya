@@ -30,6 +30,13 @@ export function findTitle(
   return titles.find(({ key }) => key.name === name && key.year === year);
 }
 
+/** The series of the viewer with this number in TMDB. */
+export const seriesWithNumber = (
+  library: Library | null | undefined,
+  number: number | null,
+) =>
+  number === null ? undefined : library?.series.find(({ tmdbId }) => tmdbId === number);
+
 /** The title of the same kind that has a file of this one. */
 export function findWithFileOf({ movies, series }: Library, title: Movie | Series) {
   const paths = new Set(pathsOf(title));

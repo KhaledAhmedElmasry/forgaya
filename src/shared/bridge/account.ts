@@ -1,5 +1,6 @@
 import { Channel, invoke } from '@tauri-apps/api/core';
 import type { Problem } from './library';
+import type { News } from './news';
 
 // The same shapes are written in Rust in `src-tauri/src/messages`.
 
@@ -47,7 +48,10 @@ export type AccountEvent =
   /** A sync brought something new, so the library has to be loaded again. */
   | { kind: 'libraryChanged' }
   /** The viewer closes the window, and it stays open while they may lose codes. */
-  | { kind: 'askBeforeClosing' };
+  | { kind: 'askBeforeClosing' }
+  | { kind: 'news'; news: News }
+  /** The viewer pressed a notification of Windows. */
+  | { kind: 'openNotices' };
 
 /** Gives the account as it is now. Every change after that comes as an event. */
 export function followAccount(onEvent: (event: AccountEvent) => void) {

@@ -13,6 +13,7 @@ import {
 } from '@/shared/bridge/account';
 import { type Problem, problemFrom } from '@/shared/bridge/library';
 import type { LibraryStore } from '@/shared/library/libraryStore';
+import { createNewsStore } from '@/shared/news/newsStore';
 
 export type AccountState = {
   /** `undefined` until Rust answers. */
@@ -35,8 +36,8 @@ export type AccountStore = ReturnType<typeof createAccountStore>;
 /** Has the window ask before the page is loaded anew, as F5 does. */
 const askBeforeLeaving = (event: Event) => event.preventDefault();
 
-/** The account on TrackIt, for all the pages. The library follows what it brings. */
-export function createAccountStore(library: LibraryStore) {
+/** The account on TrackIt, for all the pages. The library and the news follow what it brings. */
+export function createAccountStore(library: LibraryStore, news = createNewsStore()) {
   let state: AccountState = {
     account: undefined,
     problem: null,
@@ -91,6 +92,14 @@ export function createAccountStore(library: LibraryStore) {
       }
       return;
     }
+    if (event.kind === 'news') {
+      news.hear(event.news);
+      return;
+    }
+    if (event.kind === 'openNotices') {
+      news.wasOpened();
+      return;
+    }
     const { account } = event;
     const isIn = account.state !== 'signedOut';
     change({ account, problem: null, ...(isIn ? { isSigning: false } : {}) });
@@ -111,6 +120,8 @@ export function createAccountStore(library: LibraryStore) {
   };
 
   return {
+    news,
+
     getState: () => state,
 
     subscribe: (listener: () => void) => {
@@ -126,6 +137,7 @@ export function createAccountStore(library: LibraryStore) {
         const account = await followAccount(hear);
         // An event is newer than this answer, also when it came first.
         change({ account: state.account ?? account, problem: null });
+        news.open();
       } catch (thrown) {
         change({ problem: problemFrom(thrown) });
       }

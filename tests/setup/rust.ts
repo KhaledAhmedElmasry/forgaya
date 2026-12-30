@@ -10,8 +10,18 @@ import type {
   Title,
   Watch,
 } from '@/shared/bridge/library';
+import type { News } from '@/shared/bridge/news';
 
 type Answer = (args: unknown) => unknown;
+
+/** As without an account. */
+export const NO_NEWS: News = {
+  canNotify: false,
+  unread: 0,
+  notices: [],
+  switches: [],
+  isOnDesktop: true,
+};
 
 /** An app that was just installed: it runs, and no folders are chosen. */
 const NEW_APP: Record<string, Answer> = {
@@ -19,6 +29,7 @@ const NEW_APP: Record<string, Answer> = {
   library: () => null,
   has_tmdb_key: () => false,
   follow_account: () => ({ state: 'signedOut', hasEnded: false }),
+  news: () => NO_NEWS,
   episode_overviews: () => [],
   codes_are_saved: () => undefined,
   look_for_update: () => null,

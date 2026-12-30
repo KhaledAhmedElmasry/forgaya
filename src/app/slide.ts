@@ -4,7 +4,7 @@ export type Slide = 'forward' | 'back' | 'still';
 const SEARCH = '/search';
 
 /** The parts of the app, in the order of the sidebar. */
-const PARTS = ['', 'movies', 'series', 'settings'];
+const PARTS = ['', 'movies', 'series', 'notifications', 'settings'];
 
 const partsOf = (path: string) =>
   // The folders are chosen from Settings.

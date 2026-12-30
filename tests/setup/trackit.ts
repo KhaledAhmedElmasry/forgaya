@@ -1,6 +1,7 @@
 import type { Channel } from '@tauri-apps/api/core';
 import { act } from '@testing-library/react';
 import type { Account, AccountEvent, SyncState } from '@/shared/bridge/account';
+import type { News } from '@/shared/bridge/news';
 
 /** Only addresses that nobody can have. */
 export const EMAIL = 'viewer@example.com';
@@ -47,6 +48,8 @@ export function madeUpAccount(first: Account = SIGNED_OUT) {
     },
     becomes: (account: Account) => tell({ kind: 'account', account }),
     changesLibrary: () => tell({ kind: 'libraryChanged' }),
+    tellsNews: (news: News) => tell({ kind: 'news', news }),
+    opensNotices: () => tell({ kind: 'openNotices' }),
     asksBeforeClosing: () => tell({ kind: 'askBeforeClosing' }),
   };
 }

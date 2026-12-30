@@ -25,10 +25,14 @@ export type Change = {
   videos: Video[];
   /** The title goes after that, if nothing is left in it. */
   remove?: boolean;
+  /** Turns the switch of a series for new episodes. */
+  notify?: boolean;
 };
 
 /** A title in an account. A test may change it. */
-type Item = Omit<Change, 'videos' | 'remove'> & {
+type Item = Omit<Change, 'videos' | 'remove' | 'notify'> & {
+  /** The website tells of new episodes. */
+  notify: boolean;
   addedAt: number;
   changedAt: number;
   /** The videos that are watched, by `season:episode`. A movie has one, by `''`. */
@@ -46,6 +50,21 @@ type User = {
   recoveryCodes: string[];
   signIns: SignIn[];
   items: Map<string, Item>;
+  /** The oldest first. */
+  notices: WebNotice[];
+};
+
+/** A new episode in the list of the website. */
+type WebNotice = {
+  _id: string;
+  title: string;
+  message: string;
+  tmdbId: number;
+  seasonNumber: number;
+  episodeNumber: number;
+  episodeName: string;
+  read: boolean;
+  createdAt: string;
 };
 
 type ItemState = 'watched' | 'currentlyWatching' | 'wantToWatch';
@@ -130,6 +149,12 @@ export async function startFakeTrackIt(): Promise<FakeTrackIt> {
         return withUser(users, cookie, everything);
       case 'POST /api/sync':
         return withUser(users, cookie, (user) => save(user, changes));
+      case 'GET /api/notifications':
+        return withUser(users, cookie, newestNotices);
+      case 'POST /api/notifications':
+        return withUser(users, cookie, (user) => readNotices(user, body));
+      case 'DELETE /api/notifications':
+        return withUser(users, cookie, (user) => deleteNotices(user, body));
       default:
         return NOT_THERE;
     }
@@ -248,6 +273,7 @@ const newUser = (email: string, password: string, isVerified: boolean): User => 
   recoveryCodes: [],
   signIns: [],
   items: new Map(),
+  notices: [],
 });
 
 function giveCodes(user: User) {
@@ -395,6 +421,7 @@ const everything = ({ email, isVerified, items }: User) =>
   success({
     user: { email, isVerified },
     canRemove: true,
+    canNotify: true,
     items: [...items.values()].map(itemForApp),
   });
 
@@ -409,7 +436,7 @@ function episodeOf(id: string): Partial<Episode> {
 }
 
 function itemForApp(item: Item) {
-  const { tmdbId, mediaType, addedAt, changedAt, watched, places } = item;
+  const { tmdbId, mediaType, addedAt, changedAt, watched, places, notify, title } = item;
   const seasons = new Map<number, number[]>();
   for (const id of watched) {
     const { season, episode } = episodeOf(id);
@@ -427,6 +454,7 @@ function itemForApp(item: Item) {
       .sort(([one], [other]) => one - other)
       .map(([season, episodes]) => ({ season, ranges: rangesOf(episodes) })),
     positions: [...places].map(([id, place]) => ({ ...episodeOf(id), ...place })),
+    ...(mediaType === 'tv' ? { notify, title } : {}),
   };
 }
 
@@ -469,8 +497,9 @@ const isText = (value: unknown, least: number, most: number) =>
   typeof value === 'string' && value.length <= most && value.trim().length >= least;
 
 function isChange(value: unknown): value is Change {
-  const { tmdbId, mediaType, title, posterPath, yearRange, videos, remove } = (value ??
-    {}) as Partial<Change>;
+  const change = (value ?? {}) as Partial<Change>;
+  const { tmdbId, mediaType, title, posterPath, yearRange, videos, remove, notify } =
+    change;
   return (
     isWhole(tmdbId, 1) &&
     (mediaType === 'movie' || mediaType === 'tv') &&
@@ -479,7 +508,8 @@ function isChange(value: unknown): value is Change {
     (yearRange === undefined || isText(yearRange, 0, 50)) &&
     (remove === undefined || typeof remove === 'boolean') &&
     Array.isArray(videos) &&
-    videos.length >= 1 &&
+    (videos.length >= 1 || notify !== undefined) &&
+    (notify === undefined || (typeof notify === 'boolean' && mediaType === 'tv')) &&
     (mediaType === 'tv' || videos.length === 1) &&
     videos.every((video) => isVideo(video, mediaType))
   );
@@ -499,10 +529,14 @@ function isVideo(value: unknown, mediaType: MediaType) {
   );
 }
 
-function saveTitle(user: User, { videos, remove, ...title }: Change): Item | null {
+function saveTitle(
+  user: User,
+  { videos, remove, notify, ...title }: Change,
+): Item | null {
   const id = idOf(title.mediaType, title.tmdbId);
   const item = user.items.get(id) ?? newItem(title);
   const before = JSON.stringify(itemForApp(item));
+  item.notify = notify ?? item.notify;
   for (const video of videos) {
     saveVideo(item, video);
   }
@@ -518,8 +552,9 @@ function saveTitle(user: User, { videos, remove, ...title }: Change): Item | nul
   return item;
 }
 
-const newItem = (title: Omit<Change, 'videos' | 'remove'>): Item => ({
+const newItem = (title: Omit<Change, 'videos' | 'remove' | 'notify'>): Item => ({
   ...title,
+  notify: title.mediaType === 'tv',
   addedAt: now(),
   changedAt: now(),
   watched: new Set(),
@@ -552,6 +587,26 @@ function stateOf({ mediaType, watched, places }: Item): ItemState {
   const hasEpisode = [...watched].some((id) => id !== '' && !id.startsWith('0:'));
   const isStarted = [...places.keys()].some((id) => !watched.has(id));
   return hasEpisode || isStarted ? 'currentlyWatching' : 'wantToWatch';
+}
+
+const newestNotices = ({ notices }: User) =>
+  success({
+    unreadCount: notices.filter(({ read }) => !read).length,
+    notifications: notices.toReversed().slice(0, 50),
+  });
+
+function readNotices({ notices }: User, { id }: { id?: unknown }) {
+  for (const notice of notices) {
+    notice.read ||= id === undefined || id === notice._id;
+  }
+  return success({});
+}
+
+function deleteNotices(user: User, { ids, all }: { ids?: unknown; all?: unknown }) {
+  const isMeant = ({ _id }: WebNotice) =>
+    all === true || (Array.isArray(ids) && ids.includes(_id));
+  user.notices = user.notices.filter((notice) => !isMeant(notice));
+  return success({});
 }
 
 function webAccount(user: User) {
@@ -588,6 +643,35 @@ function webAccount(user: User) {
     },
     remove: (mediaType: MediaType, tmdbId: number) => {
       user.items.delete(idOf(mediaType, tmdbId));
+    },
+    /** The website finds that an episode came out, some minutes ago. */
+    newEpisode: (
+      tmdbId: number,
+      title: string,
+      { season, episode }: Episode,
+      { name = 'Quiet Water', minutesAgo = 0, read = false } = {},
+    ) => {
+      user.notices.push({
+        _id: randomBytes(12).toString('hex'),
+        title: `New Episode: ${title}`,
+        message: `Season ${season}, Episode ${episode} "${name}" is now available.`,
+        tmdbId,
+        seasonNumber: season,
+        episodeNumber: episode,
+        episodeName: name,
+        read,
+        createdAt: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
+      });
+    },
+    unread: () => user.notices.filter(({ read }) => !read).length,
+    notices: () => user.notices.length,
+    readAll: () => readNotices(user, {}),
+    isTold: (tmdbId: number) => find('tv', tmdbId)?.notify,
+    tell: (tmdbId: number, notify: boolean) => {
+      const item = find('tv', tmdbId);
+      if (item !== undefined) {
+        item.notify = notify;
+      }
     },
     recoveryCodes: () => user.recoveryCodes,
     confirmEmail: () => {
