@@ -2,6 +2,7 @@
 //!
 //! Nothing in the app waits for it. Playing and marking only say that something changed.
 
+mod news;
 mod runner;
 
 use std::path::PathBuf;
@@ -19,9 +20,10 @@ use forgaya_trackit::TrackIt;
 use forgaya_trackit::browser::{Returned, Visit};
 use time::OffsetDateTime;
 
-use crate::messages::{AccountEventMessage, AccountMessage, Problem, SyncMessage};
+use crate::messages::{AccountEventMessage, AccountMessage, NewsMessage, Problem, SyncMessage};
 use runner::Runner;
 
+pub use news::Desktop;
 pub use runner::Pace;
 
 /// How long the app may stay open after its window is closed, to sync what was watched
@@ -39,6 +41,8 @@ pub struct AccountParts {
     /// Where TrackIt is.
     pub address: String,
     pub pace: Pace,
+    /// Shows new notices on the desktop.
+    pub desktop: Desktop,
 }
 
 /// Every copy of it is about the same account.
@@ -55,6 +59,11 @@ struct Shared {
     /// Goes up whenever the viewer goes to the browser or gives that up, so only the last
     /// time counts.
     asking: AtomicU64,
+    /// Held while the news are read and saved, but not while the website is asked.
+    news: Mutex<()>,
+    /// Goes up when the viewer changes something in the news. What the website said before
+    /// that is too old then.
+    news_changes: AtomicU64,
     /// Why the last sync failed.
     problem: Mutex<Option<Problem>>,
     /// Recovery codes that the viewer has not saved yet, or that are on their way.
@@ -70,6 +79,7 @@ struct Listeners {
     all: Vec<Listener>,
     /// What they know already.
     told: Option<AccountMessage>,
+    told_news: Option<NewsMessage>,
 }
 
 impl AppAccount {
@@ -80,6 +90,8 @@ impl AppAccount {
             parts,
             signing: Mutex::default(),
             asking: AtomicU64::default(),
+            news: Mutex::default(),
+            news_changes: AtomicU64::default(),
             problem: Mutex::default(),
             has_new_codes: AtomicBool::default(),
             listeners: Mutex::default(),
@@ -108,6 +120,8 @@ impl AppAccount {
         self.codes_are_saved();
         listeners.all.push(Box::new(listener));
         listeners.told = Some(account.clone());
+        // They ask for the news themselves.
+        listeners.told_news = None;
         Ok(account)
     }
 
@@ -154,12 +168,7 @@ impl AppAccount {
         };
         codes.map_err(|error| match error {
             AccountError::NotReady => Problem::NoNewCodesYet,
-            AccountError::Ended => {
-                let ended = self.0.end(visit);
-                self.0.tell();
-                ended.err().unwrap_or_else(|| error.into())
-            }
-            error => error.into(),
+            error => self.0.problem_of(error, visit),
         })
     }
 
@@ -225,6 +234,11 @@ impl AppAccount {
         self.0.runner.ask_within(Duration::ZERO);
     }
 
+    /// The window is closed, or open again.
+    pub fn rest(&self, is_resting: bool) {
+        self.0.runner.rest(is_resting);
+    }
+
     /// Something was marked or matched. A few of these together become one sync.
     pub fn changed(&self) {
         self.0.runner.ask_within(self.0.parts.pace.after_a_mark);
@@ -281,11 +295,22 @@ impl Shared {
         Ok(())
     }
 
+    /// If the sign-in ended, the screens hear that too.
+    fn problem_of(&self, error: AccountError, visit: i64) -> Problem {
+        if error != AccountError::Ended {
+            return error.into();
+        }
+        let ended = self.end(visit);
+        self.tell();
+        ended.err().unwrap_or_else(|| error.into())
+    }
+
     /// Someone signed in or out, or answered.
     fn account_changed(&self) {
         *locked(&self.problem) = None;
         self.follow_saved();
         self.tell();
+        self.tell_news();
     }
 
     /// Syncs if there is an account to sync with, and rests if not.
@@ -341,8 +366,10 @@ impl Shared {
             return self.end(visit);
         };
 
+        let changes = self.news_changes.load(Ordering::SeqCst);
         let SyncEnd {
             has_changed_here,
+            switches,
             result,
         } = sync(
             &self.trackit,
@@ -355,6 +382,8 @@ impl Shared {
         if has_changed_here {
             locked(&self.listeners).send(&AccountEventMessage::LibraryChanged);
         }
+        let result = result.and_then(|()| self.follow_news(visit, switches, changes));
+        self.tell_news();
         match result {
             Ok(()) | Err(SyncError::SignedOut) => Ok(()),
             Err(SyncError::Account(AccountError::Ended)) => self.end(visit),

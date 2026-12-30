@@ -8,7 +8,7 @@ mod sending;
 mod signing;
 mod sync;
 
-pub use news::{News, NewsStore, Notice, Notices, SavedNews, Switch, Which, look_for_news};
+pub use news::{News, NewsStore, Notice, Notices, SavedNews, Switch, Which, keep_notices};
 pub use ports::{
     Account, AccountError, AccountStore, Answer, Everything, JoinedChanges, Permission,
     SavedAccount, Saving, SignIn, SignedIn, TitleNumber, TitleToSend, WatchChange,

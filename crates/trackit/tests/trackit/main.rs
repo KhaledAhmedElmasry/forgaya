@@ -580,11 +580,12 @@ fn notices_are_read_and_deleted_there() {
     let ask = |ask: &dyn Fn(&TrackIt)| {
         let server = Scripted::with(200, "", r#"{"success":true}"#);
         ask(&TrackIt::new(&server.address));
-        let asked = server
-            .asked()
-            .iter()
-            .map(|it| format!("{} {}", it.line, it.body));
-        asked.collect::<Vec<_>>()
+        let asked = server.asked();
+        let said = asked.iter().map(|it| {
+            let body: serde_json::Value = serde_json::from_str(&it.body).unwrap();
+            format!("{} {body}", it.line)
+        });
+        said.collect::<Vec<_>>()
     };
 
     let read = "POST /api/notifications";

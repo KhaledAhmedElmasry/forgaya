@@ -16,9 +16,9 @@ use crate::app_updates::AppUpdates;
 use crate::browser;
 use crate::messages::{
     AccountEventMessage, AccountMessage, CheckMessage, FoldersMessage, HitMessage, KeyMessage,
-    LibraryMessage, MatchProgressMessage, OverviewMessage, PickedFolderMessage, PlayEventMessage,
-    PlayRequestMessage, Problem, TitleKindMessage, UpdateMessage, UpdateProgressMessage,
-    VideoKeyMessage,
+    LibraryMessage, MatchProgressMessage, NewsMessage, OverviewMessage, PickedFolderMessage,
+    PlayEventMessage, PlayRequestMessage, Problem, TitleKindMessage, UpdateMessage,
+    UpdateProgressMessage, VideoKeyMessage, WhichMessage,
 };
 
 /// Where TMDB gives everyone their own key.
@@ -188,6 +188,38 @@ pub fn follow_account(
     account.follow(move |event| events.send(event.clone()).is_ok())
 }
 
+/// New episodes that TrackIt tells of. Every change comes as an event of the account.
+#[tauri::command(async)]
+pub fn news(account: State<'_, AppAccount>) -> Result<NewsMessage, Problem> {
+    account.news()
+}
+
+#[tauri::command(async)]
+pub fn mark_read(account: State<'_, AppAccount>, which: WhichMessage) -> Result<(), Problem> {
+    account.mark_read(&which.into())
+}
+
+#[tauri::command(async)]
+pub fn delete_notices(account: State<'_, AppAccount>, which: WhichMessage) -> Result<(), Problem> {
+    account.delete_notices(&which.into())
+}
+
+/// Turns the switch of a series on or off, here and on TrackIt.
+#[tauri::command(async)]
+pub fn switch_series(
+    account: State<'_, AppAccount>,
+    series: u32,
+    name: String,
+    is_on: bool,
+) -> Result<(), Problem> {
+    account.switch(series, name, is_on)
+}
+
+#[tauri::command(async)]
+pub fn show_on_desktop(account: State<'_, AppAccount>, shows: bool) -> Result<(), Problem> {
+    account.show_on_desktop(shows)
+}
+
 /// Opens TrackIt in the viewer’s own browser to sign in there. The answer comes when they are
 /// back, and is `false` when they gave up. The new state comes as an event.
 #[tauri::command(async)]
@@ -221,10 +253,9 @@ pub fn codes_are_saved(account: State<'_, AppAccount>) {
 
 /// Closes the window, also when recovery codes are not saved.
 #[tauri::command]
-pub fn close_without_codes(account: State<'_, AppAccount>, window: WebviewWindow) {
+pub fn close_without_codes(account: State<'_, AppAccount>, app: AppHandle) {
     account.codes_are_saved();
-    // If it stays open, the viewer closes it again, and is not asked any more.
-    let _ = window.close();
+    crate::quit(&app);
 }
 
 /// Whether what was watched here so far goes to the account that is new here.

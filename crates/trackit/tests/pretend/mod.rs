@@ -13,8 +13,8 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use account::PretendAccount;
 pub use account::Title;
+use account::{PretendAccount, PretendNotice};
 use web::Question;
 
 /// A title by its kind, `movie` or `tv`, and its number in TMDB.
@@ -63,6 +63,8 @@ struct Site {
     is_older: bool,
     /// It does not know `remove` yet.
     can_not_remove: bool,
+    /// It does not tell Forgaya of new episodes yet.
+    can_not_notify: bool,
     asked: Vec<String>,
 }
 
@@ -177,6 +179,32 @@ impl PretendTrackIt {
 
     pub fn can_not_remove(&self, can_not: bool) {
         self.site().can_not_remove = can_not;
+    }
+
+    pub fn can_not_notify(&self, can_not: bool) {
+        self.site().can_not_notify = can_not;
+    }
+
+    /// The website finds that an episode came out. `made_at` is such as
+    /// `2026-12-30T08:00:12.000Z`.
+    pub fn new_episode(&self, email: &str, series: u32, episode: (u16, u16), made_at: &str) {
+        let mut site = self.site();
+        site.given += 1;
+        let notice = PretendNotice {
+            id: format!("notice-{}", site.given),
+            series,
+            episode,
+            is_read: false,
+            made_at: made_at.to_owned(),
+        };
+        site.account(email).notices.push(notice);
+    }
+
+    /// How many notices are there, and how many of them are unread.
+    pub fn notices(&self, email: &str) -> (usize, usize) {
+        let notices = &self.site().accounts[email].notices;
+        let unread = notices.iter().filter(|notice| !notice.is_read).count();
+        (notices.len(), unread)
     }
 
     /// Ends all sign-ins, as when the password was changed.
@@ -354,10 +382,14 @@ impl Site {
             return Answer::bad(401, "UNAUTHORIZED", "Sign in first.");
         };
         let (now, is_older, can_remove) = (self.now, self.is_older, !self.can_not_remove);
+        let can_notify = !self.can_not_notify;
         let item = |title| {
             let mut item = Title::item(title);
             if is_older {
                 item.as_object_mut().unwrap().remove("addedAt");
+            }
+            if !can_notify {
+                item.as_object_mut().unwrap().remove("notify");
             }
             item
         };
@@ -368,6 +400,9 @@ impl Site {
             let mut everything = json!({ "user": user, "items": items });
             if can_remove {
                 everything["canRemove"] = true.into();
+            }
+            if can_notify {
+                everything["canNotify"] = true.into();
             }
             return Answer::good(&everything);
         }
@@ -386,6 +421,50 @@ impl Site {
             .map(item)
             .collect();
         Answer::good(&json!({ "items": items }))
+    }
+}
+
+impl Site {
+    /// The list of new episodes.
+    fn tell(&mut self, question: &Question) -> Answer {
+        let sign_in = question.sign_in.as_ref();
+        let email = sign_in.and_then(|sign_in| self.sign_ins.get(sign_in));
+        let Some(email) = email.cloned() else {
+            return Answer::bad(401, "UNAUTHORIZED", "Sign in first.");
+        };
+        let notices = &mut self.account(&email).notices;
+        let body = &question.body;
+        if question.line.starts_with("POST") {
+            let id = body["id"].as_str();
+            for notice in notices {
+                notice.is_read |= id.is_none_or(|id| id == notice.id);
+            }
+            return Answer::good(&json!({}));
+        }
+        if question.line.starts_with("DELETE") {
+            let ids = body["ids"].as_array().cloned().unwrap_or_default();
+            notices.retain(|notice| body["all"] != true && !ids.contains(&json!(notice.id)));
+            return Answer::good(&json!({}));
+        }
+        let newest = notices.iter().rev().take(50).map(|notice| {
+            let (season, episode) = notice.episode;
+            json!({
+                "_id": notice.id,
+                "type": "new_episode",
+                "title": "New Episode: Northern Lights",
+                "message": format!("Season {season}, Episode {episode} is now available."),
+                "tmdbId": notice.series,
+                "seasonNumber": season,
+                "episodeNumber": episode,
+                "episodeName": "Quiet Water",
+                "read": notice.is_read,
+                "createdAt": notice.made_at,
+            })
+        });
+        Answer::good(&json!({
+            "notifications": newest.collect::<Vec<_>>(),
+            "unreadCount": notices.iter().filter(|notice| !notice.is_read).count(),
+        }))
     }
 }
 
@@ -416,6 +495,11 @@ impl Shared {
                 site.new_codes(question.sign_in.as_ref(), &word("password"))
             }
             "GET /api/sync" | "POST /api/sync" => site.sync(question),
+            "GET /api/notifications" | "POST /api/notifications" | "DELETE /api/notifications"
+                if !site.can_not_notify =>
+            {
+                site.tell(question)
+            }
             _ => Answer::bad(404, "NOT_FOUND", "No such page."),
         };
         let changes_something = ["POST /api/sync", "POST /api/auth/recovery-codes"];

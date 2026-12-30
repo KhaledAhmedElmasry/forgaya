@@ -36,6 +36,7 @@ regex = "1"
 rfd = { version = "0.18", default-features = false }
 tauri = { version = "2.13", features = ["protocol-asset"] }
 tauri-build = "2.8"
+tauri-winrt-notification = "0.9"
 tauri-plugin-dialog = "2.9"
 tauri-plugin-updater = { version = "2.14", default-features = false, features = ["native-tls", "system-proxy"] }
 tempfile = "3"

@@ -27,6 +27,11 @@ const COMMANDS: &[&str] = &[
     "sign_out",
     "sync_now",
     "open_trackit",
+    "news",
+    "mark_read",
+    "delete_notices",
+    "switch_series",
+    "show_on_desktop",
     "look_for_update",
     "install_update",
 ];

@@ -73,6 +73,8 @@ export type Title = {
   addedAt: number;
   /** The viewer took it out of Continue watching, and did not play it since. */
   isPutAway: boolean;
+  /** Its number in TMDB, or `null` if it is not known there. */
+  tmdbId: number | null;
 };
 
 /**

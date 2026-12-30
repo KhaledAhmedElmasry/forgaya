@@ -3,7 +3,7 @@
 
 use forgaya_core::EpisodePlace;
 
-use super::{AccountError, SignIn, SyncError};
+use super::{AccountError, SignIn};
 use crate::StoreError;
 
 /// Whether the viewer hears of new episodes of a series that is in the account.
@@ -83,16 +83,13 @@ pub trait NewsStore {
     fn show_on_desktop(&mut self, shows: bool) -> Result<(), StoreError>;
 }
 
-/// Asks for the newest notices, and gives those that the viewer has not seen anywhere yet,
+/// Saves the newest notices, and gives those that the viewer has not seen anywhere yet,
 /// oldest first. Each is given once, and none from before the first time.
-pub fn look_for_news(
-    news: &dyn News,
+pub fn keep_notices(
     store: &mut dyn NewsStore,
-    sign_in: &SignIn,
-) -> Result<Vec<Notice>, SyncError> {
-    let notices = news.notices(sign_in)?;
+    notices: Notices,
+) -> Result<Vec<Notice>, StoreError> {
     let mut saved = store.news()?;
-
     let newest = notices.newest.iter().map(|notice| notice.made_at).max();
     let until = saved.told_until;
     let is_new = |notice: &&Notice| !notice.is_read && until.is_some_and(|it| notice.made_at > it);
@@ -154,24 +151,6 @@ impl Which {
 mod tests {
     use super::*;
 
-    /// A website that says this, and nothing else.
-    struct Says(Notices);
-
-    impl News for Says {
-        fn notices(&self, _: &SignIn) -> Result<Notices, AccountError> {
-            Ok(self.0.clone())
-        }
-        fn mark_read(&self, _: &SignIn, _: &Which) -> Result<(), AccountError> {
-            unreachable!()
-        }
-        fn delete(&self, _: &SignIn, _: &Which) -> Result<(), AccountError> {
-            unreachable!()
-        }
-        fn switch(&self, _: &SignIn, _: &Switch) -> Result<Option<Switch>, AccountError> {
-            unreachable!()
-        }
-    }
-
     #[derive(Default)]
     struct InMemory(SavedNews);
 
@@ -214,8 +193,7 @@ mod tests {
     }
 
     fn look(store: &mut InMemory, newest: &[(i64, bool)]) -> Vec<String> {
-        let sign_in = SignIn::new("made-up".to_owned());
-        let fresh = look_for_news(&Says(list(newest)), store, &sign_in).unwrap();
+        let fresh = keep_notices(store, list(newest)).unwrap();
         assert_eq!(store.0.notices, list(newest));
         fresh.into_iter().map(|notice| notice.id).collect()
     }
@@ -224,20 +202,20 @@ mod tests {
     fn each_new_notice_is_told_once_and_the_oldest_first() {
         let mut store = InMemory::default();
         // They were there before this computer asked for the first time.
-        assert!(look(&mut store, &[(2, false), (1, false)]).is_empty());
+        assert_eq!(look(&mut store, &[(2, false), (1, false)]), [""; 0]);
 
         let all = [(5, false), (4, true), (3, false), (2, false), (1, false)];
         assert_eq!(look(&mut store, &all), ["3", "5"]);
-        assert!(look(&mut store, &all).is_empty());
+        assert_eq!(look(&mut store, &all), [""; 0]);
         // After a delete, an older one comes back into the list.
-        assert!(look(&mut store, &[(4, true), (0, false)]).is_empty());
+        assert_eq!(look(&mut store, &[(4, true), (0, false)]), [""; 0]);
         assert_eq!(look(&mut store, &[(6, false)]), ["6"]);
     }
 
     #[test]
     fn the_first_notice_of_a_new_account_is_told() {
         let mut store = InMemory::default();
-        assert!(look(&mut store, &[]).is_empty());
+        assert_eq!(look(&mut store, &[]), [""; 0]);
 
         assert_eq!(look(&mut store, &[(7, false)]), ["7"]);
     }

@@ -31,6 +31,11 @@
     "allow-sign-out",
     "allow-sync-now",
     "allow-open-trackit",
+    "allow-news",
+    "allow-mark-read",
+    "allow-delete-notices",
+    "allow-switch-series",
+    "allow-show-on-desktop",
     "allow-look-for-update",
     "allow-install-update"
   ]

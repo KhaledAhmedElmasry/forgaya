@@ -14,7 +14,7 @@ pub use account::{
     Account, AccountError, AccountStore, Answer, Everything, JoinedChanges, News, NewsStore,
     Notice, Notices, Permission, SavedAccount, SavedNews, Saving, SignIn, SignedIn, Switch,
     SyncEnd, SyncError, SyncStore, TitleNumber, TitleToSend, WatchChange, Which, answer_joining,
-    end_sign_in, look_for_news, start_sign_in, sync, tell_apart,
+    end_sign_in, keep_notices, start_sign_in, sync, tell_apart,
 };
 pub use follow_playback::follow_playback;
 pub use library::{

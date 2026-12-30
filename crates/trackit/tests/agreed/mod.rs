@@ -55,7 +55,7 @@ impl Sender {
         )
     }
 
-    /// The titles in the account, without the times that the website gave them.
+    /// The titles in the account, without what the website adds to them.
     fn items(&self) -> Value {
         let mut answer = ureq::get(format!("{}/api/sync", self.address))
             .header("Cookie", format!("wt_session={}", self.sign_in.as_str()))
@@ -65,7 +65,10 @@ impl Sender {
         for item in items.as_array_mut().unwrap() {
             let item = item.as_object_mut().unwrap();
             assert!(item.remove("changedAt").is_some_and(|at| at.is_i64()));
-            item.remove("addedAt");
+            // An older TrackIt does not say these.
+            for name in ["addedAt", "notify", "title", "posterPath"] {
+                item.remove(name);
+            }
         }
         items
     }

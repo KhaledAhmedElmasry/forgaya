@@ -11,6 +11,8 @@ pub struct Pace {
     pub while_playing: Duration,
     /// While nothing happens here.
     pub regular: Duration,
+    /// While the window is closed.
+    pub resting: Duration,
 }
 
 impl Default for Pace {
@@ -19,6 +21,7 @@ impl Default for Pace {
             after_a_mark: Duration::from_secs(3),
             while_playing: Duration::from_mins(1),
             regular: Duration::from_mins(5),
+            resting: Duration::from_mins(15),
         }
     }
 }
@@ -40,6 +43,8 @@ struct State {
     /// When the next one begins without that.
     regular: Option<Instant>,
     is_running: bool,
+    /// The window is closed.
+    is_resting: bool,
 }
 
 impl State {
@@ -72,7 +77,12 @@ impl Runner {
             {
                 let mut state = self.state();
                 state.is_running = false;
-                state.regular = Instant::now().checked_add(self.pace.regular);
+                let pause = if state.is_resting {
+                    self.pace.resting
+                } else {
+                    self.pace.regular
+                };
+                state.regular = Instant::now().checked_add(pause);
             }
             tell();
             self.changed.notify_all();
@@ -102,6 +112,14 @@ impl Runner {
         state.asked = is_on.then(Instant::now);
         drop(state);
         self.changed.notify_all();
+    }
+
+    /// Syncs less often while the window is closed, and at once when it opens again.
+    pub(super) fn rest(&self, is_resting: bool) {
+        let was_resting = std::mem::replace(&mut self.state().is_resting, is_resting);
+        if was_resting && !is_resting {
+            self.ask_within(Duration::ZERO);
+        }
     }
 
     /// Asks for a sync after this time at most. One that comes earlier will do.

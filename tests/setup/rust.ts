@@ -90,6 +90,7 @@ function madeUpTitle(
     overview: null,
     addedAt: 0,
     isPutAway: false,
+    tmdbId: null,
     state: 'waiting',
     fileTitle: title,
     ...known,

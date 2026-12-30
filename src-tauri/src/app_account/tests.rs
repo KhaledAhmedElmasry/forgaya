@@ -10,7 +10,7 @@ use std::sync::mpsc::{self, Receiver};
 use std::time::Instant;
 
 use forgaya_actions::{
-    Dated, LibraryFolders, LibraryStore, MatchStore, ProgressStore, SavedMatch, VaultError,
+    Dated, LibraryFolders, LibraryStore, MatchStore, ProgressStore, SavedMatch, VaultError, Which,
 };
 use forgaya_core::{CatalogTitle, MatchState, TitleKey, TitleKind, VideoKey};
 use serde_json::{Value, json};
@@ -35,6 +35,7 @@ const FAST: Pace = Pace {
     after_a_mark: Duration::from_millis(150),
     while_playing: Duration::from_millis(400),
     regular: Duration::from_hours(1),
+    resting: Duration::from_millis(300),
 };
 
 /// The passwords outlive the app, as they do in Windows.
@@ -78,6 +79,8 @@ struct Viewer {
     disk: TempDir,
     site: PretendTrackIt,
     vault: SharedVault,
+    /// What showed on the desktop.
+    desktop: Arc<Mutex<Vec<String>>>,
 }
 
 struct Screens(Receiver<Value>);
@@ -126,6 +129,7 @@ impl Viewer {
             disk: tempfile::tempdir().unwrap(),
             site,
             vault: SharedVault::default(),
+            desktop: Arc::default(),
         };
         viewer.save_a_library();
         viewer
@@ -178,6 +182,13 @@ impl Viewer {
             vault: Box::new(self.vault.clone()),
             address: self.site.address.clone(),
             pace: FAST,
+            desktop: {
+                let desktop = Arc::clone(&self.desktop);
+                Box::new(move |notices| {
+                    let ids = notices.iter().map(|notice| notice.id.clone());
+                    desktop.lock().unwrap().extend(ids);
+                })
+            },
         });
         let (tell, told) = mpsc::channel();
         let now = account
@@ -776,4 +787,183 @@ fn closing_asks_also_while_the_codes_are_on_their_way() {
     viewer.site.be_in(Trouble::None);
     asking.join().unwrap().unwrap();
     drop(screens);
+}
+
+const LIGHTS: pretend::Number = ("tv", 202);
+
+/// A viewer with a series on the website, whose new episodes it tells of.
+fn with_a_series() -> Viewer {
+    let viewer = Viewer::new();
+    viewer.site.on_the_website(VIEWER, LIGHTS, |lights| {
+        lights.name = "Northern Lights".to_owned();
+        lights.notify = true;
+    });
+    viewer
+}
+
+fn is_news(event: &Value) -> bool {
+    event["kind"] == "news"
+}
+
+#[test]
+fn a_new_episode_comes_into_the_list_and_once_on_the_desktop() {
+    let viewer = with_a_series();
+    let old = "2026-12-29T08:00:12.000Z";
+    viewer.site.new_episode(VIEWER, LIGHTS.1, (1, 9), old);
+    let (account, screens) = viewer.signed_in();
+    let at_first = json_of(&account.news().unwrap());
+    assert_eq!(at_first["canNotify"], true);
+    assert_eq!(at_first["unread"], 1);
+    assert_eq!(
+        at_first["switches"],
+        json!([{ "series": 202, "isOn": true, "name": "Northern Lights" }])
+    );
+    // It was there before this computer asked for the first time.
+    assert!(viewer.desktop.lock().unwrap().is_empty());
+
+    let new = "2026-12-30T08:00:12.034Z";
+    viewer.site.new_episode(VIEWER, LIGHTS.1, (2, 1), new);
+    account.sync_now();
+
+    let news = screens.wait_for(|event| is_news(event) && event["news"]["unread"] == 2);
+    assert_eq!(
+        news["news"]["notices"][0],
+        json!({
+            "id": news["news"]["notices"][0]["id"],
+            "series": 202,
+            "title": "New Episode: Northern Lights",
+            "words": "Season 2, Episode 1 is now available.",
+            "season": 2,
+            "episode": 1,
+            "episodeName": "Quiet Water",
+            "isRead": false,
+            "madeAt": 1_798_617_612_034_i64,
+        })
+    );
+    wait_until(|| viewer.desktop.lock().unwrap().len() == 1);
+    account.sync_now();
+    account.finish();
+    assert_eq!(viewer.desktop.lock().unwrap().len(), 1);
+
+    // Opened again, everything shows at once.
+    drop(account);
+    let (account, _, _) = viewer.open_without_syncing();
+    assert_eq!(json_of(&account.news().unwrap()), news["news"]);
+}
+
+#[test]
+fn reading_deleting_and_switching_are_the_same_on_both() {
+    let viewer = with_a_series();
+    for minute in 10..13 {
+        let made_at = format!("2026-12-29T08:{minute}:12.000Z");
+        viewer.site.new_episode(VIEWER, LIGHTS.1, (1, 2), &made_at);
+    }
+    let (account, screens) = viewer.signed_in();
+    let news = || json_of(&account.news().unwrap());
+    let id = news()["notices"][1]["id"].as_str().unwrap().to_owned();
+
+    account.mark_read(&Which::These(vec![id.clone()])).unwrap();
+    assert_eq!(viewer.site.notices(VIEWER), (3, 2));
+    assert_eq!(news()["unread"], 2);
+    assert_eq!(news()["notices"][1]["isRead"], true);
+    screens.wait_for(|event| is_news(event) && event["news"]["unread"] == 2);
+    account.delete_notices(&Which::These(vec![id])).unwrap();
+    assert_eq!(viewer.site.notices(VIEWER), (2, 2));
+    assert_eq!(news()["notices"].as_array().unwrap().len(), 2);
+    account.mark_read(&Which::All).unwrap();
+    assert_eq!(viewer.site.notices(VIEWER), (2, 0));
+
+    account
+        .switch(LIGHTS.1, "Northern Lights".to_owned(), false)
+        .unwrap();
+    assert!(!viewer.site.title(VIEWER, LIGHTS).unwrap().notify);
+    assert_eq!(news()["switches"][0]["isOn"], false);
+
+    // And the other way round.
+    viewer
+        .site
+        .on_the_website(VIEWER, LIGHTS, |lights| lights.notify = true);
+    account.sync_now();
+    screens.wait_for(|event| is_news(event) && event["news"]["switches"][0]["isOn"] == true);
+}
+
+#[test]
+fn without_the_website_nothing_changes_and_it_is_said() {
+    let viewer = with_a_series();
+    let made_at = "2026-12-29T08:00:12.000Z";
+    viewer.site.new_episode(VIEWER, LIGHTS.1, (1, 2), made_at);
+    let (account, screens) = viewer.signed_in();
+    let before = account.news().unwrap();
+
+    viewer.site.be_in(Trouble::Down);
+    let problem = Err(Problem::TrackitUnreachable);
+    assert_eq!(account.mark_read(&Which::All), problem);
+    assert_eq!(account.delete_notices(&Which::All), problem);
+    assert_eq!(account.switch(LIGHTS.1, String::new(), false), problem);
+    assert_eq!(account.news().unwrap(), before);
+
+    viewer.site.be_in(Trouble::None);
+    viewer.site.end_sign_ins();
+    assert_eq!(
+        account.mark_read(&Which::All),
+        Err(Problem::from(AccountError::Ended))
+    );
+    screens.wait_for_state("signedOut");
+    assert_eq!(json_of(&account.news().unwrap())["canNotify"], false);
+}
+
+#[test]
+fn an_older_website_and_no_account_have_no_news() {
+    let viewer = with_a_series();
+    viewer.site.can_not_notify(true);
+    let (account, _, _) = viewer.open_without_syncing();
+    let none = json!({
+        "canNotify": false, "unread": 0, "notices": [], "switches": [], "isOnDesktop": true,
+    });
+    assert_eq!(json_of(&account.news().unwrap()), none);
+    drop(account);
+
+    let (account, _screens) = viewer.signed_in();
+    assert_eq!(json_of(&account.news().unwrap()), none);
+    let asked = viewer.site.asked();
+    assert!(!asked.iter().any(|asked| asked.contains("notifications")));
+}
+
+#[test]
+fn notices_stay_off_the_desktop_when_the_viewer_does_not_want_them() {
+    let viewer = with_a_series();
+    let (account, screens) = viewer.signed_in();
+
+    account.show_on_desktop(false).unwrap();
+    screens.wait_for(|event| is_news(event) && event["news"]["isOnDesktop"] == false);
+    let made_at = "2026-12-30T08:00:12.000Z";
+    viewer.site.new_episode(VIEWER, LIGHTS.1, (2, 1), made_at);
+    account.sync_now();
+    screens.wait_for(|event| is_news(event) && event["news"]["unread"] == 1);
+    // An old one does not come later.
+    account.show_on_desktop(true).unwrap();
+    account.sync_now();
+    account.finish();
+
+    assert!(viewer.desktop.lock().unwrap().is_empty());
+}
+
+#[test]
+fn it_goes_on_while_the_window_is_closed_and_at_once_when_it_opens() {
+    let viewer = with_a_series();
+    let (account, _screens) = viewer.signed_in();
+
+    account.rest(true);
+    account.sync_now();
+    let made_at = "2026-12-30T08:00:12.000Z";
+    viewer.site.new_episode(VIEWER, LIGHTS.1, (2, 1), made_at);
+    // Nobody asks for it any more.
+    wait_until(|| viewer.desktop.lock().unwrap().len() == 1);
+
+    account.rest(false);
+    account.finish();
+    let asked = viewer.times_asked();
+    account.rest(true);
+    account.rest(false);
+    wait_until(|| viewer.times_asked() > asked);
 }
