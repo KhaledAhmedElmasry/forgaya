@@ -5,6 +5,11 @@
 @import "./feel.css";
 
 @layer base {
+  /* For the few things that Windows draws: a box to tick, and the bars that scroll. */
+  :root {
+    color-scheme: dark;
+  }
+
   html,
   body,
   #root {

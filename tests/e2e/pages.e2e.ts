@@ -16,8 +16,6 @@ afterAll(async () => {
   data.remove();
 });
 
-const title = () => app.page.findElement(By.css('h1')).getText();
-
 test('the window opens on Home', async () => {
   await app.see('//h1[. = "Your library is empty"]');
   await app.takePicture('empty-home');
@@ -31,7 +29,7 @@ test.each([
   await app.open(link);
 
   // The old page may still be leaving, so look until the new one is there.
-  await expect.poll(title).toBe(link);
+  await app.see(`//h1[. = "${link}"]`);
   const message = app.page.findElement(By.xpath(`//h2[. = "${says}"]`));
   expect(await message.isDisplayed()).toBe(true);
   await app.takePicture(`empty-${link.toLowerCase()}`);
@@ -69,4 +67,12 @@ test('code and styles slipped into a page are not run', async () => {
 
   expect(ranCode).toBe(false);
   expect(color).not.toBe('rgb(1, 2, 3)');
+});
+
+// A box to tick, a scrollbar or a list that the system draws would be white otherwise.
+test('what the system draws is dark too', async () => {
+  const scheme = await app.page.executeScript(
+    'return getComputedStyle(document.documentElement).colorScheme',
+  );
+  expect(scheme).toBe('dark');
 });

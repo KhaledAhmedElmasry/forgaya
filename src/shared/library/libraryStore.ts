@@ -160,6 +160,13 @@ export function createLibraryStore() {
     match();
   };
 
+  /** Looks in the folders for changes, once there are folders. */
+  const lookAgain = async () => {
+    if (state.library && state.scan.state !== 'running') {
+      await scan();
+    }
+  };
+
   const askForKey = async () => {
     try {
       change({ hasKey: await hasTmdbKey() });
@@ -182,11 +189,10 @@ export function createLibraryStore() {
     /** Shows what is saved at once, then looks in the folders for changes. */
     open: async () => {
       await Promise.all([attempt(refresh), askForKey()]);
-      if (state.library) {
-        await scan();
-      }
+      await lookAgain();
     },
 
+    lookAgain,
     scan,
     match,
 

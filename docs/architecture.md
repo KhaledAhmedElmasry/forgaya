@@ -230,7 +230,8 @@ On Windows, Forgaya stays open as an icon near the clock. The owner chose that o
 “Keep running quietly”. Closing the window only hides it. The icon opens it again, and its menu has
 **Open Forgaya** and **Close Forgaya**, which ends the program. It never starts with Windows by
 itself. This is in `src-tauri/src/tray.rs`. While the window is hidden, the account is asked every
-15 minutes and nothing else happens.
+15 minutes and nothing else happens. When it shows again, Forgaya looks in the folders and for an
+update, as at a start.
 
 Other systems have no icon yet, so there closing the window ends Forgaya. While a video plays it
 waits until VLC closes, there and after “Close Forgaya” too.

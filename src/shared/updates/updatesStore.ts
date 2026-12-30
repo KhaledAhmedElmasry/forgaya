@@ -53,8 +53,11 @@ export function createUpdatesStore() {
       };
     },
 
-    /** Looks once when Forgaya opens. The viewer did not ask, so a problem stays quiet. */
+    /** Looks each time Forgaya opens. The viewer did not ask, so a problem stays quiet. */
     open: async () => {
+      if (state.progress !== null) {
+        return;
+      }
       try {
         const update = await lookForUpdate();
         if (update !== null) {

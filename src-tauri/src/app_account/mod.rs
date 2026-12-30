@@ -236,7 +236,10 @@ impl AppAccount {
 
     /// The window is closed, or open again.
     pub fn rest(&self, is_resting: bool) {
-        self.0.runner.rest(is_resting);
+        let was_resting = self.0.runner.rest(is_resting);
+        if was_resting && !is_resting {
+            locked(&self.0.listeners).send(&AccountEventMessage::OpenedAgain);
+        }
     }
 
     /// Something was marked or matched. A few of these together become one sync.

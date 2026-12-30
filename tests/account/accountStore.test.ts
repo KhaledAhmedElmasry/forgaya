@@ -3,6 +3,7 @@ import { beforeEach, expect, test } from 'vitest';
 import { createAccountStore } from '@/shared/account/accountStore';
 import type { Account, AccountEvent } from '@/shared/bridge/account';
 import { createLibraryStore } from '@/shared/library/libraryStore';
+import { createUpdatesStore } from '@/shared/updates/updatesStore';
 import { madeUpLibrary, movie, rustAnswers } from '../setup/rust';
 import { CODES, JOINING, madeUpAccount, SIGNED_OUT, signedIn } from '../setup/trackit';
 
@@ -15,14 +16,14 @@ beforeEach(() => {
 
 async function openStore(answers: Parameters<typeof rustAnswers>[0] = {}) {
   const asked = rustAnswers(answers);
-  const store = createAccountStore(library);
+  const store = createAccountStore(library, createUpdatesStore());
   await store.open();
   return { asked, store };
 }
 
 test('the account is not known until Rust answers', async () => {
   rustAnswers({ follow_account: () => SIGNED_OUT });
-  const store = createAccountStore(library);
+  const store = createAccountStore(library, createUpdatesStore());
 
   expect(store.getState().account).toBeUndefined();
   await store.open();
@@ -50,7 +51,7 @@ test('an event that comes before the first answer is not replaced by it', async 
       });
     },
   });
-  const store = createAccountStore(library);
+  const store = createAccountStore(library, createUpdatesStore());
   const opening = store.open();
 
   events?.onmessage({ kind: 'account', account: JOINING });

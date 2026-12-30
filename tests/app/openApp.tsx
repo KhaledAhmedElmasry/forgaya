@@ -10,9 +10,9 @@ export function openApp(address = '') {
   window.location.hash = address;
   const library = createLibraryStore();
   library.open();
-  const account = createAccountStore(library);
-  account.open();
   const updates = createUpdatesStore();
+  const account = createAccountStore(library, updates);
+  account.open();
   updates.open();
   render(
     <App

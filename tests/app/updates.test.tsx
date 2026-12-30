@@ -3,7 +3,8 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
 import type { UpdateProgress } from '@/shared/bridge/updates';
-import { rustAnswers } from '../setup/rust';
+import { madeUpLibrary, NOTHING_NEW, rustAnswers } from '../setup/rust';
+import { madeUpAccount } from '../setup/trackit';
 import { openApp } from './openApp';
 
 const NEWER = () => ({ version: '10.0.0' });
@@ -156,4 +157,55 @@ test.each([
 
   await userEvent.click(await screen.findByRole('button', { name: 'Check for updates' }));
   expect(await screen.findByRole('alert')).toHaveTextContent(words);
+});
+
+test('opened again from near the clock, it looks for an update and for new files', async () => {
+  let newest: unknown = null;
+  const rust = madeUpAccount();
+  const asked = rustAnswers({
+    look_for_update: () => newest,
+    library: () => madeUpLibrary(),
+    check_library: () => NOTHING_NEW,
+    follow_account: rust.follow_account,
+  });
+  const times = (name: string) => asked.filter(({ command }) => command === name).length;
+  openApp();
+  await waitFor(() => expect(times('check_library')).toBe(1));
+
+  newest = NEWER();
+  await rust.opensAgain();
+
+  expect(await screen.findByRole('dialog')).toHaveAccessibleName(
+    'Forgaya 10.0.0 is ready',
+  );
+  await waitFor(() => expect(times('check_library')).toBe(2));
+});
+
+test('a download goes on when Forgaya is opened again meanwhile', async () => {
+  const rust = madeUpAccount();
+  const asked = rustAnswers({
+    look_for_update: NEWER,
+    install_update: never,
+    follow_account: rust.follow_account,
+  });
+  openApp();
+  const dialog = await screen.findByRole('dialog');
+  await press('Update now', within(dialog));
+
+  await rust.opensAgain();
+
+  expect(within(dialog).getByRole('status')).toHaveTextContent('Downloading…');
+  const looks = asked.filter(({ command }) => command === 'look_for_update');
+  expect(looks).toHaveLength(1);
+});
+
+test('opened again before folders were chosen, it scans nothing', async () => {
+  const rust = madeUpAccount();
+  const asked = rustAnswers({ follow_account: rust.follow_account });
+  openApp();
+  await screen.findByRole('link', { name: 'Home' });
+
+  await rust.opensAgain();
+
+  expect(asked.map(({ command }) => command)).not.toContain('check_library');
 });

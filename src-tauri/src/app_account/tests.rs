@@ -951,7 +951,7 @@ fn notices_stay_off_the_desktop_when_the_viewer_does_not_want_them() {
 #[test]
 fn it_goes_on_while_the_window_is_closed_and_at_once_when_it_opens() {
     let viewer = with_a_series();
-    let (account, _screens) = viewer.signed_in();
+    let (account, screens) = viewer.signed_in();
 
     account.rest(true);
     account.sync_now();
@@ -961,6 +961,8 @@ fn it_goes_on_while_the_window_is_closed_and_at_once_when_it_opens() {
     wait_until(|| viewer.desktop.lock().unwrap().len() == 1);
 
     account.rest(false);
+    // The screens look in the folders and for an update then.
+    screens.wait_for(|event| event["kind"] == "openedAgain");
     account.finish();
     let asked = viewer.times_asked();
     account.rest(true);

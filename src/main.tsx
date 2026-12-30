@@ -14,9 +14,9 @@ if (root === null) {
 
 const library = createLibraryStore();
 library.open();
-const account = createAccountStore(library);
-account.open();
 const updates = createUpdatesStore();
+const account = createAccountStore(library, updates);
+account.open();
 updates.open();
 
 createRoot(root).render(

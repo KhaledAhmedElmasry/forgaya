@@ -47,6 +47,8 @@ pub enum AccountEventMessage {
     },
     /// The viewer pressed a notice on the desktop.
     OpenNotices,
+    /// The window was closed to near the clock, and shows again.
+    OpenedAgain,
 }
 
 /// New episodes that TrackIt tells of.

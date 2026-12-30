@@ -115,11 +115,13 @@ impl Runner {
     }
 
     /// Syncs less often while the window is closed, and at once when it opens again.
-    pub(super) fn rest(&self, is_resting: bool) {
+    /// Gives whether the window was closed before.
+    pub(super) fn rest(&self, is_resting: bool) -> bool {
         let was_resting = std::mem::replace(&mut self.state().is_resting, is_resting);
         if was_resting && !is_resting {
             self.ask_within(Duration::ZERO);
         }
+        was_resting
     }
 
     /// Asks for a sync after this time at most. One that comes earlier will do.

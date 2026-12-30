@@ -42,15 +42,16 @@ to `self-hosted` here.
 
 Every push to `main` reaches the people who have the app, without a new download.
 
-- Forgaya looks for a newer version when it opens, and when **Check for updates** is pressed in
-  Settings. It asks before it installs anything. After **Later** it asks again at the next start.
+- Forgaya looks for a newer version when it opens, also from near the clock, and when **Check for
+  updates** is pressed in Settings. It asks before it installs anything. After **Later** it asks
+  again at the next start.
 - `release.yml` tests, builds and signs the installer, and publishes it with `latest.json` as a
   release of this repository. The app reads that file.
 - **Raise the version for every release**, in `Cargo.toml` and `package.json`. The workflow stops if
   that version is out already, because installed apps would see nothing new.
 - Updating waits while a video plays or while recovery codes are not saved. Before the app closes,
   it syncs what is left.
-- Copies up to version 0.8.0 can not update themselves, because the public key was not in them yet.
+- Copies up to version 0.9.0 can not update themselves, because the public key was not in them yet.
   They are replaced by hand once.
 
 ### The signing key
@@ -67,19 +68,32 @@ nothing can be released.**
 
 The owner makes it once, on their own computer:
 
-1. In PowerShell, with [Node.js](https://nodejs.org) installed. It asks for a password, twice:
+1. Install [Node.js](https://nodejs.org), if it is not there. Then make the key in PowerShell. It
+   asks for a new password, twice, and shows nothing while it is typed:
 
    ```powershell
-   npx @tauri-apps/cli@2 signer generate -w "$HOME\forgaya.key"
+   npx.cmd @tauri-apps/cli@2 signer generate -w "$HOME\forgaya.key"
    ```
 
-2. Keep a copy of `forgaya.key` and its password outside GitHub, in a password manager or on a USB
-   stick.
-3. On GitHub, under Settings, Environments, make `release`. Under “Deployment branches and tags”,
-   allow only `main`.
-4. In that environment add two secrets: `TAURI_SIGNING_PRIVATE_KEY`, with the whole content of
-   `forgaya.key`, and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
-5. Put the content of `forgaya.key.pub` in `pubkey`. That half is public, and may be seen by anyone.
+2. Keep a copy of the file `forgaya.key` and its password outside GitHub, in a password manager or
+   on a USB stick.
+3. On GitHub, in this repository, open Settings, Environments, **New environment**. Name it
+   `release` and press **Configure environment**.
+4. Under “Deployment branches and tags” choose **Selected branches and tags**, then **Add deployment
+   branch or tag rule**. Type `main` and press **Add rule**.
+5. Copy the key without showing it:
+
+   ```powershell
+   Get-Content "$HOME\forgaya.key" -Raw | Set-Clipboard
+   ```
+
+6. Under “Environment secrets” press **Add environment secret** twice: `TAURI_SIGNING_PRIVATE_KEY`
+   with what was copied, and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` with the password.
+7. Put the content of `forgaya.key.pub` in `pubkey`. That half is public, and may be seen by anyone:
+
+   ```powershell
+   Get-Content "$HOME\forgaya.key.pub" -Raw | Set-Clipboard
+   ```
 
 `tools/release/latest.ts` checks every installer with that public key before it is published, the
 way an installed app does. So a wrong secret stops the release, and not the installed apps.

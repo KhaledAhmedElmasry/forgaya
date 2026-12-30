@@ -50,6 +50,7 @@ export function madeUpAccount(first: Account = SIGNED_OUT) {
     changesLibrary: () => tell({ kind: 'libraryChanged' }),
     tellsNews: (news: News) => tell({ kind: 'news', news }),
     opensNotices: () => tell({ kind: 'openNotices' }),
+    opensAgain: () => tell({ kind: 'openedAgain' }),
     asksBeforeClosing: () => tell({ kind: 'askBeforeClosing' }),
   };
 }
