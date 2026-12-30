@@ -46,6 +46,9 @@ on Linux, with made-up titles and a pretend Trackema.
 | After closing: “Keep running quietly”                                             | Staying open is tested in the real window. **The icon near the clock and its menu were never seen**               |
 | The updater “isn’t working”                                                       | It waits for the owner’s signing key. Settings now says that updates are not switched on yet                      |
 
+On 30 December the login, the list, both ways of the switch and “read” also worked by hand with the
+real code of Trackema’s next release on a test computer, with a real browser and a real MongoDB.
+
 Forgaya does not start with Windows, because nobody asked for that.
 
 The licenses of the libraries and the Inter font are in the app since step 4, on a page that About
