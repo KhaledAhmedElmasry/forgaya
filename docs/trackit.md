@@ -10,9 +10,9 @@ Forgaya talks only to TrackIt’s website. It never opens the database. It sends
 in TMDB, its name, its poster and year, what was watched and the minute. It never sends the path of
 a file, or the TMDB key.
 
-**State:** syncing is live, and the owner uses it. Signing in through the browser and the
-notifications wait for a pull request in TrackIt that the owner reviews and merges. Until then
-Forgaya says that TrackIt can not do it yet.
+**State:** all of it is live since 30 December 2026, except
+[taking a wrong title out](#taking-a-wrong-title-out-again). When a TrackIt is older, Forgaya says
+that it can not do it yet.
 
 ## Signing in through the website
 

@@ -79,7 +79,7 @@ async function openFrame(saved: Library = FULL) {
   const router = createMemoryRouter([
     { element: <AppShell />, children: [{ path: '*', element: page }] },
   ]);
-  const account = createAccountStore(library);
+  const account = createAccountStore(library, createUpdatesStore());
   render(
     <App
       router={router}

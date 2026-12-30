@@ -98,3 +98,14 @@ describe('the colors of a warning and of an error', () => {
     ]);
   });
 });
+
+// Windows draws the open list of a `<select>` in its own colors. `Choice` is ours.
+test('no screen uses a list that the system draws', () => {
+  const files = globSync('src/**/*.tsx');
+  expect(files.length).toBeGreaterThan(5);
+
+  const found = files.filter((file) =>
+    /<(select|datalist)\b/.test(readFileSync(file, 'utf8')),
+  );
+  expect(found).toEqual([]);
+});

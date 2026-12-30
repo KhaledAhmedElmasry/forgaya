@@ -14,6 +14,7 @@ import {
 import { type Problem, problemFrom } from '@/shared/bridge/library';
 import type { LibraryStore } from '@/shared/library/libraryStore';
 import { createNewsStore } from '@/shared/news/newsStore';
+import type { UpdatesStore } from '@/shared/updates/updatesStore';
 
 export type AccountState = {
   /** `undefined` until Rust answers. */
@@ -36,8 +37,15 @@ export type AccountStore = ReturnType<typeof createAccountStore>;
 /** Has the window ask before the page is loaded anew, as F5 does. */
 const askBeforeLeaving = (event: Event) => event.preventDefault();
 
-/** The account on TrackIt, for all the pages. The library and the news follow what it brings. */
-export function createAccountStore(library: LibraryStore, news = createNewsStore()) {
+/**
+ * The account on TrackIt, for all the pages. The library and the news follow what it brings.
+ * Rust also tells here that the window shows again, which matters to the others.
+ */
+export function createAccountStore(
+  library: LibraryStore,
+  updates: UpdatesStore,
+  news = createNewsStore(),
+) {
   let state: AccountState = {
     account: undefined,
     problem: null,
@@ -98,6 +106,11 @@ export function createAccountStore(library: LibraryStore, news = createNewsStore
     }
     if (event.kind === 'openNotices') {
       news.wasOpened();
+      return;
+    }
+    if (event.kind === 'openedAgain') {
+      library.lookAgain();
+      updates.open();
       return;
     }
     const { account } = event;

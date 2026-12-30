@@ -27,29 +27,35 @@ A phase is finished when its tests pass **and** it works when the owner tries it
 | 1   | Automatic updates: looks when it opens, asks first, a button in Settings, a release on each push to `main` | Built. **Needs the owner’s signing key, and is not proven on Windows**                                            |
 | 2   | The missing seasons and episodes of a series, as the missing parts of a movie set                          | Built, and tested in the real window on Linux. **Never tried with the real TMDB**                                 |
 | 3   | The missing series of the same universe. The owner chose “Same story world”, not all of a brand            | Built, with a list of 87 story worlds, and tested in the real window on Linux. **Never tried with the real TMDB** |
-| 4   | A full check of every feature and button, CI on every pull request, version 1                              | Started. Every control of the screens has a test. **To try by the owner: 0.9.0**                                  |
+| 4   | A full check of every feature and button, CI on every pull request, version 1                              | Started. Every control of the screens has a test. The owner tried 0.9.0, see below                                |
 
 ### Version 0.9.0
 
 What the owner asked for on 30 December 2026, after trying 0.8.0. “Real window” means the built app
 on Linux, with made-up titles and a pretend Trackema.
 
-| Asked for                                                                         | State                                                                                                             |
-| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| A glass look, first as pictures. They approved them: “This is very, very perfect” | Tested in the real window. **Not proven on Windows.** See [docs/design.md](docs/design.md)                        |
-| A search bar only where it is needed                                              | On Home, Movies, Series and the search. Tested in the real window                                                 |
-| A hand cursor, and small animations everywhere                                    | Tested in the real window                                                                                         |
-| Movies was “very, very, very empty”                                               | One movie on top, larger posters, and a choice of what shows and in which order                                   |
-| One button that logs in through Trackema                                          | Tested in the real window. **Needs the next release of Trackema**                                                 |
-| The same notifications and switches as Trackema, and notifications of Windows     | Tested in the real window. **Needs the next release of Trackema, and Windows’ own notifications were never seen** |
-| “Make sure that all the sizes, all the width, the height, everything is correct”  | Every page in five windows from 960 to 2560 wide, with very long names                                            |
-| After closing: “Keep running quietly”                                             | Staying open is tested in the real window. **The icon near the clock and its menu were never seen**               |
-| The updater “isn’t working”                                                       | It waits for the owner’s signing key. Settings now says that updates are not switched on yet                      |
+| Asked for                                                                         | State                                                                                               |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| A glass look, first as pictures. They approved them: “This is very, very perfect” | Tested in the real window. See [docs/design.md](docs/design.md)                                     |
+| A search bar only where it is needed                                              | On Home, Movies, Series and the search. Tested in the real window                                   |
+| A hand cursor, and small animations everywhere                                    | Tested in the real window                                                                           |
+| Movies was “very, very, very empty”                                               | One movie on top, larger posters, and a choice of what shows and in which order                     |
+| One button that logs in through Trackema                                          | Tested in the real window. Trackema has it since 30 December                                        |
+| The same notifications and switches as Trackema, and notifications of Windows     | Tested in the real window. Trackema has it since 30 December                                        |
+| “Make sure that all the sizes, all the width, the height, everything is correct”  | Every page in five windows from 960 to 2560 wide, with very long names                              |
+| After closing: “Keep running quietly”                                             | Staying open is tested in the real window. **The icon near the clock and its menu were never seen** |
+| The updater “isn’t working”                                                       | It waits for the owner’s signing key. Settings now says that updates are not switched on yet        |
 
 On 30 December the login, the list, both ways of the switch and “read” also worked by hand with the
 real code of Trackema’s next release on a test computer, with a real browser and a real MongoDB.
 
+The owner tried it on their Windows PC on 30 December, with the live Trackema: “All good”. They gave
+no details, so what they did not name stays unproven there, above all the notifications of Windows.
+
 Forgaya does not start with Windows, because nobody asked for that.
+
+Changed since, for the next version: when Forgaya opens again from near the clock, it looks in the
+folders and for an update, as at a start. The few things that Windows draws are dark.
 
 The licenses of the libraries and the Inter font are in the app since step 4, on a page that About
 leads to. The build collects them.

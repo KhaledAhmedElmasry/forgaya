@@ -51,7 +51,9 @@ export type AccountEvent =
   | { kind: 'askBeforeClosing' }
   | { kind: 'news'; news: News }
   /** The viewer pressed a notification of Windows. */
-  | { kind: 'openNotices' };
+  | { kind: 'openNotices' }
+  /** The window was closed to near the clock, and shows again. */
+  | { kind: 'openedAgain' };
 
 /** Gives the account as it is now. Every change after that comes as an event. */
 export function followAccount(onEvent: (event: AccountEvent) => void) {

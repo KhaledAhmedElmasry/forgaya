@@ -1,5 +1,5 @@
 import { type ChildProcess, spawn } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import {
@@ -228,6 +228,7 @@ test('closed, it goes on near the clock and still tells of a new episode', async
 });
 
 test('opened again, it is the same Forgaya, as the viewer left it', async () => {
+  writeFileSync(join(media, 'Films', 'Winter Compass (2024).mkv'), 'a new one');
   const second: ChildProcess = spawn(PROGRAM, [], {
     env: environment(data, standIns),
     stdio: 'ignore',
@@ -237,6 +238,9 @@ test('opened again, it is the same Forgaya, as the viewer left it', async () => 
   await expect.poll(() => hasWindow(app.program), SOON).toBe(true);
   await ended;
   await app.see(rowOf('Season 2 has started: Quiet Water'));
+  // What came into the folders meanwhile is there too.
+  await app.open('Movies');
+  await app.see('//main//li[contains(., "Winter Compass")]');
 });
 
 test('Settings turns them off for the desktop alone', async () => {
