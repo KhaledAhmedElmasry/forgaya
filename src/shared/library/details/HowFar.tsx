@@ -11,7 +11,7 @@ export function HowFar({ done, all, children }: HowFarProps) {
     <div className="mt-4 flex items-center gap-4">
       <span
         aria-hidden="true"
-        className="block h-2 max-w-[420px] flex-1 overflow-hidden rounded-full bg-raised"
+        className="block h-2 max-w-[420px] flex-1 overflow-hidden rounded-full bg-line/60"
       >
         <span
           className="block h-full rounded-full bg-main"

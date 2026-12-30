@@ -11,9 +11,9 @@ export function Sidebar() {
   return (
     <nav
       aria-label={t('sidebar.label')}
-      className="flex w-[202px] shrink-0 flex-col gap-2 rounded-panel border border-line bg-deep px-[11px] pt-[23px] pb-[15px]"
+      className="flex w-[202px] shrink-0 flex-col gap-2 glass relative rounded-panel px-[11px] pt-[23px] pb-[15px]"
     >
-      <div className="mb-[28px] pl-[14px]">
+      <div className="mb-[26px] pl-[14px]">
         <Logo />
       </div>
       <SidebarLink to="/" icon="home" label={t('sidebar.home')} place={place} />
@@ -45,7 +45,7 @@ function SidebarLink({ to, icon, label, place }: SidebarLinkProps) {
     <NavLink
       to={to}
       draggable={false}
-      className="presses group relative isolate flex h-[42px] items-center gap-[11px] rounded-item pl-[14px] hover:bg-raised aria-[current=page]:font-bold aria-[current=page]:text-main"
+      className="presses group relative isolate flex h-11 items-center gap-[11px] rounded-[13px] pl-[14px] font-medium hover:bg-text/10 aria-[current=page]:font-bold aria-[current=page]:text-main"
     >
       {({ isActive }) => (
         <>
@@ -74,7 +74,7 @@ function Marker({ place }: { place: Place }) {
   return (
     <span
       ref={marker}
-      className="absolute inset-0 -z-10 flex animate-glide items-center rounded-item bg-main/14"
+      className="absolute inset-0 -z-10 sunk flex animate-glide items-center rounded-[13px]"
     >
       <span className="h-6 w-1 rounded-full bg-main" />
     </span>

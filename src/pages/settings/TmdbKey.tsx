@@ -21,7 +21,7 @@ export function TmdbKey() {
       <div
         ref={card}
         tabIndex={-1}
-        className="flex flex-col items-start gap-5 rounded-card bg-surface px-6 py-5"
+        className="flex flex-col items-start gap-5 raised rounded-card p-6"
       >
         {matching.state === 'failed' && (
           <Notice kind="problem">{words(matching.problem)}</Notice>

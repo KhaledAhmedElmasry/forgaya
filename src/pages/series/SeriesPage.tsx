@@ -1,10 +1,15 @@
+import { useMemo } from 'react';
+import type { Series } from '@/shared/bridge/library';
 import { SeriesCard } from '@/shared/library/cards/cards';
-import { LongGrid } from '@/shared/library/cards/LongGrid';
 import { EmptyShelf } from '@/shared/library/EmptyShelf';
 import { useSavedLibrary } from '@/shared/library/LibraryContext';
-import { linkToTitle } from '@/shared/library/titles';
+import { OnTop } from '@/shared/library/shelf/OnTop';
+import { seriesOnShelf } from '@/shared/library/shelf/shelfOrder';
+import { TitleShelf } from '@/shared/library/shelf/TitleShelf';
 import { useText } from '@/shared/text';
 import { Page } from '@/shared/ui/Page';
+import { PlaySeries } from './PlaySeries';
+import { useSeriesFacts } from './useSeriesFacts';
 
 export function SeriesPage() {
   const { t } = useText();
@@ -13,13 +18,7 @@ export function SeriesPage() {
   return (
     <Page title={t('series.title')}>
       {library?.series.length ? (
-        <LongGrid items={library.series}>
-          {(series) => (
-            <li key={linkToTitle(series.key)}>
-              <SeriesCard series={series} />
-            </li>
-          )}
-        </LongGrid>
+        <AllSeries series={library.series} />
       ) : (
         library !== undefined && (
           <EmptyShelf
@@ -30,5 +29,23 @@ export function SeriesPage() {
         )
       )}
     </Page>
+  );
+}
+
+function AllSeries({ series }: { series: Series[] }) {
+  const { t } = useText();
+  const shelf = useMemo(() => seriesOnShelf(series), [series]);
+
+  return (
+    <>
+      <OnTop
+        titles={series}
+        factsOf={useSeriesFacts()}
+        playOf={(one) => <PlaySeries series={one} />}
+      />
+      <TitleShelf title={t('series.title')} shelf={shelf}>
+        {(one) => <SeriesCard series={one} />}
+      </TitleShelf>
+    </>
   );
 }

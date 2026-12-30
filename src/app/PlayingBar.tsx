@@ -36,7 +36,7 @@ function PlayingProblem() {
     return null;
   }
   return (
-    <div className="flex items-center justify-between gap-6 rounded-item border border-line bg-surface px-6 py-4">
+    <div className="flex items-center justify-between gap-6 raised rounded-item px-6 py-4">
       <Notice kind="problem" role="alert">
         {words(problem)}
       </Notice>
@@ -55,7 +55,7 @@ function NowPlaying(open: OpenVideo) {
   return (
     <section
       aria-label={t('playing.open')}
-      className="overflow-hidden rounded-item border border-line bg-surface"
+      className="raised overflow-hidden rounded-item"
     >
       <div className="flex items-baseline gap-3 px-6 py-3">
         <span className="shrink-0 text-info text-sm">{t('playing.open')}</span>

@@ -12,7 +12,7 @@ export function About() {
 
   return (
     <Section title={t('settings.aboutTitle')}>
-      <div className="flex flex-col gap-5 rounded-card bg-surface px-6 py-5">
+      <div className="flex flex-col gap-5 raised rounded-card p-6">
         <div className="flex items-center justify-between">
           <Logo />
           <div className="text-right text-info text-sm">

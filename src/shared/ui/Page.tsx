@@ -12,7 +12,7 @@ export function Page({ title, back, children }: PageProps) {
     <div className="flex min-h-full flex-col gap-6">
       <h1
         dir="auto"
-        className="text-left font-bold text-[40px] leading-tight wrap-anywhere"
+        className="text-left font-bold text-[42px] leading-[1.15] tracking-[-0.02em] wrap-anywhere [search~main_&]:mr-[clamp(350px,calc(33%+20px),400px)]"
       >
         {title}
       </h1>

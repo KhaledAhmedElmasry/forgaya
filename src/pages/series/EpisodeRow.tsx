@@ -71,7 +71,7 @@ export function EpisodeRow({
     // Always as high as this, so no row moves when its description comes.
     <li
       aria-current={isNext || undefined}
-      className="group relative isolate flex h-24 items-center rounded-item bg-surface pr-[23px] transition-[background-color,scale] has-[[data-row]:active:not([aria-disabled=true])]:scale-[0.99] hover:bg-raised aria-current:bg-raised"
+      className="group relative isolate flex h-24 items-center raised rounded-item pr-[23px] transition-[filter,scale] has-[[data-row]:active:not([aria-disabled=true])]:scale-[0.99] hover:brightness-125 aria-current:brightness-125"
     >
       {/* It lies over the row, and what else can be pressed lies over it. */}
       <button
@@ -91,7 +91,7 @@ export function EpisodeRow({
         {numbers}
       </span>
       <span className="relative block h-[72px] w-32 shrink-0">
-        <span className="block size-full overflow-hidden rounded-control bg-raised group-hover:bg-surface group-aria-current:bg-surface">
+        <span className="block size-full overflow-hidden rounded-[12px] bg-surface">
           <Poster file={still} icon="series" />
         </span>
         {!isOpen && <MiniPlayButton />}

@@ -83,7 +83,7 @@ function Facts({ title, hasKey, stateRef }: FactsProps) {
     <div className="flex items-start gap-7">
       {/* Without a poster, the room is for the titles to pick from. */}
       {title.poster !== null && (
-        <div className="aspect-2/3 w-36 shrink-0 overflow-hidden rounded-card border border-line bg-surface">
+        <div className="framed aspect-2/3 w-36 shrink-0 rounded-item bg-surface">
           <Poster file={title.poster} icon={'path' in title ? 'movies' : 'series'} />
         </div>
       )}

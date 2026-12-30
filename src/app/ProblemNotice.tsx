@@ -11,7 +11,7 @@ export function ProblemNotice() {
     return null;
   }
   return (
-    <div className="mb-6 rounded-item border border-line bg-surface px-6 py-4">
+    <div className="mb-6 raised rounded-item px-6 py-4">
       <Notice kind="problem" role="alert">
         {words(scan.problem)}
       </Notice>

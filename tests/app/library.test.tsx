@@ -48,7 +48,7 @@ test('the saved library shows at once, and new files join it after the check', a
 
   openApp('#/movies');
 
-  expect(await screen.findByText('Paper Boats')).toBeVisible();
+  expect(await screen.findByRole('link', { name: 'Paper Boats 2011' })).toBeVisible();
   expect(screen.queryByText('Copper Tide')).not.toBeInTheDocument();
   finishCheck();
   expect(await screen.findByText('Copper Tide')).toBeVisible();
@@ -173,7 +173,7 @@ test('an unplugged drive is said on every page, and the library stays', async ()
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'D:\\Media\\Films is not there.',
   );
-  expect(screen.getByText('Paper Boats')).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Paper Boats 2011' })).toBeVisible();
 });
 
 test('Settings shows the folders and can scan them again', async () => {

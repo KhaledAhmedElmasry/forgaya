@@ -6,8 +6,8 @@ import { useKept } from '@/shared/visits/visit';
 import { ContinueCard } from './ContinueCard';
 import { useRoom } from './useRoom';
 
-const CARD = 220;
-const GAP = 22;
+const CARD = 225;
+const GAP = 24;
 
 type ContinueWatchingProps = {
   started: Started[];
@@ -29,7 +29,7 @@ export function ContinueWatching({ started }: ContinueWatchingProps) {
   };
 
   return (
-    <section ref={ref} aria-labelledby={id} className="flex flex-col gap-2.5">
+    <section ref={ref} aria-labelledby={id} className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <h2 ref={heading} id={id} tabIndex={-1} className="font-bold text-xl">
           {t('home.continueTitle')}
@@ -47,9 +47,7 @@ export function ContinueWatching({ started }: ContinueWatchingProps) {
         )}
       </div>
       {started.length === 0 ? (
-        <p className="rounded-item bg-surface px-6 py-5 text-info">
-          {t('home.continueEmpty')}
-        </p>
+        <p className="sunk rounded-item px-6 py-5 text-info">{t('home.continueEmpty')}</p>
       ) : (
         <ul
           ref={cards}

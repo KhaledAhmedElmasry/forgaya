@@ -103,7 +103,7 @@ export function TitleSearch({ title, onAnswer }: TitleSearchProps) {
         {t('titlePage.searchHint')}
       </p>
       {problem && (
-        <div className="rounded-item border border-line bg-surface px-6 py-4">
+        <div className="raised rounded-item px-6 py-4">
           <Notice kind="problem" role="alert">
             {words(problem)}
           </Notice>
@@ -150,7 +150,7 @@ function FoundCard({ found, isMovie, isDisabled, onPick }: FoundCardProps) {
       onClick={onPick}
       className="group block w-full text-left disabled:opacity-50"
     >
-      <span className="lifts block aspect-2/3 overflow-hidden rounded-card border border-line bg-surface group-hover:border-main">
+      <span className="lifts framed block aspect-2/3 rounded-item bg-surface">
         <Poster file={poster} icon={isMovie ? 'movies' : 'series'} />
       </span>
       <span

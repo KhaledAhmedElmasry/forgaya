@@ -67,7 +67,7 @@ export function HelpPage() {
 }
 
 function List({ children }: { children: ReactNode }) {
-  return <ul className="overflow-hidden rounded-card bg-surface">{children}</ul>;
+  return <ul className="raised overflow-hidden rounded-card">{children}</ul>;
 }
 
 function TitleRow({ title }: { title: Title }) {
@@ -78,7 +78,7 @@ function TitleRow({ title }: { title: Title }) {
       <Link
         to={linkToMatch(title.key)}
         draggable={false}
-        className="group block px-6 py-4 hover:bg-raised"
+        className="group block px-6 py-4 hover:bg-text/8"
       >
         <span dir="auto" className="font-bold wrap-anywhere">
           {title.fileTitle}

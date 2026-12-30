@@ -47,6 +47,7 @@
     "showAll": "Show all {{count}}",
     "showFewer": "Show fewer",
     "putAway": "Remove {{title}} from Continue watching",
+    "goOn": "Continue {{title}}",
     "putAwayShort": "Remove from Continue watching"
   },
   "folders": {
@@ -60,6 +61,22 @@
     "moviesQuestion": "Which folder has your movies?",
     "seriesQuestion": "Which folder has your series?",
     "scan": "Scan my folders"
+  },
+  "shelf": {
+    "show": "Show",
+    "all": "All",
+    "notWatched": "Not watched",
+    "watched": "Watched",
+    "sets": "Sets",
+    "order": "Order",
+    "newest": "Newest first",
+    "name": "A to Z",
+    "year": "Year",
+    "empty": "Nothing here yet.",
+    "new": "Not watched yet",
+    "started": "You started this one",
+    "again": "Watch it again",
+    "another": "Another one"
   },
   "movies": {
     "title": "Movies",

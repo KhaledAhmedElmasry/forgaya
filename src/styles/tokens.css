@@ -29,8 +29,13 @@
 
   --font-sans: "Inter Variable", system-ui, sans-serif;
 
-  --radius-control: 8px;
-  --radius-item: 10px;
-  --radius-card: 14px;
-  --radius-panel: 18px;
+  --radius-control: 14px;
+  --radius-item: 18px;
+  --radius-card: 20px;
+  --radius-panel: 22px;
+}
+
+:root {
+  /* `info` as it is, for the places that mix a lighter one from it. */
+  --info-itself: var(--color-info);
 }

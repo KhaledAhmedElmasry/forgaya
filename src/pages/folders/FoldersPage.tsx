@@ -30,7 +30,7 @@ export function FoldersPage() {
   return (
     <Page title={t('folders.title')}>
       <Section title={t('folders.mainTitle')}>
-        <div className="flex flex-col items-start gap-5 rounded-card bg-surface px-6 py-5">
+        <div className="flex flex-col items-start gap-5 raised rounded-card p-6">
           <p className="max-w-2xl text-info">{t('folders.mainText')}</p>
           {main !== null && <p className="font-bold wrap-anywhere">{main.path}</p>}
           <Button

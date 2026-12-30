@@ -1,4 +1,5 @@
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, use, useLayoutEffect, useRef, useState } from 'react';
+import { BehindContext } from '@/shared/ui/BigPicture';
 import {
   newVisit,
   type PressedLink,
@@ -28,6 +29,7 @@ type PageFrameProps = {
  */
 export function PageFrame({ address, isBack, visits, slide, children }: PageFrameProps) {
   const main = useRef<HTMLElement>(null);
+  const behind = use(BehindContext);
   const [visit] = useState(() => (isBack && visits.pages.get(address)) || newVisit());
 
   useLayoutEffect(() => {
@@ -47,12 +49,21 @@ export function PageFrame({ address, isBack, visits, slide, children }: PageFram
     };
   }, [address, visit, visits]);
 
+  // The big picture lies behind the whole window, and still moves with the page.
+  const movePicture = () => {
+    if (behind && main.current) {
+      behind.style.translate = `0 ${-main.current.scrollTop}px`;
+    }
+  };
+  useLayoutEffect(movePicture);
+
   return (
-    // The room on the left is for the line around what has the focus, which would be cut.
+    // The room on the left is for the shadow of the cards, which would be cut.
     <main
       ref={main}
       data-slide={slide}
-      className="-ml-2 flex min-h-0 flex-1 flex-col overflow-y-auto py-[30px] pr-10 pl-2 [search+&]:pt-[18px]"
+      onScroll={movePicture}
+      className="-ml-6 flex min-h-0 flex-1 flex-col overflow-y-auto py-[30px] pr-10 pl-6"
     >
       <VisitContext value={visit}>{children}</VisitContext>
     </main>

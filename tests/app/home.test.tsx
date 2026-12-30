@@ -79,7 +79,10 @@ test('the banner goes on with what was played last', async () => {
   ).toBeVisible();
   expect(screen.getByText('Season 2, episode 4. You stopped at 27:40.')).toBeVisible();
   const banner = screen.getByRole('region', { name: 'Salt Harbour' });
-  expect(banner.querySelector('img')?.src).toBe(addressOf('harbour'));
+  const pictures = [...document.querySelectorAll('.big-picture img')];
+  expect(pictures.map((image) => image.getAttribute('src'))).toEqual([
+    addressOf('harbour'),
+  ]);
 
   await user.click(within(banner).getByRole('button', { name: 'Continue' }));
   await waitFor(() =>
@@ -229,12 +232,35 @@ test('what plays now can not be taken out of Continue watching', async () => {
   const { vlc } = openHome({ movies: [{ movie: FERRY }], series: [HARBOUR] });
   const user = userEvent.setup();
   const started = await row('Continue watching');
-  expect(within(started).getAllByRole('button')).toHaveLength(2);
+  const takeOut = () => within(started).getAllByRole('button', { name: /^Remove/ });
+  expect(takeOut()).toHaveLength(2);
 
   await user.click(screen.getByRole('button', { name: 'Continue' }));
   act(() => vlc.last().opens());
 
-  expect(within(started).getAllByRole('button')).toHaveLength(1);
+  expect(takeOut()).toHaveLength(1);
+  await act(async () => {});
+});
+
+test('a started title goes on right from its card', async () => {
+  const { asked, vlc } = openHome({ movies: [{ movie: FERRY }], series: [HARBOUR] });
+  const user = userEvent.setup();
+  const started = await row('Continue watching');
+
+  await user.click(
+    within(started).getByRole('button', { name: 'Continue The Long Ferry' }),
+  );
+
+  expect(asked).toContainEqual({
+    command: 'play_video',
+    args: expect.objectContaining({
+      request: expect.objectContaining({ video: { title: FERRY.key, episode: null } }),
+    }),
+  });
+  act(() => vlc.last().opens());
+  expect(
+    within(started).queryByRole('button', { name: 'Continue The Long Ferry' }),
+  ).toBeNull();
   await act(async () => {});
 });
 
@@ -298,12 +324,12 @@ test('a row holds as many cards as the window has room for', async () => {
   }));
   openHome({ movies });
   const shelf = await row('Movies');
-  expect(links(shelf)).toHaveLength(7);
+  expect(links(shelf)).toHaveLength(6);
 
   resizePageTo(670);
-  expect(links(shelf)).toHaveLength(4);
+  expect(links(shelf)).toHaveLength(3);
   resizePageTo(1630);
-  expect(links(shelf)).toHaveLength(10);
+  expect(links(shelf)).toHaveLength(8);
 });
 
 test('until something is started, Home says that the library is ready', async () => {

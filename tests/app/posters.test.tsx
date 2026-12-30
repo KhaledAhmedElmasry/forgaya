@@ -128,7 +128,9 @@ test('names and posters are fetched after the scan, and join the library', async
   await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
 
   await user.click(screen.getByRole('link', { name: 'Movies' }));
-  expect(await screen.findByText('Paper Boats: The Film')).toBeVisible();
+  expect(
+    await screen.findByRole('link', { name: 'Paper Boats: The Film 2011' }),
+  ).toBeVisible();
 });
 
 test('a series shows its poster and the name of TMDB', async () => {
@@ -187,7 +189,7 @@ test('the progress of the matching does not draw every card again', async () => 
     },
   });
   openApp('#/movies');
-  await screen.findByText('Paper Boats');
+  await screen.findByRole('link', { name: 'Paper Boats 2011' });
   await waitFor(() => expect(isMatching).toHaveBeenCalled());
 
   // A card asks for the address of its poster each time it is drawn.

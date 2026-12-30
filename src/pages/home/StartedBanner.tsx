@@ -7,7 +7,7 @@ import { PlayButton } from '@/shared/playing/PlayButton';
 import { useIsOpen } from '@/shared/playing/PlayingContext';
 import { useText } from '@/shared/text';
 import { ButtonLink } from '@/shared/ui/Button';
-import { Banner } from './Banner';
+import { Hero } from '@/shared/ui/Hero';
 
 type StartedBannerProps = {
   started: Started;
@@ -20,14 +20,14 @@ export function StartedBanner({ started }: StartedBannerProps) {
   const versions = episode ? episode.versions : 'versions' in title ? title.versions : [];
 
   return (
-    <Banner title={title.title} text={useWhere(started)} backdrop={title.backdrop}>
+    <Hero isPage title={title.title} text={useWhere(started)} picture={title.backdrop}>
       <PlayButton video={video} watch={watch} versions={versions}>
         {t('play.continue')}
       </PlayButton>
-      <ButtonLink look="second" to={linkToTitle(title.key)}>
+      <ButtonLink look="glass" to={linkToTitle(title.key)}>
         {episode ? t('home.episodes') : t('home.details')}
       </ButtonLink>
-    </Banner>
+    </Hero>
   );
 }
 

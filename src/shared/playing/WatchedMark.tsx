@@ -36,7 +36,7 @@ export function WatchedMark({
         onPress?.();
         mark([video], !watched);
       }}
-      className="presses flex size-[26px] shrink-0 items-center justify-center rounded-full border-2 border-line text-deep hover:border-main aria-pressed:border-main aria-pressed:bg-main"
+      className="presses flex size-[26px] shrink-0 items-center justify-center rounded-full border-2 border-muted text-deep hover:border-main aria-pressed:border-main aria-pressed:bg-main"
     >
       {watched && (
         <span className={isPressed ? 'animate-tick' : ''}>

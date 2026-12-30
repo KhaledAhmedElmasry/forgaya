@@ -5,8 +5,7 @@ import { Icon } from '@/shared/ui/Icon';
 import type { LinkState } from '@/shared/visits/visit';
 
 /** The box that a poster fills. */
-export const COVER =
-  'lifts block overflow-hidden rounded-card border border-line bg-surface group-hover:border-main';
+export const COVER = 'lifts framed block rounded-item bg-surface';
 
 const FROM_SEARCH: LinkState = { isFromSearch: true };
 
@@ -38,7 +37,7 @@ export function Card(props: CardProps) {
       aria-label={detail === null ? title : `${title} ${detail}`}
       aria-describedby={`${watchedId} ${helpId}`.trim() || undefined}
       draggable={false}
-      className="group block rounded-card"
+      className="group block rounded-item"
     >
       <span className="relative block">
         {children}
@@ -68,7 +67,7 @@ function Tick({ id }: NoteProps) {
   const { t } = useText();
 
   return (
-    <span className="absolute top-2 right-2 flex size-[26px] items-center justify-center rounded-full bg-main text-deep">
+    <span className="glass-dot absolute top-[11px] right-[11px] flex size-8 items-center justify-center rounded-full text-main">
       <Icon name="tick" size={18} />
       <span id={id} hidden>
         {t('play.watched')}
@@ -88,7 +87,7 @@ export function Caption({ title, children }: CaptionProps) {
     <>
       <span
         dir="auto"
-        className="mt-2.5 line-clamp-2 text-left font-bold leading-snug wrap-anywhere"
+        className="mt-3.5 line-clamp-2 text-left font-bold leading-snug wrap-anywhere"
       >
         {title}
       </span>

@@ -25,7 +25,7 @@ export function TrackItAccount() {
         ref={card}
         tabIndex={-1}
         {...follow}
-        className="flex flex-col items-start gap-5 rounded-card bg-surface px-6 py-5"
+        className="flex flex-col items-start gap-5 raised rounded-card p-6"
       >
         {step === undefined && problem && <NoAnswer />}
         {step === 'signedOut' && <SignForm />}

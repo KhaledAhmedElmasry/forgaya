@@ -10,6 +10,7 @@
       background-color 140ms,
       border-color 140ms,
       opacity 140ms,
+      filter 140ms,
       scale 140ms;
   }
 
@@ -74,15 +75,11 @@
 
 /* A card comes up under the mouse. The card itself is the `group`. */
 @utility lifts {
-  transition:
-    translate 200ms var(--ease-arrive),
-    box-shadow 200ms,
-    border-color 140ms;
+  transition: translate 200ms var(--ease-arrive);
 
   @media (hover: hover) {
     .group:hover & {
       translate: 0 -5px;
-      box-shadow: 0 14px 26px color-mix(in srgb, var(--color-deep) 75%, transparent);
     }
   }
 
@@ -93,6 +90,10 @@
 
 @utility animate-pop {
   animation: pop-in 180ms var(--ease-arrive);
+}
+
+@utility animate-fade {
+  animation: fade-in 420ms;
 }
 
 @utility animate-rise {
