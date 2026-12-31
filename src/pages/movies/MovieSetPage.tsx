@@ -36,7 +36,7 @@ export function MovieSetPage() {
 
   return (
     <Page title={set.name} back={<WayBack to="/movies">{t('movies.all')}</WayBack>}>
-      <p className="-mt-3 text-info">{holds(set)}</p>
+      <p className="-mt-3 text-quiet">{holds(set)}</p>
       <CardGrid>
         {inOrder(set).map((part) =>
           'path' in part ? (

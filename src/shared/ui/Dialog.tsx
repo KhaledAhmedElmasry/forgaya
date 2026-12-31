@@ -34,9 +34,9 @@ export function Dialog({ title, onClose, children }: DialogProps) {
           onClose();
         }
       }}
-      className="m-auto w-[520px] max-w-[calc(100%-64px)] glass rounded-card p-8 text-text [--glass-depth:62%] backdrop:bg-deep/60"
+      className="m-auto w-[520px] max-w-[calc(100%-64px)] glass rounded-panel p-8 text-text [--glass-depth:62%] backdrop:bg-deep/60"
     >
-      <h2 id={id} className="font-bold text-xl">
+      <h2 id={id} className="title-box">
         {title}
       </h2>
       {children}

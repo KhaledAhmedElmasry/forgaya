@@ -17,7 +17,7 @@ export function TmdbKey() {
   const goOn = () => card.current?.focus();
 
   return (
-    <Section title={t('tmdb.title')}>
+    <Section isBeside title={t('tmdb.title')}>
       <div
         ref={card}
         tabIndex={-1}
@@ -28,7 +28,7 @@ export function TmdbKey() {
         )}
         {hasKey === false && (
           <>
-            <p className="max-w-2xl text-info">{t('tmdb.why')}</p>
+            <p className="max-w-2xl text-quiet">{t('tmdb.why')}</p>
             <KeyForm onSaved={goOn} />
           </>
         )}
@@ -70,7 +70,7 @@ function SavedKey({ onStep }: SavedKeyProps) {
   }
   return (
     <>
-      <p className="text-info">{t('tmdb.saved')}</p>
+      <p className="text-quiet">{t('tmdb.saved')}</p>
       {matching.state === 'running' && matching.progress.total > 0 && (
         <p role="status">{t('home.matching', matching.progress)}</p>
       )}

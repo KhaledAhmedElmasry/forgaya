@@ -78,6 +78,7 @@
     "missing_other": "{{count}} parts missing"
   },
   "home": {
+    "showNext": "Show {{title}}",
     "emptyTitle": "Your library is empty",
     "emptyText": "Choose the folder that holds your movies and series, and they will show here.",
     "readyTitle": "Your library is ready",
@@ -143,6 +144,7 @@
     "emptyText": "Every series in your series folder will show here, with its seasons and episodes.",
     "all": "All series",
     "holds": "$t(count.seasons, {\"count\": {{seasons}} }), $t(count.episodes, {\"count\": {{episodes}} })",
+    "holdsWatched": "$t(count.seasons, {\"count\": {{seasons}} }), $t(series.watched, {\"watched\": {{watched}}, \"all\": {{all}} })",
     "holdsZips": "$t(count.seasons, {\"count\": {{seasons}} }), still zipped",
     "season": "Season {{number}}",
     "specials": "Specials",

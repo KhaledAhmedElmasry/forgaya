@@ -103,7 +103,7 @@ function Hits({ title, hits }: HitsProps) {
           </li>
         ))}
       </CardGrid>
-      {more > 0 && <p className="text-info">{t('search.more', { count: more })}</p>}
+      {more > 0 && <p className="text-quiet">{t('search.more', { count: more })}</p>}
     </Section>
   );
 }

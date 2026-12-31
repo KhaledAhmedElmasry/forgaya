@@ -31,7 +31,7 @@ export function PlayButton({ children, ...video }: PlayButtonProps) {
       {isStarted && !isOpen && (
         <button
           type="button"
-          className="whitespace-nowrap rounded-control text-sm hover:text-main"
+          className="whitespace-nowrap rounded-control text-sm underline-offset-4 hover:underline"
           onClick={() => {
             // This one goes away when the video opens.
             button.current?.focus();

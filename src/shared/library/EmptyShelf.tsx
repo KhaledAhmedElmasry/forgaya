@@ -1,11 +1,9 @@
 import { useText } from '@/shared/text';
 import { ButtonLink } from '@/shared/ui/Button';
 import { EmptyState } from '@/shared/ui/EmptyState';
-import type { IconName } from '@/shared/ui/Icon';
 import { useLibrary } from './LibraryContext';
 
 type EmptyShelfProps = {
-  icon: IconName;
   title: string;
   text: string;
 };

@@ -28,9 +28,7 @@ export function HelpLink({ isAfterOne = false }: HelpLinkProps) {
       className="presses-little flex items-center justify-between gap-6 raised rounded-item px-6 py-4 font-bold hover:brightness-125"
     >
       {isAfterOne ? t('help.more', { count }) : t('help.link', { count })}
-      <span className="text-main">
-        <Icon name="next" size={18} />
-      </span>
+      <Icon name="next" size={18} />
     </Link>
   );
 }

@@ -1,7 +1,5 @@
 import { Navigate } from 'react-router';
 import type { Movie, MovieCard } from '@/shared/bridge/library';
-import { Actions } from '@/shared/library/details/Actions';
-import { HowFar } from '@/shared/library/details/HowFar';
 import { TitleDetails } from '@/shared/library/details/TitleDetails';
 import { useSavedLibrary } from '@/shared/library/LibraryContext';
 import { linkToSet, linkToTitle, setWith } from '@/shared/library/titles';
@@ -37,25 +35,21 @@ function MovieDetails({ movie, shelf }: MovieDetailsProps) {
   const { key, year, minutes, watch, versions } = movie;
   const { position } = watch;
   const video = { title: key, episode: null };
-  const facts = [year, minutes && time.length(minutes)].filter(Boolean).join(', ');
+  const facts = [year, minutes && time.length(minutes), position && time.left(position)]
+    .filter(Boolean)
+    .join(', ');
 
   return (
     <TitleDetails
       title={movie}
       facts={facts}
       back={<Above movie={movie} shelf={shelf} />}
+      isAlone
     >
-      {position && (
-        <HowFar done={position.seconds} all={position.length}>
-          {time.left(position)}
-        </HowFar>
-      )}
-      <Actions>
-        <PlayButton video={video} watch={watch} versions={versions}>
-          {position ? t('play.continue') : t('play.play')}
-        </PlayButton>
-        <MarkButton videos={[video]} watched={watch.watched} />
-      </Actions>
+      <PlayButton video={video} watch={watch} versions={versions}>
+        {position ? t('play.continue') : t('play.play')}
+      </PlayButton>
+      <MarkButton videos={[video]} watched={watch.watched} />
     </TitleDetails>
   );
 }

@@ -43,13 +43,10 @@ function Blank({ icon, name }: Pick<PosterProps, 'icon' | 'name'>) {
         aria-hidden="true"
         className="flex size-full flex-col justify-between p-[9%]"
       >
-        <span className="text-info">
+        <span className="text-quiet">
           <Icon name={icon} size={24} />
         </span>
-        <span
-          dir="auto"
-          className="line-clamp-5 font-bold text-[22px] leading-tight wrap-anywhere"
-        >
+        <span dir="auto" className="line-clamp-5 title-part wrap-anywhere">
           {name}
         </span>
       </span>

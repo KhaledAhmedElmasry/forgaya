@@ -8,7 +8,7 @@ export function TextButton(props: TextButtonProps) {
     <button
       type="button"
       {...props}
-      className="presses inline-flex items-center gap-1.5 font-bold text-main text-sm hover:text-text"
+      className="presses inline-flex items-center gap-1.5 font-bold text-sm underline decoration-muted decoration-2 underline-offset-4 hover:decoration-text"
     />
   );
 }

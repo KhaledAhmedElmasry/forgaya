@@ -11,11 +11,11 @@ export function About() {
   const version = useAppVersion();
 
   return (
-    <Section title={t('settings.aboutTitle')}>
+    <Section isBeside title={t('settings.aboutTitle')}>
       <div className="flex flex-col gap-5 raised rounded-card p-6">
         <div className="flex items-center justify-between">
           <Logo />
-          <div className="text-right text-info text-sm">
+          <div className="text-right text-quiet text-sm">
             {version !== null && <p>{t('settings.version', { version })}</p>}
             <p>{t('app.rights')}</p>
           </div>
@@ -23,12 +23,12 @@ export function About() {
         <Updates />
         <div className="flex items-center gap-5 border-line border-t pt-5">
           <img src={tmdbLogo} alt="TMDB" width={90} height={12} draggable={false} />
-          <p className="text-info text-sm">{t('tmdb.credit')}</p>
+          <p className="text-quiet text-sm">{t('tmdb.credit')}</p>
         </div>
         <Link
           to="/settings/licenses"
           draggable={false}
-          className="self-start text-info text-sm hover:text-text"
+          className="self-start text-quiet text-sm hover:text-text"
         >
           {t('settings.licenses')}
         </Link>

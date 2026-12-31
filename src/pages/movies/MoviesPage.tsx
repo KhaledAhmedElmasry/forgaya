@@ -16,18 +16,13 @@ export function MoviesPage() {
   const { t } = useText();
   const library = useSavedLibrary();
 
+  if (library?.movies.length) {
+    return <Movies cards={library.movies} />;
+  }
   return (
     <Page title={t('movies.title')}>
-      {library?.movies.length ? (
-        <Movies cards={library.movies} />
-      ) : (
-        library !== undefined && (
-          <EmptyShelf
-            icon="movies"
-            title={t('movies.emptyTitle')}
-            text={t('movies.emptyText')}
-          />
-        )
+      {library !== undefined && (
+        <EmptyShelf title={t('movies.emptyTitle')} text={t('movies.emptyText')} />
       )}
     </Page>
   );
@@ -40,7 +35,7 @@ function Movies({ cards }: { cards: Card[] }) {
   const shelf = useMemo(() => moviesOnShelf(cards), [cards]);
 
   return (
-    <>
+    <div className="flex min-h-full flex-col gap-[30px]">
       <OnTop
         titles={movies}
         factsOf={({ year, minutes }) =>
@@ -53,7 +48,7 @@ function Movies({ cards }: { cards: Card[] }) {
           'set' in card ? <SetCard set={card.set} /> : <MovieCard movie={card.movie} />
         }
       </TitleShelf>
-    </>
+    </div>
   );
 }
 

@@ -45,7 +45,7 @@ export function KeyForm({ onSaved, onCancel }: KeyFormProps) {
 
   return (
     <form onSubmit={submit} className="flex w-full max-w-2xl flex-col items-start gap-4">
-      <ol className="flex list-decimal flex-col gap-2 pl-5 marker:text-info">
+      <ol className="flex list-decimal flex-col gap-2 pl-5 marker:text-quiet">
         <li>{t('tmdb.step1')}</li>
         <li>{t('tmdb.step2')}</li>
         <li>{t('tmdb.step3')}</li>
@@ -69,7 +69,7 @@ export function KeyForm({ onSaved, onCancel }: KeyFormProps) {
             </Button>
           )}
         </div>
-        <p className="mt-2 text-info text-sm">{t('tmdb.where')}</p>
+        <p className="mt-2 text-quiet text-sm">{t('tmdb.where')}</p>
       </div>
       {problem && (
         <Notice kind="problem" role="alert">

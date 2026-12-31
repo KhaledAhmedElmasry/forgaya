@@ -41,7 +41,7 @@ export function CodeList({ codes, children }: CodeListProps) {
         <Button onClick={copyCodes}>{t('account.copyCodes')}</Button>
         {children}
         {copy && (
-          <p role="status" className="pl-2 text-info text-sm">
+          <p role="status" className="pl-2 text-quiet text-sm">
             {t(`account.${copy}`)}
           </p>
         )}

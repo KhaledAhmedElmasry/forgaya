@@ -18,7 +18,7 @@ type ContinueCardProps = {
 
 /** A round button on the picture. It moves up with it. */
 const CORNER =
-  'glass-dot presses lifts absolute top-3 flex size-[38px] items-center justify-center rounded-full text-text hover:text-main';
+  'glass-dot presses lifts absolute top-3 flex size-[38px] items-center justify-center rounded-full text-text hover:bg-text hover:text-deep';
 
 /**
  * A wide card that says where the viewer is with a title. It opens its page. One
@@ -59,13 +59,10 @@ export function ContinueCard({ started, onPutAway }: ContinueCardProps) {
             </span>
           )}
         </span>
-        <span
-          dir="auto"
-          className="mt-3 block truncate text-left font-bold group-hover:text-main"
-        >
+        <span dir="auto" className="mt-3 block truncate text-left font-bold">
           {title.title}
         </span>
-        <span className="mt-0.5 block text-info text-sm">{where}</span>
+        <span className="mt-0.5 block text-quiet text-sm">{where}</span>
       </Link>
       {/* While it plays, it would come back with the next minute. */}
       {!isOpen && (

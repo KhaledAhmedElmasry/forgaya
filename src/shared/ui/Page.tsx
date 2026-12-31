@@ -11,17 +11,14 @@ type PageProps = {
 
 export function Page({ title, back, actions, children }: PageProps) {
   return (
-    <div className="flex min-h-full flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
-        <h1
-          dir="auto"
-          className="text-left font-bold text-[42px] leading-[1.15] tracking-[-0.02em] wrap-anywhere beside-search"
-        >
+    <div className="flex min-h-full flex-col gap-[34px]">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+        <h1 dir="auto" className="title-page text-left wrap-anywhere">
           {title}
         </h1>
         {actions && <div className="flex flex-wrap gap-3.5">{actions}</div>}
       </div>
-      {back && <p className="-mt-4">{back}</p>}
+      {back && <p className="-mt-6">{back}</p>}
       {children}
     </div>
   );

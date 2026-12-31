@@ -1,4 +1,3 @@
-import { useId } from 'react';
 import type { Episode, MissingEpisode, Season, Series } from '@/shared/bridge/library';
 import { nextOf, videoOf } from '@/shared/library/episodes';
 import { missingIn } from '@/shared/library/missing';
@@ -15,40 +14,28 @@ const FIRST = 30;
 type SeasonPartProps = {
   series: Series;
   season: Season;
-  /** Whether its name has to show, because nothing above it says it. */
-  hasTitle: boolean;
   overviewOf: OverviewOf;
   /** The viewer marked one of its episodes by hand. */
   onMark: () => void;
 };
 
 /** The episodes of the season that is open. */
-export function SeasonPart({
-  series,
-  season,
-  hasTitle,
-  overviewOf,
-  onMark,
-}: SeasonPartProps) {
+export function SeasonPart({ series, season, overviewOf, onMark }: SeasonPartProps) {
   const { t } = useText();
-  const id = useId();
   const nameOf = useSeasonName();
   const next = nextOf(series);
   const missing = missingIn(series, season.number);
   const episodes = useFirstOnes(inOrder(season.episodes, missing?.episodes ?? []), FIRST);
 
   return (
-    <section aria-labelledby={id}>
-      <h2 id={id} className={hasTitle ? 'mb-5 font-bold text-xl' : 'sr-only'}>
-        {nameOf(season)}
-      </h2>
-      {missing?.isWhole && <p className="mb-5 text-info">{t('series.missingSeason')}</p>}
+    <section aria-label={nameOf(season)}>
+      {missing?.isWhole && <p className="mb-[18px]">{t('series.missingSeason')}</p>}
       {season.zips > 0 ? (
-        <p className="sunk rounded-item px-6 py-5 text-info">
+        <p className="sunk rounded-item px-6 py-5 text-quiet">
           {t('series.zipped', { count: season.zips })}
         </p>
       ) : (
-        <ol className="flex flex-col gap-3">
+        <ol className="raised flex flex-col gap-0.5 rounded-card p-2">
           {episodes.map((episode) =>
             'first' in episode ? (
               <EpisodeRow

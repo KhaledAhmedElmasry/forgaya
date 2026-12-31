@@ -109,3 +109,54 @@ test('no screen uses a list that the system draws', () => {
   );
   expect(found).toEqual([]);
 });
+
+/** The part of a file name after `src/`, the same on every system. */
+const fromSrc = (file: string) => file.replaceAll('\\', '/').replace('src/', '');
+
+// The owner’s rule: the main color is for what the viewer does, what is on, and how far it is.
+test('the main color is only on the main button, a switch that is on, and progress', () => {
+  const uses = globSync('src/**/*.tsx').filter((file) =>
+    /(?:text|bg|border|outline|accent|from|via|to|fill)-main\b/.test(
+      readFileSync(file, 'utf8'),
+    ),
+  );
+
+  expect(uses.map(fromSrc).toSorted()).toEqual([
+    'pages/folders/SubfolderChoice.tsx',
+    'pages/notifications/NoticeRow.tsx',
+    'shared/playing/ProgressBar.tsx',
+  ]);
+});
+
+test('words come in the sizes of docs/design.md, and in no size between them', () => {
+  const files = globSync('src/**/*.tsx');
+  const found = files.flatMap((file) =>
+    (
+      readFileSync(file, 'utf8').match(/\btext-(?:\[[\d(c][^\]]*\]|xs|xl|\dxl)/g) ?? []
+    ).map((size) => `${fromSrc(file)}: ${size}`),
+  );
+
+  expect(found).toEqual([]);
+});
+
+test('quiet words are easy to read on every dark background', () => {
+  const mixed =
+    /--color-quiet:\s*color-mix\(\s*in srgb,\s*var\(--color-text\) (\d+)%/.exec(
+      readFileSync(TOKENS, 'utf8'),
+    );
+  const share = Number(mixed?.[1]) / 100;
+  const [text, info] = [palette.get('text') ?? '', palette.get('info') ?? ''];
+  const quiet = [1, 3, 5].map((at) => {
+    const [one, other] = [text, info].map((color) =>
+      Number.parseInt(color.slice(at, at + 2), 16),
+    );
+    return Math.round((one ?? 0) * share + (other ?? 0) * (1 - share))
+      .toString(16)
+      .padStart(2, '0');
+  });
+  palette.set('quiet', `#${quiet.join('')}`);
+
+  for (const behind of ['deep', 'background', 'surface', 'raised', 'line']) {
+    expect(contrast('quiet', behind), behind).toBeGreaterThan(4.5);
+  }
+});

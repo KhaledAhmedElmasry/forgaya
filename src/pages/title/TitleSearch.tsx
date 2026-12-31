@@ -99,7 +99,7 @@ export function TitleSearch({ title, onAnswer }: TitleSearchProps) {
           </Button>
         )}
       </form>
-      <p id={id} className="-mt-1 text-info text-sm">
+      <p id={id} className="-mt-1 text-quiet text-sm">
         {t('titlePage.searchHint')}
       </p>
       {problem && (
@@ -109,7 +109,7 @@ export function TitleSearch({ title, onAnswer }: TitleSearchProps) {
           </Notice>
         </div>
       )}
-      {work === 'search' && <p className="text-info">{t('titlePage.searching')}</p>}
+      {work === 'search' && <p className="text-quiet">{t('titlePage.searching')}</p>}
       {found?.length === 0 && <p>{t('titlePage.nothing')}</p>}
       {found !== null && found.length > 0 && (
         <ul
@@ -159,7 +159,7 @@ function FoundCard({ found, isMovie, isDisabled, onPick }: FoundCardProps) {
       >
         {title}
       </span>
-      {year !== null && <span className="block text-info text-sm">{year}</span>}
+      {year !== null && <span className="block text-quiet text-sm">{year}</span>}
     </button>
   );
 }

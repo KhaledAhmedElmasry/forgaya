@@ -8,7 +8,6 @@ import { OpenedFromDesktop } from './OpenedFromDesktop';
 import { PageFrame, type Visits } from './PageFrame';
 import { PlayingBar } from './PlayingBar';
 import { ProblemNotice } from './ProblemNotice';
-import { SearchBar } from './SearchBar';
 import { Sidebar } from './Sidebar';
 import { type Slide, slideBetween } from './slide';
 import { UpdateQuestion } from './UpdateQuestion';
@@ -38,17 +37,16 @@ export function AppShell() {
 
   return (
     <BehindContext value={behind}>
-      <div className="relative flex h-full gap-8 overflow-hidden pl-4">
-        <div aria-hidden="true" className="glows absolute inset-0" />
-        <div
-          ref={setBehind}
-          className="absolute inset-x-0 top-0 h-[clamp(480px,74vh,1100px)]"
-        />
-        <div className="relative flex py-[30px]">
-          <Sidebar />
+      <div className="ground relative flex h-full gap-6 overflow-hidden pl-5">
+        <div ref={setBehind} className="absolute inset-0" />
+        <div className="relative flex py-5">
+          <Sidebar
+            search={
+              WITH_SEARCH.includes(pathname) ? { text: typed, onType: type } : undefined
+            }
+          />
         </div>
         <div className="relative flex min-w-0 flex-1 flex-col">
-          {WITH_SEARCH.includes(pathname) && <SearchBar text={typed} onType={type} />}
           {/* A new one for each page, so none opens where the last was scrolled to. */}
           <PageFrame
             key={address}

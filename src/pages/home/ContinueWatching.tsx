@@ -7,7 +7,7 @@ import { ContinueCard } from './ContinueCard';
 import { useRoom } from './useRoom';
 
 const CARD = 225;
-const GAP = 24;
+const GAP = 22;
 
 type ContinueWatchingProps = {
   started: Started[];
@@ -29,16 +29,16 @@ export function ContinueWatching({ started }: ContinueWatchingProps) {
   };
 
   return (
-    <section ref={ref} aria-labelledby={id} className="flex flex-col gap-4">
+    <section ref={ref} aria-labelledby={id} className="flex flex-col gap-[18px]">
       <div className="flex items-center justify-between">
-        <h2 ref={heading} id={id} tabIndex={-1} className="font-bold text-xl">
+        <h2 ref={heading} id={id} tabIndex={-1} className="title-part">
           {t('home.continueTitle')}
         </h2>
         {started.length > room && (
           <button
             type="button"
             onClick={() => setShowsAll(!showsAll)}
-            className="rounded-control font-bold text-info text-sm hover:text-main"
+            className="rounded-control font-bold text-sm hover:underline hover:underline-offset-4"
           >
             {showsAll
               ? t('home.showFewer')
@@ -47,7 +47,9 @@ export function ContinueWatching({ started }: ContinueWatchingProps) {
         )}
       </div>
       {started.length === 0 ? (
-        <p className="sunk rounded-item px-6 py-5 text-info">{t('home.continueEmpty')}</p>
+        <p className="sunk rounded-item px-6 py-5 text-quiet">
+          {t('home.continueEmpty')}
+        </p>
       ) : (
         <ul
           ref={cards}

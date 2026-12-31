@@ -47,9 +47,9 @@ test('the episodes that are missing stand between the others', async () => {
 
   const [first, second, third, fourth] = rows('Season 1');
   expect(first).toContain('Episode 1');
-  expect(second).toBe('2The StormYou don’t have it');
+  expect(second).toBe('2. The StormYou don’t have it');
   expect(third).toContain('Episode 3');
-  expect(fourth).toBe('4Episode 4You don’t have it');
+  expect(fourth).toBe('Episode 4You don’t have it');
 });
 
 test('a missing episode can not be played or marked', async () => {
@@ -74,8 +74,8 @@ test('a season that is missing is in the list of seasons, and says so', async ()
   const part = screen.getByRole('region', { name: 'Season 2' });
   expect(part).toHaveTextContent('You don’t have this season.');
   expect(rows('Season 2')).toEqual([
-    '1Low WaterYou don’t have it',
-    '2Episode 2You don’t have it',
+    '1. Low WaterYou don’t have it',
+    'Episode 2You don’t have it',
   ]);
 });
 
@@ -86,10 +86,10 @@ test('the page opens on a season that is there', async () => {
 });
 
 test.each([
-  [[], '2019, 1 season, 2 episodes'],
-  [[SOME], '2019, 1 season, 2 episodes, 2 episodes missing'],
-  [[WHOLE], '2019, 1 season, 2 episodes, 1 season missing'],
-  [[SOME, WHOLE], '2019, 1 season, 2 episodes, 1 season and 2 episodes missing'],
+  [[], '2019, 1 season, 0 of 2 watched'],
+  [[SOME], '2019, 1 season, 0 of 2 watched, 2 episodes missing'],
+  [[WHOLE], '2019, 1 season, 0 of 2 watched, 1 season missing'],
+  [[SOME, WHOLE], '2019, 1 season, 0 of 2 watched, 1 season and 2 episodes missing'],
 ])('the page counts what is missing: %#', async (missing, words) => {
   await open([season(1, [1, 3])], missing);
 

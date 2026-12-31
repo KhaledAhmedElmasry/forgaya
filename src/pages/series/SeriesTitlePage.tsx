@@ -1,7 +1,5 @@
 import { Navigate } from 'react-router';
 import type { Season, Series } from '@/shared/bridge/library';
-import { Actions } from '@/shared/library/details/Actions';
-import { HowFar } from '@/shared/library/details/HowFar';
 import { TitleDetails } from '@/shared/library/details/TitleDetails';
 import {
   countEpisodes,
@@ -23,6 +21,7 @@ import { SeasonChoice } from './SeasonChoice';
 import { SeasonPart } from './SeasonPart';
 import { UniversePart } from './UniversePart';
 import { useOverviews } from './useOverviews';
+import { useSeasonName } from './useSeasonName';
 import { useSeriesFacts } from './useSeriesFacts';
 
 /** What a series is, how far the viewer is with it, and its episodes. */
@@ -46,6 +45,8 @@ function SeriesDetails({ series }: SeriesDetailsProps) {
   const { t } = useText();
   const [chosen, choose] = useKept<number | null>('season', null);
   const overviewOf = useOverviews(series);
+  const factsOf = useSeriesFacts();
+  const nameOf = useSeasonName();
 
   const seasons = withMissing(series);
   const numbered = (number: number | null | undefined) =>
@@ -54,37 +55,42 @@ function SeriesDetails({ series }: SeriesDetailsProps) {
   const open =
     numbered(chosen) ?? numbered(series.next?.season) ?? inOrder(series.seasons)[0];
 
+  const watched = countEpisodes(episodesOf(series).filter(({ watch }) => watch.watched));
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-[26px]">
       <TitleDetails
         title={series}
-        facts={useSeriesFacts()(series)}
+        facts={factsOf(series, watched)}
         back={<WayBack to="/series">{t('series.all')}</WayBack>}
       >
-        <Progress series={series} />
-        <NotifySwitch series={series} />
+        <WhatToDo series={series} />
       </TitleDetails>
-      {open && (
-        <div className="flex flex-col gap-5">
-          {seasons.length > 1 && (
-            <SeasonChoice
-              seasons={seasons}
-              missing={series.missing}
-              open={open}
-              onChoose={choose}
-            />
-          )}
+      <div className="flex flex-col gap-[18px]">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 empty:hidden">
+          {open &&
+            (seasons.length > 1 ? (
+              <SeasonChoice
+                seasons={seasons}
+                missing={series.missing}
+                open={open}
+                onChoose={choose}
+              />
+            ) : (
+              <h2 className="title-part">{nameOf(open)}</h2>
+            ))}
+          <NotifySwitch series={series} />
+        </div>
+        {open && (
           <SeasonPart
             key={open.number}
             series={series}
             season={open}
-            hasTitle={seasons.length === 1}
             overviewOf={overviewOf}
             // The next episode can be in another season then, but the viewer is here.
             onMark={() => choose(open.number)}
           />
-        </div>
-      )}
+        )}
+      </div>
       <UniversePart series={series} />
     </div>
   );
@@ -101,31 +107,19 @@ function withMissing({ seasons, missing }: Series): Season[] {
 }
 
 /** There is nothing to watch while all of it is still zipped. */
-function Progress({ series }: SeriesDetailsProps) {
-  const { t } = useText();
+function WhatToDo({ series }: SeriesDetailsProps) {
   const episodes = placesOf(series);
   if (episodes.length === 0) {
     return null;
   }
-  const seen = episodes.flatMap(({ episode }) =>
-    episode.watch.watched ? [episode] : [],
-  );
-  const all = countEpisodes(episodesOf(series));
-  const watched = countEpisodes(seen);
-
   return (
     <>
-      <HowFar done={watched} all={all}>
-        {t('series.watched', { watched, all })}
-      </HowFar>
-      <Actions>
-        <PlaySeries series={series} />
-        <MarkSeriesButton
-          videos={episodes.map(({ season, episode }) => videoOf(series, season, episode))}
-          episodes={all}
-          watched={isAllWatched(series)}
-        />
-      </Actions>
+      <PlaySeries series={series} />
+      <MarkSeriesButton
+        videos={episodes.map(({ season, episode }) => videoOf(series, season, episode))}
+        episodes={countEpisodes(episodesOf(series))}
+        watched={isAllWatched(series)}
+      />
     </>
   );
 }

@@ -15,18 +15,13 @@ export function SeriesPage() {
   const { t } = useText();
   const library = useSavedLibrary();
 
+  if (library?.series.length) {
+    return <AllSeries series={library.series} />;
+  }
   return (
     <Page title={t('series.title')}>
-      {library?.series.length ? (
-        <AllSeries series={library.series} />
-      ) : (
-        library !== undefined && (
-          <EmptyShelf
-            icon="series"
-            title={t('series.emptyTitle')}
-            text={t('series.emptyText')}
-          />
-        )
+      {library !== undefined && (
+        <EmptyShelf title={t('series.emptyTitle')} text={t('series.emptyText')} />
       )}
     </Page>
   );
@@ -34,18 +29,19 @@ export function SeriesPage() {
 
 function AllSeries({ series }: { series: Series[] }) {
   const { t } = useText();
+  const factsOf = useSeriesFacts();
   const shelf = useMemo(() => seriesOnShelf(series), [series]);
 
   return (
-    <>
+    <div className="flex min-h-full flex-col gap-[30px]">
       <OnTop
         titles={series}
-        factsOf={useSeriesFacts()}
+        factsOf={(one) => factsOf(one)}
         playOf={(one) => <PlaySeries series={one} />}
       />
       <TitleShelf title={t('series.title')} shelf={shelf}>
         {(one) => <SeriesCard series={one} />}
       </TitleShelf>
-    </>
+    </div>
   );
 }

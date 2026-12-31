@@ -58,7 +58,7 @@ test.each([
 ])('a movie that was started says how much is left', async (minutes, says) => {
   openWith(PAGE, () => [{ movie: ferry({ watch: stoppedAt(600, 600 + minutes * 60) }) }]);
 
-  expect(await screen.findByText(says)).toBeVisible();
+  expect(await screen.findByText(/ left$/)).toHaveTextContent(`, ${says}`);
   expect(screen.getByRole('button', { name: 'Continue' })).toBeVisible();
 });
 

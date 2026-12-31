@@ -18,12 +18,12 @@ export function Tabs<Id extends string>({
   const group = useId();
 
   return (
-    <fieldset className="sunk flex flex-wrap gap-1 rounded-item p-[5px]">
+    <fieldset className="sunk flex flex-wrap gap-1 rounded-full p-[5px]">
       <legend className="sr-only">{label}</legend>
       {tabs.map(({ id, name, count }) => (
         <label
           key={id}
-          className="presses flex h-[38px] items-center gap-2 rounded-[13px] px-4 font-semibold text-[15px] text-text/80 hover:text-text has-checked:text-main has-focus-visible:outline-2 has-focus-visible:outline-main has-checked:raised"
+          className="presses flex h-[38px] items-center gap-2 rounded-full px-4 font-[550] text-quiet hover:text-text has-focus-visible:outline-2 has-focus-visible:outline-text has-checked:chosen has-checked:font-bold"
         >
           <input
             type="radio"
@@ -32,7 +32,7 @@ export function Tabs<Id extends string>({
             onChange={() => onChoose(id)}
             className="sr-only"
           />
-          {name} <span className="text-[13px] opacity-75">{count}</span>
+          {name} <span className="text-sm tabular-nums">{count}</span>
         </label>
       ))}
     </fieldset>

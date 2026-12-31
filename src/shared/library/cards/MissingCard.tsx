@@ -13,13 +13,13 @@ type MissingCardProps = {
 export function MissingCard({ part, icon, note }: MissingCardProps) {
   return (
     <>
-      <span className="block aspect-2/3 overflow-hidden rounded-item border border-info border-dashed">
+      <span className="block aspect-2/3 overflow-hidden rounded-item border border-muted border-dashed">
         <span className="block size-full opacity-35">
           <Poster file={part.poster} icon={icon} />
         </span>
       </span>
       <Caption title={part.title}>{part.year}</Caption>
-      <span className="block text-main text-sm">{note}</span>
+      <span className="block text-quiet text-sm">{note}</span>
     </>
   );
 }

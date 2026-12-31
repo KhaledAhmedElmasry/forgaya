@@ -4,38 +4,58 @@ import { useNews } from '@/shared/news/NewsContext';
 import { useText } from '@/shared/text';
 import { Icon, type IconName } from '@/shared/ui/Icon';
 import { Logo } from '@/shared/ui/Logo';
+import { SearchBar, type SearchBarProps } from './SearchBar';
 
-export function Sidebar() {
+type SidebarProps = {
+  /** Where the viewer looks through their titles. Other pages have no search. */
+  search?: SearchBarProps | undefined;
+};
+
+/** The floating menu. Its links stay in their places on a page without the search. */
+export function Sidebar({ search }: SidebarProps) {
   const { t } = useText();
   const { news } = useNews();
   const place = useRef<number | null>(null);
 
   return (
-    <nav
-      aria-label={t('sidebar.label')}
-      className="flex w-[216px] shrink-0 flex-col gap-2 glass relative rounded-panel px-[11px] pt-[23px] pb-[15px]"
-    >
-      <div className="mb-[26px] pl-[14px]">
+    <div className="flex w-[226px] shrink-0 flex-col glass rounded-panel px-3 pt-6 pb-3">
+      <div className="mb-[22px] pl-3">
         <Logo />
       </div>
-      <SidebarLink to="/" icon="home" label={t('sidebar.home')} place={place} />
-      <SidebarLink to="/movies" icon="movies" label={t('sidebar.movies')} place={place} />
-      <SidebarLink to="/series" icon="series" label={t('sidebar.series')} place={place} />
-      <SidebarLink
-        to="/notifications"
-        icon="bell"
-        label={t('sidebar.notifications')}
-        count={news?.unread}
-        place={place}
-      />
-      <div className="flex-1" />
-      <SidebarLink
-        to="/settings"
-        icon="settings"
-        label={t('sidebar.settings')}
-        place={place}
-      />
-    </nav>
+      <div className="mb-3 h-11">{search && <SearchBar {...search} />}</div>
+      <nav
+        aria-label={t('sidebar.label')}
+        className="relative flex flex-1 flex-col gap-1"
+      >
+        <SidebarLink to="/" icon="home" label={t('sidebar.home')} place={place} />
+        <SidebarLink
+          to="/movies"
+          icon="movies"
+          label={t('sidebar.movies')}
+          place={place}
+        />
+        <SidebarLink
+          to="/series"
+          icon="series"
+          label={t('sidebar.series')}
+          place={place}
+        />
+        <SidebarLink
+          to="/notifications"
+          icon="bell"
+          label={t('sidebar.notifications')}
+          count={news?.unread}
+          place={place}
+        />
+        <div className="flex-1" />
+        <SidebarLink
+          to="/settings"
+          icon="settings"
+          label={t('sidebar.settings')}
+          place={place}
+        />
+      </nav>
+    </div>
   );
 }
 
@@ -56,14 +76,12 @@ function SidebarLink({ to, icon, label, count = 0, place }: SidebarLinkProps) {
     <NavLink
       to={to}
       draggable={false}
-      className="presses group relative isolate flex h-11 items-center gap-[11px] rounded-[13px] pl-[14px] font-medium hover:bg-text/10 aria-[current=page]:font-bold aria-[current=page]:text-main"
+      className="presses group relative isolate flex h-[46px] shrink-0 items-center gap-3 rounded-control pl-3.5 font-[550] not-aria-[current=page]:hover:bg-text/10 aria-[current=page]:font-bold aria-[current=page]:text-deep"
     >
       {({ isActive }) => (
         <>
           {isActive && <Marker place={place} />}
-          <span className="opacity-75 group-aria-[current=page]:opacity-100">
-            <Icon name={icon} />
-          </span>
+          <Icon name={icon} size={20} />
           {label}
           {count > 0 && <Count>{count}</Count>}
         </>
@@ -77,7 +95,7 @@ function Count({ children: count }: { children: number }) {
   const { t } = useText();
 
   return (
-    <span className="mr-2 ml-auto flex h-[21px] shrink-0 min-w-[21px] animate-pop items-center justify-center rounded-full bg-main px-1.5 font-bold text-[13px] text-deep">
+    <span className="mr-3.5 ml-auto shrink-0 animate-pop font-bold tabular-nums">
       <span aria-hidden="true">{count > 99 ? '99+' : count}</span>
       <span className="sr-only">{t('sidebar.unread', { count })}</span>
     </span>
@@ -98,9 +116,7 @@ function Marker({ place }: { place: Place }) {
   return (
     <span
       ref={marker}
-      className="absolute inset-0 -z-10 sunk flex animate-glide items-center rounded-[13px]"
-    >
-      <span className="h-6 w-1 rounded-full bg-main" />
-    </span>
+      className="absolute inset-0 -z-10 chosen animate-glide rounded-control"
+    />
   );
 }

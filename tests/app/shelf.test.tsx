@@ -150,14 +150,14 @@ test('a movie that was never started is on top, also from inside a set', async (
   for (let presses = 0; presses < 3; presses += 1) {
     names.add(within(feature()).getByRole('heading').textContent ?? '');
     expect(feature()).toHaveTextContent('Not watched yet');
-    await user.click(within(feature()).getByRole('button', { name: 'Another one' }));
+    await user.click(screen.getByRole('button', { name: 'Another one' }));
   }
   expect([...names].sort()).toEqual(['Lantern II', 'The Long Ferry']);
 
   while (within(feature()).getByRole('heading').textContent !== 'Lantern II') {
-    await user.click(within(feature()).getByRole('button', { name: 'Another one' }));
+    await user.click(screen.getByRole('button', { name: 'Another one' }));
   }
-  expect(feature()).toHaveTextContent('2004, 1 h 35 min');
+  expect(feature()).toHaveTextContent('Not watched yet, 2004, 1 h 35 min');
   expect(feature()).toHaveTextContent('Two lamps.');
   expect(within(feature()).getByRole('link', { name: 'Details' })).toHaveAttribute(
     'href',
@@ -173,7 +173,7 @@ test('a movie that was never started is on top, also from inside a set', async (
 test('with one movie to offer there is no other one', async () => {
   await openShelf('#/movies', { movies: [{ movie: movie('Amber Road', 1999) }] });
 
-  expect(within(feature()).queryByRole('button', { name: 'Another one' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Another one' })).toBeNull();
 });
 
 test('when all is watched, a movie is offered to watch again', async () => {

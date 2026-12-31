@@ -15,7 +15,7 @@ export function Updates() {
 
   if (isOff) {
     return (
-      <p className="max-w-[640px] border-line border-t pt-5 text-info">
+      <p className="max-w-[640px] border-line border-t pt-5 text-quiet">
         {t('updates.off')}
       </p>
     );
@@ -39,7 +39,7 @@ export function Updates() {
             {isLooking ? t('updates.checking') : t('updates.check')}
           </Button>
           {isNewest && (
-            <p role="status" className="text-info">
+            <p role="status" className="text-quiet">
               {t('updates.newest')}
             </p>
           )}

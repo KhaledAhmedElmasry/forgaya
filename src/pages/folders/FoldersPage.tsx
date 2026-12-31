@@ -31,7 +31,7 @@ export function FoldersPage() {
     <Page title={t('folders.title')}>
       <Section title={t('folders.mainTitle')}>
         <div className="flex flex-col items-start gap-5 raised rounded-card p-6">
-          <p className="max-w-2xl text-info">{t('folders.mainText')}</p>
+          <p className="max-w-2xl text-quiet">{t('folders.mainText')}</p>
           {main !== null && <p className="font-bold wrap-anywhere">{main.path}</p>}
           <Button
             look={main === null ? 'main' : 'second'}

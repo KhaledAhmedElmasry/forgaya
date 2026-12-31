@@ -4,7 +4,7 @@ import { Icon } from '@/shared/ui/Icon';
 import { useRoom } from './useRoom';
 
 const CARD = 168;
-const GAP = 24;
+const GAP = 22;
 
 type ShelfProps<Item> = {
   title: string;
@@ -23,17 +23,17 @@ export function Shelf<Item>(props: ShelfProps<Item>) {
   const { ref, room } = useRoom<HTMLUListElement>(CARD, GAP);
 
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-4">
+    <section aria-labelledby={id} className="flex flex-col gap-[18px]">
       <Link
         to={to}
         aria-label={toLabel}
         draggable={false}
-        className="group flex items-center gap-1.5 self-start rounded-control hover:text-main"
+        className="group flex items-center gap-1.5 self-start rounded-control"
       >
-        <h2 id={id} className="font-bold text-xl">
+        <h2 id={id} className="title-part">
           {title}
         </h2>
-        <span className="text-info group-hover:text-main">
+        <span className="transition-[translate] group-hover:translate-x-1">
           <Icon name="next" size={18} />
         </span>
       </Link>

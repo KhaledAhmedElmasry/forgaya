@@ -19,7 +19,7 @@ export function PlayingBar() {
     return null;
   }
   return (
-    <div className="flex shrink-0 animate-rise flex-col gap-3 pt-4 pr-10 pb-[30px]">
+    <div className="flex shrink-0 animate-rise flex-col gap-3 pt-4 pr-5 pb-5">
       <PlayingProblem />
       {open !== null && <NowPlaying {...open} />}
     </div>
@@ -58,13 +58,13 @@ function NowPlaying(open: OpenVideo) {
       className="raised overflow-hidden rounded-item"
     >
       <div className="flex items-baseline gap-3 px-6 py-3">
-        <span className="shrink-0 text-info text-sm">{t('playing.open')}</span>
+        <span className="shrink-0 text-quiet text-sm">{t('playing.open')}</span>
         <span dir="auto" className="truncate font-bold">
           {title}
         </span>
         {place !== null && <span className="shrink-0">{place}</span>}
         {position !== null && (
-          <span className="ml-auto shrink-0 text-info text-sm tabular-nums">
+          <span className="ml-auto shrink-0 text-quiet text-sm tabular-nums">
             {t('playing.timeOf', {
               time: clock(position.seconds),
               length: clock(position.length),

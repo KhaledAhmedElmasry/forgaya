@@ -16,11 +16,10 @@ import { TitlesNotice } from './TitlesNotice';
 export function HomePage() {
   const library = useSavedLibrary();
   const started = useMemo(() => (library ? continueList(library) : []), [library]);
-  const [last] = started;
 
   return (
-    <div className="flex min-h-full flex-col gap-8">
-      {last ? <StartedBanner started={last} /> : <LibraryBanner />}
+    <div className="flex min-h-full flex-col gap-[34px]">
+      {started.length > 0 ? <StartedBanner started={started} /> : <LibraryBanner />}
       <TitlesNotice />
       {library !== undefined && <ContinueWatching started={started} />}
       {library && <NewestFiles library={library} />}

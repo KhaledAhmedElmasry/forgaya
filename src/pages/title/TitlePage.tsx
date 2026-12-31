@@ -88,7 +88,7 @@ function Facts({ title, hasKey, stateRef }: FactsProps) {
         </div>
       )}
       <div className="min-w-0">
-        {title.year !== null && <p className="text-info text-lg">{title.year}</p>}
+        {title.year !== null && <p className="text-quiet text-lg">{title.year}</p>}
         <p ref={stateRef} role="status" tabIndex={-1} className="mt-1">
           {/* What TMDB said is gone with the key. The choice to keep a name is not. */}
           {hasKey || title.state === 'kept'
@@ -116,7 +116,7 @@ type FactProps = {
 function Fact({ name, children }: FactProps) {
   return (
     <>
-      <dt className="text-info">{name}</dt>
+      <dt className="text-quiet">{name}</dt>
       <dd dir="auto" className="text-left wrap-anywhere">
         {children}
       </dd>
