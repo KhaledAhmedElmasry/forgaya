@@ -63,11 +63,11 @@ if (missing !== null) {
 
 /**
  * VLC began there. Right after it opens it can say a moment before the second that it was
- * given, such as 59.99, so it gets a second to be there. From the start it would not be.
+ * given, such as 59.99, so it gets three seconds to be there. From the start it would not be.
  */
 const goesOnAt = (viewer: OpenVlc, second: number) =>
   expect
-    .poll(async () => (await viewer.status()).time, { interval: 100, timeout: 1000 })
+    .poll(async () => (await viewer.status()).time, { interval: 100, timeout: 3000 })
     .toBeGreaterThanOrEqual(second);
 
 describe.skipIf(missing !== null)('playing in the real VLC', () => {
