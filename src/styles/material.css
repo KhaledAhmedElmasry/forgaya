@@ -73,18 +73,6 @@
   background:
     linear-gradient(
       to right,
-      --alpha(var(--color-deep) / 82%),
-      --alpha(var(--color-deep) / 58%) 46%,
-      transparent 86%
-    ),
-    linear-gradient(to top, --alpha(var(--color-deep) / 62%), transparent 46%);
-}
-
-/* The same where more words stand. */
-@utility shade-more {
-  background:
-    linear-gradient(
-      to right,
       --alpha(var(--color-deep) / 86%),
       --alpha(var(--color-deep) / 68%) 52%,
       transparent 94%

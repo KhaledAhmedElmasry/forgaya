@@ -56,7 +56,7 @@ export function Hero(props: HeroProps) {
           <Title
             id={id}
             dir="auto"
-            className="title-stage line-clamp-2 max-w-[900px] pb-[0.12em] text-left wrap-anywhere"
+            className="title-stage line-clamp-2 max-w-[min(900px,76%)] pb-[0.12em] text-left wrap-anywhere"
           >
             {title}
           </Title>

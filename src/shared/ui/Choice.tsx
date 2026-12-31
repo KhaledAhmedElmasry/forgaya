@@ -160,7 +160,7 @@ export function Choice<Id extends string | number>(props: ChoiceProps<Id>) {
               data-current={index === current || undefined}
               onPointerMove={() => setCurrent(index)}
               onClick={() => choose(index)}
-              className="flex items-baseline justify-between gap-10 whitespace-nowrap rounded-picture px-4 py-2 data-current:bg-text/12 aria-selected:chosen aria-selected:font-bold"
+              className="flex items-baseline justify-between gap-10 whitespace-nowrap rounded-picture px-4 py-2 not-aria-selected:data-current:bg-text/12 aria-selected:chosen aria-selected:font-bold"
             >
               <span className={isQuiet && index !== chosen ? 'text-quiet' : ''}>
                 {name}

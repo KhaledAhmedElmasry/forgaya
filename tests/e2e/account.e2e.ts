@@ -79,7 +79,7 @@ afterAll(async () => {
 /** Longer than the few marks that become one sync, and than one call. */
 const SOON = { timeout: 15_000, interval: 200 };
 
-const QUESTION = '//dialog[h2[. = "Your recovery codes are not saved yet"]]';
+const QUESTION = '//dialog[.//h2[. = "Your recovery codes are not saved yet"]]';
 const CARD = '//section[h2[. = "Trackema account"]]';
 const SYNCED = `${CARD}//p[. = "Everything is the same on both. Last checked just now."]`;
 const press = (name: string) => app.press(`${CARD}//button[. = "${name}"]`);
@@ -282,7 +282,7 @@ test('a mark made on the website comes here, and so does taking it away', async 
   await openTitle('Movies', 'Glass Orchard 2021');
   await app.see(UNMARK);
   await openTitle('Series', 'Tide Pool 2020');
-  await app.see('//p[. = "2 of 3 watched"]');
+  await app.see('//p[contains(., "2 of 3 watched")]');
 
   // This time the page is open, and shows it by itself.
   await openTitle('Movies', 'Glass Orchard 2021');

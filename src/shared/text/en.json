@@ -114,6 +114,12 @@
     "seriesQuestion": "Which folder has your series?",
     "scan": "Scan my folders"
   },
+  "window": {
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore",
+    "close": "Close the window"
+  },
   "shelf": {
     "show": "Show",
     "all": "All",

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Outlet, useLocation, useNavigationType } from 'react-router';
 import { BehindContext } from '@/shared/ui/BigPicture';
+import { TitleBar } from '@/shared/ui/TitleBar';
 import type { LinkState } from '@/shared/visits/visit';
 import { CloseQuestion } from './CloseQuestion';
 import { NextEpisode } from './NextEpisode';
@@ -37,28 +38,33 @@ export function AppShell() {
 
   return (
     <BehindContext value={behind}>
-      <div className="ground relative flex h-full gap-6 overflow-hidden pl-5">
+      <div className="ground relative flex h-full flex-col overflow-hidden">
         <div ref={setBehind} className="absolute inset-0" />
-        <div className="relative flex py-5">
-          <Sidebar
-            search={
-              WITH_SEARCH.includes(pathname) ? { text: typed, onType: type } : undefined
-            }
-          />
+        <div className="relative">
+          <TitleBar />
         </div>
-        <div className="relative flex min-w-0 flex-1 flex-col">
-          {/* A new one for each page, so none opens where the last was scrolled to. */}
-          <PageFrame
-            key={address}
-            address={address}
-            isBack={isStepBack || (state as LinkState | null)?.isBack === true}
-            visits={visits}
-            slide={shown.slide}
-          >
-            <ProblemNotice />
-            <Outlet context={found} />
-          </PageFrame>
-          <PlayingBar />
+        <div className="relative flex min-h-0 flex-1 gap-6 pl-5">
+          <div className="flex pt-1 pb-5">
+            <Sidebar
+              search={
+                WITH_SEARCH.includes(pathname) ? { text: typed, onType: type } : undefined
+              }
+            />
+          </div>
+          <div className="relative flex min-w-0 flex-1 flex-col">
+            {/* A new one for each page, so none opens where the last was scrolled to. */}
+            <PageFrame
+              key={address}
+              address={address}
+              isBack={isStepBack || (state as LinkState | null)?.isBack === true}
+              visits={visits}
+              slide={shown.slide}
+            >
+              <ProblemNotice />
+              <Outlet context={found} />
+            </PageFrame>
+            <PlayingBar />
+          </div>
         </div>
         <NextEpisode />
         <UpdateQuestion />

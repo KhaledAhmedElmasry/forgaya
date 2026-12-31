@@ -52,7 +52,7 @@ export function PageFrame({ address, isBack, visits, slide, children }: PageFram
     <main
       ref={main}
       data-slide={slide}
-      className="-ml-6 flex min-h-0 flex-1 flex-col overflow-y-auto py-5 pr-5 pl-6"
+      className="-ml-6 flex min-h-0 flex-1 flex-col overflow-y-auto pt-1 pr-5 pb-5 pl-6"
     >
       <VisitContext value={visit}>{children}</VisitContext>
     </main>

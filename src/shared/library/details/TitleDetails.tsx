@@ -23,11 +23,11 @@ export function TitleDetails(props: TitleDetailsProps) {
 
   return (
     <div
-      className={`framed flex shrink-0 flex-col justify-between gap-8 rounded-stage bg-surface px-[clamp(28px,3.4vw,44px)] pt-6 pb-9 ${isAlone ? 'min-h-[clamp(380px,72vh,760px)]' : 'min-h-[352px]'}`}
+      className={`framed flex shrink-0 flex-col justify-between gap-8 rounded-stage bg-surface px-[clamp(28px,3.4vw,44px)] pt-6 pb-9 ${isAlone ? 'min-h-[380px] flex-1' : 'min-h-[352px]'}`}
     >
       <SoftPicture file={title.backdrop} />
       <BigPicture file={title.backdrop} />
-      <span aria-hidden="true" className="absolute inset-0 shade-more" />
+      <span aria-hidden="true" className="absolute inset-0 shade" />
       <p className="relative z-10">{back}</p>
       <div className="relative z-10">
         <h1
@@ -47,7 +47,7 @@ export function TitleDetails(props: TitleDetailsProps) {
           <Link
             to={linkToMatch(title.key)}
             draggable={false}
-            className="ml-2 underline-offset-4 hover:underline"
+            className="underline-offset-4 not-first:ml-2 hover:underline"
           >
             {needsHelp(title) ? t('help.needs') : t('titlePage.wrong')}
           </Link>

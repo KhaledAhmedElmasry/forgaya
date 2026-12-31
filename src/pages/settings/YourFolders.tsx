@@ -62,7 +62,7 @@ function ScanResult({ check }: { check: LibraryCheck }) {
   const seconds = Math.max(milliseconds / 1000, 0.01);
 
   return (
-    <p role="status" className="pl-2 text-quiet text-sm">
+    <p role="status" className="text-quiet text-sm">
       {added + changed + removed === 0
         ? t('settings.nothingNew', { seconds })
         : t('settings.found', { count: added, changed, removed, seconds })}

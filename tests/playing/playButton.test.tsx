@@ -82,12 +82,12 @@ test('with two copies it asks which one, with what tells them apart', async () =
 
   expect(vlc.plays).toHaveLength(0);
   const dialog = screen.getByRole('dialog', { name: 'Which copy do you want to play?' });
-  const copies = within(dialog).getAllByRole('button');
+  const copies = within(within(dialog).getByRole('list')).getAllByRole('button');
   expect(copies.map((copy) => copy.textContent)).toEqual([
     '720p700 MBPaper Boats 720p.mkv',
     '1080p8.2 GBPaper.Boats.2011.1080p.mkv',
-    'Cancel',
   ]);
+  expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeVisible();
   expect(copies[0]).toHaveFocus();
 
   await user.tab();

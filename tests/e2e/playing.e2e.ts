@@ -201,7 +201,7 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
     // Nobody closes it. It is over.
     expect(await viewer.untilEnded()).toBe(true);
 
-    await app.see('//dialog[@open][h2[. = "Next episode"]]');
+    await app.see('//dialog[@open][.//h2[. = "Next episode"]]');
     expect(await app.lines('//dialog[@open]')).toEqual([
       'Next episode',
       'Northern Lights',
@@ -218,7 +218,7 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
 
     const next = await vlcWith(at(lights(2)));
     await app.see(`${BAR}[contains(., "S1 E2")]`);
-    await app.see('//p[. = "1 of 14 watched"]');
+    await app.see('//p[contains(., "1 of 14 watched")]');
     await app.see('//button[@aria-label = "The First Watch" and @aria-pressed = "true"]');
     await next.goTo(20);
     await expect.poll(shownSecond, { timeout: 5000 }).toBeGreaterThanOrEqual(20);
@@ -242,7 +242,7 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
 
     await app.see('//dialog[@open]//p[. = "S1 E3, A Lamp in the Window"]');
     await app.press('//dialog[@open]//button[. = "Close"]');
-    await app.see('//p[. = "2 of 14 watched"]');
+    await app.see('//p[contains(., "2 of 14 watched")]');
     await app.see('//button[. = "Continue S1 E3"]');
   });
 
@@ -294,7 +294,7 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
   test('nothing stays on a row after the question which copy to play', async () => {
     await openPage('Series', 'The Clockmakers 2018');
     await app.pointAt(row(1), 'press');
-    await app.see('//dialog[@open][h2[. = "Which copy do you want to play?"]]');
+    await app.see('//dialog[@open][.//h2[. = "Which copy do you want to play?"]]');
     await app.pointAt('//dialog[@open]//li//button[contains(., "480p")]', 'press');
 
     const viewer = await vlcWith(at(TICK_SMALL));
@@ -328,7 +328,7 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
   test('of two copies the viewer picks one, and Continue opens it again', async () => {
     await openPage('Movies', 'Foggy Harbor 2008');
     await app.press(PLAY);
-    await app.see('//dialog[@open][h2[. = "Which copy do you want to play?"]]');
+    await app.see('//dialog[@open][.//h2[. = "Which copy do you want to play?"]]');
     expect(openIn(disk.path)).toBe(0);
     await app.takePictures('copies');
     await app.press('//dialog[@open]//button[. = "Cancel"]');
@@ -539,7 +539,7 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
 
     app = await open();
     await openPage('Series', 'Northern Lights 2015');
-    await app.see('//p[. = "3 of 14 watched"]');
+    await app.see('//p[contains(., "3 of 14 watched")]');
     await app.see('//button[. = "Continue S1 E4"]');
   }, 60_000);
 

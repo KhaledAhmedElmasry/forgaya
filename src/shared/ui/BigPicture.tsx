@@ -76,8 +76,8 @@ function Scenery() {
         </radialGradient>
       </defs>
       <rect width="1440" height="660" fill="url(#sky)" />
-      <circle cx="1180" cy="180" r="220" fill="url(#light)" />
-      <circle cx="1180" cy="180" r="56" fill="var(--color-text)" opacity="0.8" />
+      <circle cx="1270" cy="170" r="220" fill="url(#light)" />
+      <circle cx="1270" cy="170" r="56" fill="var(--color-text)" opacity="0.6" />
       <path
         d="M0 330 C180 260 320 300 480 340 S800 400 960 330 S1280 290 1440 360 V660 H0Z"
         fill="var(--color-info)"

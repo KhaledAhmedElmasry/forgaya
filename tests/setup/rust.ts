@@ -1,4 +1,4 @@
-import { mockConvertFileSrc, mockIPC } from '@tauri-apps/api/mocks';
+import { mockConvertFileSrc, mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 import type {
   Episode,
   Library,
@@ -23,9 +23,13 @@ export const NO_NEWS: News = {
   isOnDesktop: true,
 };
 
+/** The bar of the window asks this on every page. */
+const IS_MAXIMIZED = 'plugin:window|is_maximized';
+
 /** An app that was just installed: it runs, and no folders are chosen. */
 const NEW_APP: Record<string, Answer> = {
   'plugin:app|version': () => '9.8.7',
+  [IS_MAXIMIZED]: () => false,
   library: () => null,
   has_tmdb_key: () => false,
   follow_account: () => ({ state: 'signedOut', hasEnded: false }),
@@ -43,9 +47,12 @@ export function rustAnswers(answers: Record<string, Answer> = {}) {
   const all = { ...NEW_APP, ...answers };
   const asked: { command: string; args: unknown }[] = [];
 
+  mockWindows('main');
   mockConvertFileSrc('windows');
   mockIPC((command, args) => {
-    asked.push({ command, args });
+    if (command !== IS_MAXIMIZED) {
+      asked.push({ command, args });
+    }
     const answer = all[command];
     if (answer === undefined) {
       throw new Error(`A test asked Rust for "${command}", which has no answer here`);

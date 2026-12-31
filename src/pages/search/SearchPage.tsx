@@ -71,7 +71,7 @@ function Results({ found, text }: ResultsProps) {
 
   return (
     <>
-      <p role="status" className="-mt-2 max-w-2xl wrap-anywhere">
+      <p role="status" className="-mt-6 max-w-2xl wrap-anywhere">
         {found.length === 0
           ? t('search.nothing', { text: text.trim() })
           : t('count.titles', { count: found.length })}

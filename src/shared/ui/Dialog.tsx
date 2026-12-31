@@ -1,5 +1,6 @@
 import { type ReactNode, useId, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { TitleBar } from './TitleBar';
 
 type DialogProps = {
   title: string;
@@ -34,12 +35,21 @@ export function Dialog({ title, onClose, children }: DialogProps) {
           onClose();
         }
       }}
-      className="m-auto w-[520px] max-w-[calc(100%-64px)] glass rounded-panel p-8 text-text [--glass-depth:62%] backdrop:bg-deep/60"
+      className="size-full max-h-none max-w-none flex-col bg-deep/65 text-text open:flex backdrop:bg-transparent"
     >
-      <h2 id={id} className="title-box">
-        {title}
-      </h2>
-      {children}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-8 pt-9 pb-8">
+        <div className="glass m-auto w-full max-w-[520px] animate-pop rounded-panel p-8 [--glass-depth:62%]">
+          <h2 id={id} className="title-box">
+            {title}
+          </h2>
+          {children}
+        </div>
+      </div>
+      {/* The last one, so the keyboard starts in the question. The page behind, and the bar
+          there, can not be pressed while it is open. */}
+      <div className="absolute inset-x-0 top-0">
+        <TitleBar />
+      </div>
     </dialog>,
     document.body,
   );
