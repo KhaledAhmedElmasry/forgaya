@@ -23,7 +23,7 @@ export function Tabs<Id extends string>({
       {tabs.map(({ id, name, count }) => (
         <label
           key={id}
-          className="presses flex h-[38px] items-center gap-2 rounded-full px-4 font-[550] text-quiet hover:text-text has-focus-visible:outline-2 has-focus-visible:outline-text has-checked:chosen has-checked:font-bold"
+          className="presses flex h-[38px] items-center gap-2 rounded-full px-3.5 font-[550] min-[1100px]:px-4 text-quiet hover:text-text has-focus-visible:outline-2 has-focus-visible:outline-text has-checked:chosen has-checked:font-bold"
         >
           <input
             type="radio"
@@ -32,7 +32,8 @@ export function Tabs<Id extends string>({
             onChange={() => onChoose(id)}
             className="sr-only"
           />
-          {name} <span className="text-sm tabular-nums">{count}</span>
+          {name}{' '}
+          <span className="text-sm tabular-nums max-[1100px]:sr-only">{count}</span>
         </label>
       ))}
     </fieldset>

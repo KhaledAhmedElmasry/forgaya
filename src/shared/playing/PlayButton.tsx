@@ -16,7 +16,8 @@ export function PlayButton({ children, ...video }: PlayButtonProps) {
   const button = useRef<HTMLButtonElement>(null);
 
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-4 gap-y-1">
+    // The buttons beside it stand in one row with it, and what is only words comes last.
+    <span className="contents">
       {/* Not `disabled`, because then the keyboard would lose its place. */}
       <Button ref={button} aria-disabled={isOpen} onClick={() => play()}>
         {isOpen ? (
@@ -31,7 +32,7 @@ export function PlayButton({ children, ...video }: PlayButtonProps) {
       {isStarted && !isOpen && (
         <button
           type="button"
-          className="whitespace-nowrap rounded-control text-sm underline-offset-4 hover:underline"
+          className="order-1 ml-2 whitespace-nowrap rounded-control underline-offset-4 hover:underline"
           onClick={() => {
             // This one goes away when the video opens.
             button.current?.focus();

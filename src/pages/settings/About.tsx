@@ -15,23 +15,25 @@ export function About() {
       <div className="flex flex-col gap-5 raised rounded-card p-6">
         <div className="flex items-center justify-between">
           <Logo />
-          <div className="text-right text-quiet text-sm">
-            {version !== null && <p>{t('settings.version', { version })}</p>}
-            <p>{t('app.rights')}</p>
-          </div>
+          {version !== null && (
+            <p className="text-quiet">{t('settings.version', { version })}</p>
+          )}
         </div>
         <Updates />
         <div className="flex items-center gap-5 border-line border-t pt-5">
           <img src={tmdbLogo} alt="TMDB" width={90} height={12} draggable={false} />
           <p className="text-quiet text-sm">{t('tmdb.credit')}</p>
         </div>
-        <Link
-          to="/settings/licenses"
-          draggable={false}
-          className="self-start text-quiet text-sm hover:text-text"
-        >
-          {t('settings.licenses')}
-        </Link>
+        <div className="flex flex-col items-start gap-2 border-line border-t pt-5 text-sm">
+          <p className="text-quiet">{t('app.rights')}</p>
+          <Link
+            to="/settings/licenses"
+            draggable={false}
+            className="font-bold underline decoration-muted decoration-2 underline-offset-4 hover:decoration-text"
+          >
+            {t('settings.licenses')}
+          </Link>
+        </div>
       </div>
     </Section>
   );

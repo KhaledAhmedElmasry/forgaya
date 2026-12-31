@@ -16,8 +16,11 @@ owner has decided. Then read the file in `docs/` for the part you are touching.
    behavior.
 4. **Nothing “works on Windows” until the owner has tried it there.** Say what is proven and
    what is not.
-5. **Never leave the palette.** Colors live in `src/styles/tokens.css` only. The approved
-   design is in [docs/design.md](docs/design.md).
+5. **Never leave the palette.** Colors live in `src/styles/tokens.css` only. Before designing,
+   generating or laying out anything, read [REFERENCE.md](REFERENCE.md) in full, and
+   [DESIGN.md](DESIGN.md) for how to build it. Every color, size and spacing value comes from
+   there. If something is not covered there, ask the owner and do not choose for yourself. When you
+   are finished, check your own output against REFERENCE.md, fix what fails, and only then show it.
 6. **Look up current documentation** with Context7 before using a library.
 7. **Commits are in the owner’s name**, as author and committer:
    `Khaled Elmasry <69255060+KhaledAhmedElmasry@users.noreply.github.com>`. Add no extra lines

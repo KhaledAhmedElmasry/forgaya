@@ -92,7 +92,7 @@ function rustParts(): Part[] {
 
 type NodePackage = { name: string; versions: string[]; paths: string[]; license: string };
 
-/** The libraries and the font of the screens. */
+/** The libraries and the fonts of the screens. */
 function screenParts(): Part[] {
   const all = JSON.parse(
     // On Windows, pnpm is a script that only a shell can start.

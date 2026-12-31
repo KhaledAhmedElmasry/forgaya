@@ -38,7 +38,7 @@ export function TitleShelf<Card>({ title, shelf, children }: TitleShelfProps<Car
   }));
   return (
     <>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-4 min-[1100px]:gap-x-6">
         <h1 className="title-box mr-auto">{title}</h1>
         <Tabs
           label={t('shelf.show')}

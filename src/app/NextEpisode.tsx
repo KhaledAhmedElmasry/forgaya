@@ -36,7 +36,7 @@ export function NextEpisode() {
   const where = place.short(next.episode.season, episode);
   return (
     <Dialog title={t('playing.nextEpisode')} onClose={closeNext}>
-      <p dir="auto" className="mt-4 text-left title-box wrap-anywhere">
+      <p dir="auto" className="mt-4 text-left font-bold text-lg wrap-anywhere">
         {series.title}
       </p>
       <p className="mt-1 text-quiet wrap-anywhere">

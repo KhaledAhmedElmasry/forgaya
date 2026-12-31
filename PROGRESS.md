@@ -1,10 +1,11 @@
 # Progress
 
-Last updated: 30 December 2026
+Last updated: 31 December 2026
 
 **Now:** phase 7 has started, on the owner’s word of 29 December: “You start working on it now.” The
-owner tried 0.8.0 on 30 December and asked for changes, which are in 0.9.0. They may say stop at any
-moment. Its steps are [below](#phase-7). Nothing goes to `main` without a new yes.
+owner tried 0.9.0 on 30 December: “All good”. On 31 December they asked for a new look, which is in
+0.10.0. They may say stop at any moment. Its steps are [below](#phase-7). Nothing goes to `main`
+without a new yes.
 
 ## Phases
 
@@ -29,6 +30,21 @@ A phase is finished when its tests pass **and** it works when the owner tries it
 | 3   | The missing series of the same universe. The owner chose “Same story world”, not all of a brand            | Built, with a list of 87 story worlds, and tested in the real window on Linux. **Never tried with the real TMDB** |
 | 4   | A full check of every feature and button, CI on every pull request, version 1                              | Started. Every control of the screens has a test. The owner tried 0.9.0, see below                                |
 
+### Version 0.10.0
+
+What the owner asked for on 31 December 2026. “Real window” means the built app on Linux, with
+made-up titles. **Nothing of it is proven on Windows until the owner tries it.**
+
+| Asked for                                                                                             | State                                                                                                                                                  |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A new look by their own design rules, close to the app of Apple TV. They picked “Look 2” out of three | On every page, tested in the real window. See [REFERENCE.md](REFERENCE.md) and [DESIGN.md](DESIGN.md)                                                  |
+| “Some things are not like well sized, not well placed”, so “look at every page”                       | Every page was looked at. Five windows from 960 to 2560 wide are tested                                                                                |
+| A bar of the window in the style of Forgaya, “like in Discord”                                        | Its buttons are tested on the screens. Moving, snapping and the edges of the window are Windows’ own work, so **only a try on Windows can prove them** |
+| Faults that the check of all pages found: a hidden message, cards without a name, an empty search     | Fixed, each with a test                                                                                                                                |
+
+With a bar of its own, Windows does not show its snap choices when the mouse rests on maximize.
+Win+Z still does, and so do the arrows with the Windows key.
+
 ### Version 0.9.0
 
 What the owner asked for on 30 December 2026, after trying 0.8.0. “Real window” means the built app
@@ -36,7 +52,7 @@ on Linux, with made-up titles and a pretend Trackema.
 
 | Asked for                                                                         | State                                                                                               |
 | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| A glass look, first as pictures. They approved them: “This is very, very perfect” | Tested in the real window. See [docs/design.md](docs/design.md)                                     |
+| A glass look, first as pictures. They approved them: “This is very, very perfect” | Tested in the real window. See [DESIGN.md](DESIGN.md)                                               |
 | A search bar only where it is needed                                              | On Home, Movies, Series and the search. Tested in the real window                                   |
 | A hand cursor, and small animations everywhere                                    | Tested in the real window                                                                           |
 | Movies was “very, very, very empty”                                               | One movie on top, larger posters, and a choice of what shows and in which order                     |
@@ -253,12 +269,12 @@ The owner tried it on their Windows PC on 27 December 2026.
 | Account        | Optional. The same account and database as TrackIt, created in either place, always through TrackIt’s website                                                                                                                     |
 | Watched        | At 90% of the video                                                                                                                                                                                                               |
 | Language       | English only, with text kept apart so Arabic can be added                                                                                                                                                                         |
-| Look           | Deep water palette, floating sidebar, Inter. Dark only in version 1. Soft amber `#D9BC8A` for warnings and soft red `#D98C97` for errors and deleting, only as small marks and outlines                                           |
+| Look           | Deep water palette, “Glass at the side”, Mona Sans and Inter. Dark only in version 1. Soft amber `#D9BC8A` for warnings and soft red `#D98C97` for errors and deleting, only as small marks and outlines                          |
 | Work           | Tests first. Feature branches by pull request into `develop`, then `main` for a release                                                                                                                                           |
 | CI/CD          | Written early, switched off until version 1 is finished, runs on GitHub’s own machines because the repository is public                                                                                                           |
 | Movie sets     | One poster that opens to show the movies of the set that are there. Inside it, Forgaya says which parts are missing. Parts that are not released yet do not count. A single movie of a set also shows as a set with missing parts |
 | Zipped seasons | Shown with a note to unzip them. Forgaya never opens a zip                                                                                                                                                                        |
-| Logo           | The F of film strip, resume bar and play button. See [docs/design.md](docs/design.md)                                                                                                                                             |
+| Logo           | The F of film strip, resume bar and play button. See [DESIGN.md](DESIGN.md)                                                                                                                                                       |
 | License        | AGPL-3.0, chosen on 29 December in place of “all rights reserved”. “Version 3 only” is our reading, not the owner’s word                                                                                                          |
 | Repository     | Public, with no secrets in it                                                                                                                                                                                                     |
 | Updates        | The app looks for updates when it opens and by a button in Settings, and asks before installing. Every push to `main` is an update                                                                                                |
@@ -325,5 +341,17 @@ The TMDB key and the login are kept in Windows’ own password store, never in a
 
 ## Notes for later phases
 
+- **Watching on the phone.** The owner asked for it on 31 December 2026 for later: “we’re not gonna
+  do this now”. They want to watch the movies and series of the PC on their phone, and it “has to be
+  totally free, very easy”. The plan that fits, not approved yet:
+  - Forgaya itself is a small server on the home Wi-Fi. It is off until the viewer switches it on.
+  - The phone opens it with a QR code from Settings, which also lets that phone in and no other.
+  - The phone shows the library as a web page. Play opens the video in VLC on the phone, as it is,
+    so nothing is converted.
+  - To find out first: whether the minutes can come back from the phone, how VLC on Android opens
+    from a page, subtitles in a file of their own, the question of the Windows firewall, and a PC
+    that goes to sleep.
+  - A second program such as Jellyfin beside Forgaya was looked at and turned down, because the
+    viewer would have to set up and update two.
 - **TrackIt’s own problems and its new design** are a task of their own. The owner wants to fix them
   and give it this design, and will send a list.

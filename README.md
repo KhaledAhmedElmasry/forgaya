@@ -33,7 +33,7 @@ Forgaya only reads your files. It never renames, moves or deletes them.
 
 Version 1 is built in seven phases. Only the ticked lines exist today.
 
-- [x] The app window, the sidebar and a search bar for your library
+- [x] The app window with its own bar, the menu and a search for your library
 - [x] A small trial that checks VLC on your computer
 - [x] Finds movies, movie sets, series, seasons, episodes and subtitles in your folders
 - [x] Looks only for what changed since the last time
@@ -91,13 +91,13 @@ The app today, with made-up titles:
 | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | <img src="docs/assets/app-series.png" alt="The page of a series, with its seasons and episodes and what is watched" /> | <img src="docs/assets/app-playing.png" alt="The page of a series with a bar under it that says which episode plays in VLC and where it is" /> |
 
-| Movies                                                                                 | A movie                                                                                                               |
-| -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| <img src="docs/assets/app-movies.png" alt="The Movies page, with posters in a grid" /> | <img src="docs/assets/app-movie.png" alt="The page of a movie, with its poster, its description and a Play button" /> |
+| Movies                                                                                 | A movie                                                                                                                   |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| <img src="docs/assets/app-movies.png" alt="The Movies page, with posters in a grid" /> | <img src="docs/assets/app-movie.png" alt="The page of a movie, with a wide picture, its description and a Play button" /> |
 
-| When an episode ends                                                                                 | Search                                                                                                               |
-| ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| <img src="docs/assets/app-next.png" alt="The next episode, with a Play button and a Close button" /> | <img src="docs/assets/app-search.png" alt="The search bar at the top, and four titles that have the word lantern" /> |
+| When an episode ends                                                                                 | Search                                                                                                            |
+| ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| <img src="docs/assets/app-next.png" alt="The next episode, with a Play button and a Close button" /> | <img src="docs/assets/app-search.png" alt="The search in the menu, and four titles that have the word lantern" /> |
 
 | A set, with the part that is missing                                                                           | Needs your help                                                                          |
 | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -145,7 +145,8 @@ src-tauri         the Windows app, which joins everything
 src               the screens
 tools/vlc-trial   the VLC trial
 tools/speed       measures the speed with a large made-up library
-docs              architecture, TMDB, TrackIt, design, development, CI/CD
+docs              architecture, TMDB, TrackIt, development, CI/CD
+REFERENCE.md      what the design allows, and DESIGN.md how to build it
 ```
 
 [docs/architecture.md](docs/architecture.md) explains the parts and the reasons.
@@ -169,5 +170,5 @@ You may use, change and share this code. If you share it, or run a changed copy 
 the copyright and give the people who use it your full code under this same license. It comes with
 no warranty.
 
-Libraries, the Inter font, the TMDB logo and the names VLC, TMDB and Windows belong to their owners.
+Libraries, the fonts Mona Sans and Inter, the TMDB logo and the names VLC, TMDB and Windows belong to their owners.
 Forgaya is not connected to any of them.

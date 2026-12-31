@@ -3,7 +3,7 @@
  *
  * Every default Tailwind color is removed, so a class such as `bg-red-500` does
  * nothing. A test fails when a color is written anywhere else.
- * The full palette sheet, with its reasons, is in docs/design.md.
+ * The full palette sheet, with its reasons, is in DESIGN.md.
  */
 @theme {
   --color-*: initial;

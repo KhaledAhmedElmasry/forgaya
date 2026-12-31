@@ -15,9 +15,9 @@ export function Updates() {
 
   if (isOff) {
     return (
-      <p className="max-w-[640px] border-line border-t pt-5 text-quiet">
-        {t('updates.off')}
-      </p>
+      <div className="border-line border-t pt-5">
+        <p className="max-w-[640px] text-pretty text-quiet">{t('updates.off')}</p>
+      </div>
     );
   }
 

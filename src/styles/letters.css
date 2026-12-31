@@ -1,6 +1,6 @@
 /*
  * The titles, in Mona Sans. All other words are in Inter, in the sizes of tokens.css.
- * docs/design.md says where each one is used.
+ * DESIGN.md says where each one is used.
  */
 @utility title {
   font-family: var(--font-title);

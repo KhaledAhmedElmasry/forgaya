@@ -47,7 +47,7 @@ export function TitleDetails(props: TitleDetailsProps) {
           <Link
             to={linkToMatch(title.key)}
             draggable={false}
-            className="underline-offset-4 not-first:ml-2 hover:underline"
+            className="order-2 underline-offset-4 not-first:ml-2 hover:underline"
           >
             {needsHelp(title) ? t('help.needs') : t('titlePage.wrong')}
           </Link>

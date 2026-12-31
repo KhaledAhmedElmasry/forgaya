@@ -35,7 +35,7 @@ export function CopyChoice({ versions, onChoose, onClose }: CopyChoiceProps) {
           </li>
         ))}
       </ul>
-      <div className="mt-6 flex justify-end">
+      <div className="mt-6">
         <Button look="second" onClick={onClose}>
           {t('playing.cancel')}
         </Button>

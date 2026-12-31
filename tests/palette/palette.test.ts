@@ -128,7 +128,7 @@ test('the main color is only on the main button, a switch that is on, and progre
   ]);
 });
 
-test('words come in the sizes of docs/design.md, and in no size between them', () => {
+test('words come in the sizes of DESIGN.md, and in no size between them', () => {
   const files = globSync('src/**/*.tsx');
   const found = files.flatMap((file) =>
     (

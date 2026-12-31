@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { chooseFiles, toNotices } from '../../tools/release/licenses';
 
@@ -40,4 +41,16 @@ test('of licenses to choose from it is the MIT one, and otherwise all of them', 
     'NOTICE',
   ]);
   expect(chooseFiles(['LICENSE', 'a.rs'], 'MIT OR Zlib')).toEqual(['LICENSE']);
+});
+
+test('the fonts are parts of the app, so the list has them', () => {
+  const styles = readFileSync('src/styles/base.css', 'utf8');
+  const fonts = [...styles.matchAll(/@import "(@fontsource[^/]*\/[^/]+)\//g)].map(
+    ([, name]) => name,
+  );
+  const { dependencies } = JSON.parse(readFileSync('package.json', 'utf8'));
+
+  // What is only a `devDependency` is not listed.
+  expect(fonts).toHaveLength(2);
+  expect(Object.keys(dependencies)).toEqual(expect.arrayContaining(fonts));
 });

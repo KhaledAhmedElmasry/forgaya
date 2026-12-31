@@ -80,14 +80,14 @@ function Facts({ title, hasKey, stateRef }: FactsProps) {
   const { t } = useText();
 
   return (
-    <div className="flex items-start gap-7">
+    <div className="flex items-center gap-7 raised rounded-card p-6">
       {/* Without a poster, the room is for the titles to pick from. */}
       {title.poster !== null && (
-        <div className="framed aspect-2/3 w-36 shrink-0 rounded-item bg-surface">
+        <div className="framed aspect-2/3 w-28 shrink-0 rounded-item bg-surface">
           <Poster file={title.poster} icon={'path' in title ? 'movies' : 'series'} />
         </div>
       )}
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         {title.year !== null && <p className="text-quiet text-lg">{title.year}</p>}
         <p ref={stateRef} role="status" tabIndex={-1} className="mt-1">
           {/* What TMDB said is gone with the key. The choice to keep a name is not. */}

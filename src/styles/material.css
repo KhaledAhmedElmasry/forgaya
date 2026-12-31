@@ -1,7 +1,7 @@
 /*
  * What the app is made of. Glass floats over something, what is raised can be pressed or holds
  * something, and what is sunk waits for the viewer to type or choose. Every color is mixed from
- * the palette. The approved drawings are in docs/design.md.
+ * the palette. The approved drawings are in DESIGN.md.
  */
 @utility glass {
   /* What lies over words or bright pictures sets a larger `--glass-depth`, to stay easy to read. */

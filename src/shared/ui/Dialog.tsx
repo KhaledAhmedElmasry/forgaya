@@ -39,7 +39,7 @@ export function Dialog({ title, onClose, children }: DialogProps) {
     >
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-8 pt-9 pb-8">
         <div className="glass m-auto w-full max-w-[520px] animate-pop rounded-panel p-8 [--glass-depth:62%]">
-          <h2 id={id} className="title-box">
+          <h2 id={id} className="title-box text-balance">
             {title}
           </h2>
           {children}
