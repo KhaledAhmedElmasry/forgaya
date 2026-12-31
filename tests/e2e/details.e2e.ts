@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { Key } from 'selenium-webdriver';
+import { By, Key } from 'selenium-webdriver';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import {
   type AppWindow,
@@ -204,6 +204,8 @@ test('an episode is marked as watched, and Continue goes on after it', async () 
   await app.see('//p[contains(., "1 of 14 watched")]');
   // The third comes after the last one that was watched, though the first was skipped.
   await app.see('//button[. = "Continue S1 E3"]');
+  // The higher row waits until the mouse leaves the list.
+  await app.pointAt('//h1');
   await app.see('//li[@aria-current][contains(., "A Lamp in the Window")]');
   await app.takePictures('series-page-watched');
 
@@ -212,6 +214,36 @@ test('an episode is marked as watched, and Continue goes on after it', async () 
   expect(await app.words()).toContain('Season 1, episode 3. Not started yet.');
   expect(await widths('//main//section[1]//*[@data-picture]//img')).toEqual([1280]);
   await app.takePictures('home-next-episode');
+});
+
+test('a circle that was pressed stays under the mouse, so a second press takes it back', async () => {
+  await app.open('Series');
+  await app.press('//main//ul//a[starts-with(@aria-label, "Northern Lights")]');
+  await app.see('//h1[. = "Northern Lights"]');
+  await app.pointAt('//h1');
+  const circle = '//ol/li[4]//button[@aria-pressed]';
+  const at = () =>
+    app.page
+      .findElement(By.xpath(circle))
+      .getRect()
+      .then(({ y }) => Math.round(y));
+  // Presses where the mouse is, and does not look for the circle again.
+  const press = () => app.page.actions().click().perform();
+  const isWatched = async () =>
+    (await app.page.findElement(By.xpath(circle)).getAttribute('aria-pressed')) ===
+    'true';
+
+  await app.pointAt(circle);
+  const before = await at();
+  await press();
+  await expect.poll(isWatched).toBe(true);
+  // The one to go on with is known only when the mark is saved.
+  await app.page.sleep(1000);
+  expect(await at()).toBe(before);
+
+  await press();
+  await expect.poll(isWatched).toBe(false);
+  await app.pointAt('//h1');
 });
 
 test('a whole series is marked as watched and back again', async () => {

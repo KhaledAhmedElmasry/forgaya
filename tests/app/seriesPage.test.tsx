@@ -173,6 +173,80 @@ test('a series that was never played starts with its first episode', async () =>
   expect(await screen.findByRole('button', { name: 'Play S1 E1' })).toBeVisible();
 });
 
+test('the row to go on with changes when the mouse leaves, so no circle moves away from it', async () => {
+  let last = 2;
+  const show = () =>
+    series(
+      'Lamp Street',
+      2020,
+      [
+        {
+          number: 1,
+          zips: 0,
+          episodes: [1, 2, 3, 4].map((number) =>
+            episode(number, { watch: number < last ? WATCHED : UNTOUCHED }),
+          ),
+        },
+      ],
+      { next: { season: 1, episode: last } },
+    );
+  openPage(show, {
+    set_watched: () => {
+      last += 1;
+    },
+  });
+  const user = userEvent.setup();
+  await screen.findByRole('region', { name: 'Season 1' });
+  const next = () =>
+    rows('Season 1').findIndex((one) => one.hasAttribute('aria-current')) + 1;
+  const circle = (number: number) =>
+    within(rows('Season 1')[number - 1] as HTMLElement).getByRole('button', {
+      pressed: number < last,
+    });
+  expect(next()).toBe(2);
+
+  await user.click(circle(2));
+  await screen.findByText(/2 of 4 watched/);
+  expect(next()).toBe(2);
+
+  await user.hover(screen.getByRole('heading', { level: 1 }));
+  expect(next()).toBe(3);
+});
+
+test('a circle that the keyboard presses brings the row to go on with at once', async () => {
+  let isMarked = false;
+  const show = () =>
+    series(
+      'Lamp Street',
+      2020,
+      [
+        {
+          number: 1,
+          zips: 0,
+          episodes: [episode(1, { watch: isMarked ? WATCHED : UNTOUCHED }), episode(2)],
+        },
+      ],
+      { next: { season: 1, episode: isMarked ? 2 : 1 } },
+    );
+  openPage(show, {
+    set_watched: () => {
+      isMarked = true;
+    },
+  });
+  const user = userEvent.setup();
+  await screen.findByRole('region', { name: 'Season 1' });
+  const [first] = rows('Season 1');
+  within(first as HTMLElement)
+    .getByRole('button', { pressed: false })
+    .focus();
+
+  await user.keyboard('{Enter}');
+
+  await waitFor(() =>
+    expect(rows('Season 1')[1]).toHaveAttribute('aria-current', 'true'),
+  );
+});
+
 test('a series that is all watched can be played again from the start', async () => {
   const seen = [episode(1, { watch: WATCHED }), episode(2, { watch: WATCHED })];
   openPage(() =>

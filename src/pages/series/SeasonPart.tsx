@@ -1,5 +1,12 @@
-import type { Episode, MissingEpisode, Season, Series } from '@/shared/bridge/library';
-import { nextOf, videoOf } from '@/shared/library/episodes';
+import { useEffect, useRef, useState } from 'react';
+import type {
+  Episode,
+  EpisodePlace,
+  MissingEpisode,
+  Season,
+  Series,
+} from '@/shared/bridge/library';
+import { episodeAt, videoOf } from '@/shared/library/episodes';
 import { missingIn } from '@/shared/library/missing';
 import { useText } from '@/shared/text';
 import { useFirstOnes } from '@/shared/visits/useFirstOnes';
@@ -23,7 +30,8 @@ type SeasonPartProps = {
 export function SeasonPart({ series, season, overviewOf, onMark }: SeasonPartProps) {
   const { t } = useText();
   const nameOf = useSeasonName();
-  const next = nextOf(series);
+  const { list, place, hold } = useSteadyPlace(series.next);
+  const next = episodeAt(series, place);
   const missing = missingIn(series, season.number);
   const episodes = useFirstOnes(inOrder(season.episodes, missing?.episodes ?? []), FIRST);
 
@@ -35,7 +43,7 @@ export function SeasonPart({ series, season, overviewOf, onMark }: SeasonPartPro
           {t('series.zipped', { count: season.zips })}
         </p>
       ) : (
-        <ol className="raised flex flex-col gap-0.5 rounded-card p-2">
+        <ol ref={list} className="raised flex flex-col gap-0.5 rounded-card p-2">
           {episodes.map((episode) =>
             'first' in episode ? (
               <EpisodeRow
@@ -45,7 +53,10 @@ export function SeasonPart({ series, season, overviewOf, onMark }: SeasonPartPro
                 video={videoOf(series, season.number, episode)}
                 overview={overviewOf(season.number, episode.first)}
                 isNext={episode === next}
-                onMark={onMark}
+                onMark={() => {
+                  hold();
+                  onMark();
+                }}
               />
             ) : (
               <MissingRow key={`missing ${episode.number}`} episode={episode} />
@@ -55,6 +66,41 @@ export function SeasonPart({ series, season, overviewOf, onMark }: SeasonPartPro
       )}
     </section>
   );
+}
+
+/**
+ * The episode to go on with has a higher row, so another one moves the rows between them.
+ * After a mark by hand it waits until the mouse leaves the list. If not, a second press at
+ * the same spot would miss the circle, and play the episode.
+ */
+function useSteadyPlace(next: EpisodePlace | null) {
+  const list = useRef<HTMLOListElement>(null);
+  const isOver = useRef(false);
+  const [held, setHeld] = useState<{ place: EpisodePlace | null } | null>(null);
+  const place = held === null ? next : held.place;
+
+  // The tick can go away under the mouse, and then the list never hears that the mouse left.
+  // So this looks at where the mouse is.
+  useEffect(() => {
+    const look = ({ target }: Event) => {
+      isOver.current = target instanceof Node && !!list.current?.contains(target);
+      if (!isOver.current) {
+        setHeld(null);
+      }
+    };
+    document.addEventListener('pointermove', look);
+    return () => document.removeEventListener('pointermove', look);
+  }, []);
+
+  return {
+    list,
+    place,
+    hold: () => {
+      if (isOver.current) {
+        setHeld({ place });
+      }
+    },
+  };
 }
 
 /** Puts the episodes that are missing between the others. */

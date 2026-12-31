@@ -30,12 +30,18 @@ A phase is finished when its tests pass **and** it works when the owner tries it
 | 3   | The missing series of the same universe. The owner chose “Same story world”, not all of a brand            | Built, with a list of 87 story worlds, and tested in the real window on Linux. **Never tried with the real TMDB** |
 | 4   | A full check of every feature and button, CI on every pull request, version 1                              | Started. Every control of the screens has a test. The owner tried 0.9.0, see below                                |
 
+### After 0.11.0, for the next version
+
+- Found by a test that failed now and then, not by the owner: after a press on the circle of an
+  episode, the rows could move a moment later. A second press at the same spot then missed the
+  circle and could play the episode. Fixed, and tested in the real window on Linux.
+
 ### Version 0.11.0
 
 The owner tried 0.10.0 on their Windows PC on 31 December 2026 and sent pictures of what to fix. It
 installs and shows their library there. They turned down the first new pictures of Settings and of
-the arrows, and said yes to the second ones: “Yes, build it”. **Nothing of it is proven on Windows
-until the owner tries it.**
+the arrows, and said yes to the second ones: “Yes, build it”. They tried it there on the same
+evening: “It all works”. They gave no details.
 
 | Asked for                                                                                            | State                                                                                                                                                            |
 | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |

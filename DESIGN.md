@@ -235,6 +235,9 @@ What follows from that, and was not said by the owner:
   with the play button.
 - A row is always 88 high, so none moves when its description comes. Without a description, that
   room stays empty.
+- The larger row moves the rows between its old and its new place. After a press on a circle it
+  waits until the mouse leaves the list, so the circle stays under the mouse and a second press
+  takes the mark back.
 - The list of seasons opens under its button, or over it when there is more room. It stays inside
   the page, so the bar “Playing in VLC” never covers it.
 
