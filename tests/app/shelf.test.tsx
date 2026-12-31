@@ -212,6 +212,23 @@ test('the arrows go round, so neither of them ends anywhere', async () => {
   expect(arrow(/^Next: /)).toHaveFocus();
 });
 
+test('the picture is of one movie, and the last one stays under it while it comes in', async () => {
+  const movies = [1, 2, 3].map((at) => ({
+    movie: movie(`Reel ${at}`, 2000 + at, { backdrop: `reel-${at}.jpg` }),
+  }));
+  const { user } = await openShelf('#/movies', { movies });
+  const pictures = () =>
+    [...feature().querySelectorAll('img')].map((one) => one.src.match(/reel-\d/)?.[0]);
+  const first = pictures();
+  expect(first).toHaveLength(1);
+
+  await user.click(screen.getByRole('button', { name: /^Next: / }));
+
+  expect(pictures()).toHaveLength(2);
+  expect(pictures()[0]).toBe(first[0]);
+  expect(pictures()[1]).not.toBe(first[0]);
+});
+
 test('the keyboard stops once at the dots, and its arrows move them', async () => {
   const { user } = await openShelf('#/movies', { movies: EIGHT });
   dots()[0]?.focus();

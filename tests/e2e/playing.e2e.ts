@@ -177,9 +177,8 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
     await app.press(CONTINUE);
 
     const viewer = await vlcWith(at(KITES));
-    const { time } = await viewer.status();
-    expect(time).toBeGreaterThanOrEqual(stoppedAt);
-    expect(time).toBeLessThan(stoppedAt + 8);
+    await goesOnAt(viewer, stoppedAt);
+    expect((await viewer.status()).time).toBeLessThan(stoppedAt + 8);
     await viewer.close();
     await untilBarIsGone();
 

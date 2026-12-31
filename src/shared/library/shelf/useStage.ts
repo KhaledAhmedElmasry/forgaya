@@ -36,7 +36,11 @@ export function useStage<Item>(stage: StageOf<Item>): [Item | undefined, Stage] 
   const linkOf = (item: Item) => linkToTitle(titleOf(item).key);
   const first = isFixed && offers[0] !== undefined ? linkOf(offers[0]) : null;
   const [kept, keep] = useKept('stage', { link: first, at: 0 });
-  const [move, setMove] = useState({ count: 0, isBack: false });
+  const [move, setMove] = useState<Stage['move']>({
+    count: 0,
+    isBack: false,
+    last: null,
+  });
 
   const chosen = all.find((item) => linkOf(item) === kept.link);
   const items = onStage(offers, chosen, kept.at);
@@ -44,17 +48,15 @@ export function useStage<Item>(stage: StageOf<Item>): [Item | undefined, Stage] 
   return [
     items[at],
     {
-      titles: items.map((item) => {
-        const { title, backdrop } = titleOf(item);
-        return { id: linkOf(item), title, picture: backdrop };
-      }),
+      titles: items.map((item) => ({ id: linkOf(item), title: titleOf(item).title })),
       at,
       move,
       onMove: (to, isBack) => {
         const next = items[to];
         if (next !== undefined && to !== at) {
           keep({ link: linkOf(next), at: to });
-          setMove({ count: move.count + 1, isBack });
+          const last = items[at] ? titleOf(items[at]).backdrop : null;
+          setMove({ count: move.count + 1, isBack, last });
         }
       },
     },

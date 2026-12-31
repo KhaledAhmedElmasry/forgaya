@@ -27,6 +27,29 @@
   box-shadow: inset 0 1px 0 --alpha(var(--color-text) / 26%);
 }
 
+/*
+ * What moves the large picture. It lies on any picture, so it is dark enough for its light
+ * marks, and clearer when the mouse is on the picture.
+ */
+@utility stage-way {
+  background: --alpha(var(--color-deep) / 58%);
+  color: --alpha(var(--color-text) / 90%);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 1px --alpha(var(--color-text) / 18%);
+  transition:
+    background-color 160ms,
+    color 160ms;
+
+  .group:hover & {
+    background: --alpha(var(--color-deep) / 72%);
+    color: var(--color-text);
+  }
+
+  .group:hover &:is(button):hover {
+    background: --alpha(var(--color-deep) / 90%);
+  }
+}
+
 @utility raised {
   background: linear-gradient(
     145deg,
