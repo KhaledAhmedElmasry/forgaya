@@ -168,7 +168,7 @@ function Dots({ stage: { titles, at, onMove } }: StageProps) {
         <label
           key={id}
           title={title}
-          className="group grid h-7 min-w-6 place-items-center rounded-full has-focus-visible:outline-2 has-focus-visible:outline-text"
+          className="group grid h-7 min-w-6 px-1 place-items-center rounded-full has-focus-visible:outline-2 has-focus-visible:outline-text"
         >
           <input
             type="radio"

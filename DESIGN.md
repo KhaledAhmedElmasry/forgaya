@@ -96,18 +96,18 @@ window.
 
 They are in `src/shared/ui`, but for the menu, which is `src/app/Sidebar.tsx`.
 
-| Part                     | For                                                                                       |
-| ------------------------ | ----------------------------------------------------------------------------------------- |
-| `TitleBar`               | The bar of the window. See [below](#the-bar-of-the-window)                                |
-| `Hero`                   | One title on a large picture at the top of a page, with the next one looking in beside it |
-| `BigPicture`             | The wide picture that fills a card, or a drawing of a night over hills without one        |
-| `Page`, `Section`        | A page with its title, and its parts                                                      |
-| `Button`                 | `shines` for the one main button, raised or glass for the others, a line for deleting     |
-| `TextButton`, `BackLink` | What is less than a button, and the way to the page above                                 |
-| `Choice`, `Tabs`         | One out of a list that opens, and one out of a few that show                              |
-| `Switch`, `TextBox`      | On or off, and a box to type in                                                           |
-| `Dialog`                 | A question over the page                                                                  |
-| `Notice`, `EmptyState`   | Something is wrong, and there is nothing yet. Never an icon in a box                      |
+| Part                     | For                                                                                                                                      |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `TitleBar`               | The bar of the window. See [below](#the-bar-of-the-window)                                                                               |
+| `Hero`                   | One title on a large picture at the top of a page. When several take turns, it has [arrows and dots](#moving-between-the-large-pictures) |
+| `BigPicture`             | The wide picture that fills a card, or a drawing of a night over hills without one                                                       |
+| `Page`, `Section`        | A page with its title, and its parts                                                                                                     |
+| `Button`                 | `shines` for the one main button, raised or glass for the others, a line for deleting                                                    |
+| `TextButton`, `BackLink` | What is less than a button, and the way to the page above                                                                                |
+| `Choice`, `Tabs`         | One out of a list that opens, and one out of a few that show                                                                             |
+| `Switch`, `TextBox`      | On or off, and a box to type in                                                                                                          |
+| `Dialog`                 | A question over the page                                                                                                                 |
+| `Notice`, `EmptyState`   | Something is wrong, and there is nothing yet. Never an icon in a box                                                                     |
 
 ## How it answers and moves
 
@@ -146,7 +146,7 @@ takes the place of the bar that Windows draws.
 | A movie, a series | The wide picture, the description, Play or Continue, “Mark as watched”. A series has [its seasons and episodes](#the-episodes-of-a-series) under it, and the other series of its story world. What is missing is dashed and can not be pressed |
 | A set             | Its movies, and the parts that are missing                                                                                                                                                                                                     |
 | Notifications     | New episodes, the same list as in Trackema, with a switch for each series                                                                                                                                                                      |
-| Settings          | The folders, the TMDB key, the Trackema account, notifications of Windows, updates and About                                                                                                                                                   |
+| Settings          | The folders and the TMDB key on the left, the Trackema account, notifications of Windows and About on the right. One column in a window under 1280                                                                                             |
 | Search            | Movies, sets and series, while the viewer types in [the box in the menu](#the-search)                                                                                                                                                          |
 | “Wrong title?”    | Picks another title of TMDB                                                                                                                                                                                                                    |
 
@@ -159,14 +159,33 @@ owner’s word:
   too.
 - **The two questions** in the middle of the window: the next episode, and which copy to play.
 
+## Moving between the large pictures
+
+The owner asked for it on 31 December 2026, after a try: the only hint was a small “Another one”.
+
+- A round arrow stands on each side of the picture, half over its edge, so no word is under it. Both
+  are always there.
+- Under the picture is a dot for each title, at most eight. The one that shows is longer. A press on
+  a dot goes there.
+- The next picture looks in on the right, and a press on it goes there too.
+- They go round: after the last comes the first.
+- The keyboard reaches both arrows, and stops once at the dots, where its arrow keys move them.
+
+## The bar that scrolls
+
+It is ours on every page and in every list, because the one of Windows is gray and has arrows. It is
+12 wide with a thin round bar of `text`, brighter while the mouse is on the page, and wider under
+the mouse. Its room is always there, so nothing moves when a page gets longer. Nothing may set
+`scrollbar-color` or `scrollbar-width`, which would bring back the one of Windows.
+
 ## The search
 
 The owner asked on 29 December 2026 for one that is always at hand. In this look it is in the menu,
 under the logo.
 
-- It is on Home, Movies, Series and the page of the search. The owner did not want it on the others,
-  such as Settings. There its room stays empty, so the menu does not jump. While the library has no
-  titles, it is not there either.
+- It is on Home, Movies, Series and the page of the search. The owner does not want it on the
+  others: “Only where needed”. There its room closes, and the links under it glide up. While the
+  library has no titles, it is not there either.
 - The first letter opens the page of the search, and what is found changes with each letter.
 - The cross, Escape, or taking the letters away leads back to the page that was open before.
 - “Back to search” on a title brings the letters back. Any other page has an empty box.
@@ -226,15 +245,17 @@ The three holes blur into a gray stripe at 16 pixels. From 24 pixels up they are
 
 The newest first. Every choice about the look goes here, with who made it.
 
-| Date        | Choice                                                                                   | By                               |
-| ----------- | ---------------------------------------------------------------------------------------- | -------------------------------- |
-| 31 December | A bar of the window in the style of Forgaya, as in Discord                               | The owner                        |
-| 31 December | “Look 2”, Glass at the side, for Forgaya and Trackema                                    | The owner                        |
-| 31 December | Close to the app of Apple TV, with the glass and the soft raised look                    | The owner                        |
-| 31 December | Mona Sans for titles, because their rules ask for more than Inter alone                  | Shown on the picture they picked |
-| 31 December | The search is in the menu, and the poster on the page of a title became the wide picture | Shown on the picture they picked |
-| 30 December | The first glass look: “This is very, very perfect”                                       | The owner                        |
-| 30 December | A hand cursor, and small animations everywhere                                           | The owner                        |
-| 30 December | No search in Settings                                                                    | The owner                        |
-| 29 December | Softer colors for warnings and errors, as small marks only                               | The owner                        |
-| 27 December | Rows of episodes “similar to how Netflix works”, the logo, and the palette               | The owner                        |
+| Date        | Choice                                                                                           | By                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| 31 December | Arrows and dots for the large pictures, a bar that scrolls in our style, Settings in two columns | Asked for by the owner after a try. How they look waits for their word |
+| 31 December | The search only where it is needed, with no gap on other pages                                   | The owner                                                              |
+| 31 December | A bar of the window in the style of Forgaya, as in Discord                                       | The owner                                                              |
+| 31 December | “Look 2”, Glass at the side, for Forgaya and Trackema                                            | The owner                                                              |
+| 31 December | Close to the app of Apple TV, with the glass and the soft raised look                            | The owner                                                              |
+| 31 December | Mona Sans for titles, because their rules ask for more than Inter alone                          | Shown on the picture they picked                                       |
+| 31 December | The search is in the menu, and the poster on the page of a title became the wide picture         | Shown on the picture they picked                                       |
+| 30 December | The first glass look: “This is very, very perfect”                                               | The owner                                                              |
+| 30 December | A hand cursor, and small animations everywhere                                                   | The owner                                                              |
+| 30 December | No search in Settings                                                                            | The owner                                                              |
+| 29 December | Softer colors for warnings and errors, as small marks only                                       | The owner                                                              |
+| 27 December | Rows of episodes “similar to how Netflix works”, the logo, and the palette                       | The owner                                                              |

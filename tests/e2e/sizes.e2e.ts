@@ -238,3 +238,59 @@ test('Settings has two columns that fill a wide window, and one in a small one',
     }
   }
 });
+
+const boxesOf = (paths: string[]) =>
+  app.page.executeScript<DOMRect[][]>(
+    `return arguments[0].map((path) =>
+       [...document.querySelectorAll(path)].map((one) => one.getBoundingClientRect().toJSON()));`,
+    paths,
+  );
+
+test('the arrows of the large picture show at once, and no word or button is under them', async () => {
+  for (const { width, height } of SIZES) {
+    await app.resize({ width, height });
+    for (const page of ['Home', 'Movies']) {
+      await app.open(page);
+      const [arrows = [], words = []] = await boxesOf([
+        'main button[aria-label^="Next: "], main button[aria-label^="Before: "]',
+        'main section:first-of-type :is(h1, h2, p, a, button)',
+      ]);
+
+      expect(arrows).toHaveLength(2);
+      expect(words.length).toBeGreaterThan(3);
+      for (const arrow of arrows) {
+        expect(arrow.left).toBeGreaterThanOrEqual(0);
+        expect(arrow.right).toBeLessThanOrEqual(width);
+        for (const word of words) {
+          const isBeside = word.right <= arrow.left || word.left >= arrow.right;
+          const isAboveOrUnder = word.bottom <= arrow.top || word.top >= arrow.bottom;
+          expect(isBeside || isAboveOrUnder, `${page} at ${width}`).toBe(true);
+        }
+      }
+    }
+  }
+});
+
+test('the bar that scrolls is ours, takes the same room on every page, and has no arrows', async () => {
+  await app.resize({ width: 1280, height: 680 });
+  for (const page of ['Home', 'Movies', 'Notifications', 'Settings']) {
+    await app.open(page);
+    const [bar, step] = await app.page.executeScript<[number, string]>(
+      `const main = document.querySelector('main');
+       return [main.offsetWidth - main.clientWidth, getComputedStyle(main, '::-webkit-scrollbar-button').display];`,
+    );
+    expect(bar, page).toBe(12);
+    expect(step, page).toBe('none');
+  }
+});
+
+test('the menu has no gap on a page without the search', async () => {
+  const top = async () => (await boxesOf(['nav a']))[0]?.[0]?.top ?? 0;
+  await app.open('Home');
+  await expect.poll(top).toBe(168);
+  await app.open('Settings');
+  // The search is 44 high, with 12 under it.
+  await expect.poll(top).toBe(168 - 56);
+  await app.open('Movies');
+  await expect.poll(top).toBe(168);
+});

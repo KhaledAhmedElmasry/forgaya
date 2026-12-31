@@ -30,6 +30,19 @@ A phase is finished when its tests pass **and** it works when the owner tries it
 | 3   | The missing series of the same universe. The owner chose “Same story world”, not all of a brand            | Built, with a list of 87 story worlds, and tested in the real window on Linux. **Never tried with the real TMDB** |
 | 4   | A full check of every feature and button, CI on every pull request, version 1                              | Started. Every control of the screens has a test. The owner tried 0.9.0, see below                                |
 
+### After the try of 0.10.0
+
+The owner tried 0.10.0 on their Windows PC on 31 December 2026 and sent pictures of what to fix. It
+installs and shows their library there. These are for the next version. **None of them is proven on
+Windows.**
+
+| Asked for                                                           | State                                                                                                                           |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Settings: “fixt this”, with a picture of it                         | Titles over their cards, in two columns that fill a wide window. Tested in five windows                                         |
+| Moving between the large pictures: “add something intuitive for it” | An arrow on each side and a dot for each title. Tested, also with the keyboard                                                  |
+| The bar that scrolls: “make a good one, more intuitive”             | Our own on every page and list. Looked at in Chromium 158, the engine of the window on Windows, and in the real window on Linux |
+| The search in the menu: “Only where needed”                         | As before, and its gap on the other pages is closed                                                                             |
+
 ### Version 0.10.0
 
 What the owner asked for on 31 December 2026. “Real window” means the built app on Linux, with

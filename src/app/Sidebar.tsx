@@ -11,7 +11,7 @@ type SidebarProps = {
   search?: SearchBarProps | undefined;
 };
 
-/** The floating menu. Its links stay in their places on a page without the search. */
+/** The floating menu. */
 export function Sidebar({ search }: SidebarProps) {
   const { t } = useText();
   const { news } = useNews();
@@ -22,7 +22,10 @@ export function Sidebar({ search }: SidebarProps) {
       <div className="mb-[22px] pl-3">
         <Logo />
       </div>
-      <div className="mb-3 h-11">{search && <SearchBar {...search} />}</div>
+      {/* Without the search its room closes, and the links under it move up. */}
+      <div className="h-0 transition-[height,margin] duration-[240ms] ease-(--ease-arrive) has-[search]:mb-3 has-[search]:h-11">
+        {search && <SearchBar {...search} />}
+      </div>
       <nav
         aria-label={t('sidebar.label')}
         className="relative flex flex-1 flex-col gap-1"
@@ -76,7 +79,7 @@ function SidebarLink({ to, icon, label, count = 0, place }: SidebarLinkProps) {
     <NavLink
       to={to}
       draggable={false}
-      className="presses group relative isolate flex h-[46px] shrink-0 items-center gap-3 rounded-control pl-3.5 font-[550] not-aria-[current=page]:hover:bg-text/10 aria-[current=page]:font-bold aria-[current=page]:text-deep"
+      className="presses group relative isolate flex h-[46px] shrink-0 items-center gap-3 rounded-control pl-3.5 font-[550] [transition-property:background-color,scale] not-aria-[current=page]:hover:bg-text/10 aria-[current=page]:font-bold aria-[current=page]:text-deep"
     >
       {({ isActive }) => (
         <>
