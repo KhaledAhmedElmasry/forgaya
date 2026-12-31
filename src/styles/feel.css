@@ -101,6 +101,11 @@
   animation: stage-in 320ms var(--ease-arrive);
 }
 
+@utility animate-stage-back {
+  --stage-from: -160px;
+  animation: stage-in 320ms var(--ease-arrive);
+}
+
 @utility animate-glide {
   animation: glide-in 260ms var(--ease-arrive);
 }
@@ -139,7 +144,7 @@
 @keyframes stage-in {
   from {
     opacity: 0;
-    translate: 160px 0;
+    translate: var(--stage-from, 160px) 0;
   }
 }
 

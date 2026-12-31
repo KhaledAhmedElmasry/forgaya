@@ -78,7 +78,6 @@
     "missing_other": "{{count}} parts missing"
   },
   "home": {
-    "showNext": "Show {{title}}",
     "emptyTitle": "Your library is empty",
     "emptyText": "Choose the folder that holds your movies and series, and they will show here.",
     "readyTitle": "Your library is ready",
@@ -133,8 +132,12 @@
     "empty": "Nothing here yet.",
     "new": "Not watched yet",
     "started": "You started this one",
-    "again": "Watch it again",
-    "another": "Another one"
+    "again": "Watch it again"
+  },
+  "stage": {
+    "label": "On top",
+    "before": "Before: {{title}}",
+    "next": "Next: {{title}}"
   },
   "movies": {
     "title": "Movies",

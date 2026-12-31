@@ -150,12 +150,12 @@ test('a movie that was never started is on top, also from inside a set', async (
   for (let presses = 0; presses < 3; presses += 1) {
     names.add(within(feature()).getByRole('heading').textContent ?? '');
     expect(feature()).toHaveTextContent('Not watched yet');
-    await user.click(screen.getByRole('button', { name: 'Another one' }));
+    await user.click(screen.getByRole('button', { name: /^Next: / }));
   }
   expect([...names].sort()).toEqual(['Lantern II', 'The Long Ferry']);
 
   while (within(feature()).getByRole('heading').textContent !== 'Lantern II') {
-    await user.click(screen.getByRole('button', { name: 'Another one' }));
+    await user.click(screen.getByRole('button', { name: /^Next: / }));
   }
   expect(feature()).toHaveTextContent('Not watched yet, 2004, 1 h 35 min');
   expect(feature()).toHaveTextContent('Two lamps.');
@@ -173,7 +173,54 @@ test('a movie that was never started is on top, also from inside a set', async (
 test('with one movie to offer there is no other one', async () => {
   await openShelf('#/movies', { movies: [{ movie: movie('Amber Road', 1999) }] });
 
-  expect(screen.queryByRole('button', { name: 'Another one' })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^(Next|Before): / })).toBeNull();
+});
+
+const EIGHT = Array.from({ length: 10 }, (_, at) => ({
+  movie: movie(`Reel ${at}`, 2000 + at),
+}));
+const onTop = () => within(feature()).getByRole('heading').textContent;
+const dots = () =>
+  within(screen.getByRole('group', { name: 'On top' })).getAllByRole('radio');
+
+test('dots show how many movies take turns on top, and which one it is', async () => {
+  const { user } = await openShelf('#/movies', { movies: EIGHT });
+  expect(dots()).toHaveLength(8);
+  expect(dots()[0]).toBeChecked();
+  expect(dots()[0]).toHaveAccessibleName(onTop() ?? '');
+
+  await user.click(screen.getByRole('button', { name: /^Next: / }));
+  expect(dots()[1]).toBeChecked();
+  expect(dots()[1]).toHaveAccessibleName(onTop() ?? '');
+
+  await user.click(dots()[5] as HTMLElement);
+  expect(dots()[5]).toBeChecked();
+  expect(dots()[5]).toHaveAccessibleName(onTop() ?? '');
+});
+
+test('the arrows go round, so neither of them ends anywhere', async () => {
+  const { user } = await openShelf('#/movies', { movies: EIGHT });
+  const first = onTop();
+  const arrow = (name: RegExp) => screen.getByRole('button', { name });
+
+  await user.click(arrow(/^Before: /));
+  expect(dots()[7]).toBeChecked();
+  expect(arrow(/^Next: /)).toHaveAccessibleName(`Next: ${first}`);
+  await user.click(arrow(/^Next: /));
+
+  expect(onTop()).toBe(first);
+  expect(arrow(/^Next: /)).toHaveFocus();
+});
+
+test('the keyboard stops once at the dots, and its arrows move them', async () => {
+  const { user } = await openShelf('#/movies', { movies: EIGHT });
+  dots()[0]?.focus();
+
+  await user.keyboard('{ArrowRight}{ArrowRight}');
+
+  expect(dots()[2]).toBeChecked();
+  expect(dots()[2]).toHaveFocus();
+  expect(dots()[2]).toHaveAccessibleName(onTop() ?? '');
 });
 
 test('when all is watched, a movie is offered to watch again', async () => {

@@ -101,7 +101,7 @@ test('beside the banner is the next one that was started, and a press brings it'
   const { asked } = openHome({ movies: [{ movie: FERRY }], series: [HARBOUR] });
   const user = userEvent.setup();
 
-  await user.click(await screen.findByRole('button', { name: 'Show The Long Ferry' }));
+  await user.click(await screen.findByRole('button', { name: 'Next: The Long Ferry' }));
 
   const banner = screen.getByRole('region', { name: 'The Long Ferry' });
   expect(banner).toHaveTextContent('You stopped at 10:00.');
@@ -113,11 +113,25 @@ test('beside the banner is the next one that was started, and a press brings it'
   );
 });
 
+test('the way back from a title leads to the banner that was there', async () => {
+  openHome({ movies: [{ movie: FERRY }], series: [HARBOUR] });
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole('button', { name: 'Next: The Long Ferry' }));
+
+  await user.click(screen.getByRole('link', { name: 'Details' }));
+  await screen.findByRole('link', { name: 'All movies' });
+  window.history.back();
+
+  expect(
+    await screen.findByRole('heading', { level: 1, name: 'The Long Ferry' }),
+  ).toBeVisible();
+});
+
 test('with one started title there is nothing beside the banner', async () => {
   openHome({ movies: [{ movie: FERRY }] });
 
   await screen.findByRole('heading', { level: 1, name: 'The Long Ferry' });
-  expect(screen.queryByRole('button', { name: /^Show The/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^(Next|Before): / })).toBeNull();
 });
 
 test('the banner of a movie says where it stopped, and leads to its details', async () => {
