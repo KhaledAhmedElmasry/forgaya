@@ -5,7 +5,7 @@ import { useProblemWords } from '@/shared/library/useProblemWords';
 import { useText } from '@/shared/text';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
-import { Section } from '@/shared/ui/Section';
+import { Part } from '../Part';
 import { JoinQuestion } from './JoinQuestion';
 import { LogIn } from './LogIn';
 import { RecoveryCodes } from './RecoveryCodes';
@@ -20,27 +20,20 @@ export function TrackItAccount() {
   const { card, goOn, ...follow } = useKeyboardIn(step);
 
   return (
-    <Section isBeside title={t('account.title')}>
-      <div
-        ref={card}
-        tabIndex={-1}
-        {...follow}
-        className="flex flex-col items-start gap-5 raised rounded-card p-6"
-      >
-        {step === undefined && problem && <NoAnswer />}
-        {step === 'signedOut' && <LogIn />}
-        {codes && <RecoveryCodes codes={codes} />}
-        {step === 'joining' && account?.state === 'joining' && (
-          <JoinQuestion email={account.email} before={account.before} />
-        )}
-        {step === 'signedIn' && account?.state === 'signedIn' && (
-          <SignedIn account={account} onStep={goOn} />
-        )}
-        {(step === 'signedOut' || step === 'signedIn') && hasKey === false && (
-          <p className="max-w-2xl text-quiet">{t('account.needsNames')}</p>
-        )}
-      </div>
-    </Section>
+    <Part ref={card} tabIndex={-1} title={t('account.title')} {...follow}>
+      {step === undefined && problem && <NoAnswer />}
+      {step === 'signedOut' && <LogIn />}
+      {codes && <RecoveryCodes codes={codes} />}
+      {step === 'joining' && account?.state === 'joining' && (
+        <JoinQuestion email={account.email} before={account.before} />
+      )}
+      {step === 'signedIn' && account?.state === 'signedIn' && (
+        <SignedIn account={account} onStep={goOn} />
+      )}
+      {(step === 'signedOut' || step === 'signedIn') && hasKey === false && (
+        <p className="max-w-2xl text-quiet">{t('account.needsNames')}</p>
+      )}
+    </Part>
   );
 }
 

@@ -79,7 +79,7 @@ export const SetCard = memo(({ set, isFromSearch = false }: SetCardProps) => {
       isFromSearch={isFromSearch}
     >
       <span className="relative block aspect-2/3">
-        <span className="absolute inset-0 -top-[9px] -right-2.5 bottom-3 left-3.5 rounded-item bg-line" />
+        <span className="absolute inset-0 -top-[9px] -right-2 bottom-3 left-3.5 rounded-item bg-line" />
         <span className={`${COVER} absolute! inset-0`}>
           <Poster
             file={set.poster ?? set.movies[0]?.poster ?? null}

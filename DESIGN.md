@@ -85,7 +85,7 @@ the whole window, very soft, so the glass has something to show. It is drawn sma
 | Row of an episode             | 88 high, 112 for the one to go on with                               |
 | Picture in a row              | Corners 12                                                           |
 | Box to type in                | 46 high, corners 15                                                  |
-| Button                        | 46 high, 50 on a picture, round ends                                 |
+| Button                        | 46 high, 50 on a picture, 42 in Settings, round ends                 |
 
 The smallest window is 960 by 600. `tests/e2e/sizes.e2e.ts` opens every page in five windows, from
 that one to 2560 wide, with very long names. It fails when something sticks out, is cut off, lies
@@ -96,18 +96,18 @@ window.
 
 They are in `src/shared/ui`, but for the menu, which is `src/app/Sidebar.tsx`.
 
-| Part                     | For                                                                                       |
-| ------------------------ | ----------------------------------------------------------------------------------------- |
-| `TitleBar`               | The bar of the window. See [below](#the-bar-of-the-window)                                |
-| `Hero`                   | One title on a large picture at the top of a page, with the next one looking in beside it |
-| `BigPicture`             | The wide picture that fills a card, or a drawing of a night over hills without one        |
-| `Page`, `Section`        | A page with its title, and its parts                                                      |
-| `Button`                 | `shines` for the one main button, raised or glass for the others, a line for deleting     |
-| `TextButton`, `BackLink` | What is less than a button, and the way to the page above                                 |
-| `Choice`, `Tabs`         | One out of a list that opens, and one out of a few that show                              |
-| `Switch`, `TextBox`      | On or off, and a box to type in                                                           |
-| `Dialog`                 | A question over the page                                                                  |
-| `Notice`, `EmptyState`   | Something is wrong, and there is nothing yet. Never an icon in a box                      |
+| Part                     | For                                                                                                                                      |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `TitleBar`               | The bar of the window. See [below](#the-bar-of-the-window)                                                                               |
+| `Hero`                   | One title on a large picture at the top of a page. When several take turns, it has [arrows and dots](#moving-between-the-large-pictures) |
+| `BigPicture`             | The wide picture that fills a card, or a drawing of a night over hills without one                                                       |
+| `Page`, `Section`        | A page with its title, and its parts                                                                                                     |
+| `Button`                 | `shines` for the one main button, raised or glass for the others, a line for deleting                                                    |
+| `TextButton`, `BackLink` | What is less than a button, and the way to the page above                                                                                |
+| `Choice`, `Tabs`         | One out of a list that opens, and one out of a few that show                                                                             |
+| `Switch`, `TextBox`      | On or off, and a box to type in                                                                                                          |
+| `Dialog`                 | A question over the page                                                                                                                 |
+| `Notice`, `EmptyState`   | Something is wrong, and there is nothing yet. Never an icon in a box                                                                     |
 
 ## How it answers and moves
 
@@ -116,7 +116,8 @@ The owner asked for this on 30 December 2026. It is in `src/styles/feel.css`.
 - A hand cursor on all that can be pressed, and a change of color under the mouse.
 - What is pressed gives way a little. A card comes up under the mouse, with a light line around its
   picture.
-- The large picture moves on to the next one in 320 ms.
+- The next large picture comes in over the last one in 420 ms, and its words from the side in 320
+  ms. The arrows and dots stand still.
 - A page slides in from the right, or from the left for one that is higher in the sidebar and on the
   way back. It takes 240 ms, and nothing waits for it.
 - Nothing moves when Windows is set to show no animations.
@@ -142,11 +143,11 @@ takes the place of the bar that Windows draws.
 | Page              | What is on it                                                                                                                                                                                                                                  |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Home              | The title to go on with, large. Then Continue watching, a row of movies and a row of series                                                                                                                                                    |
-| Movies, Series    | One title, large, with Play, and the next one beside it. Under it posters in a grid: all, not watched, watched or sets, the newest first or by name or year                                                                                    |
+| Movies, Series    | One title, large, with Play, and [the way to others](#moving-between-the-large-pictures). Under it posters in a grid: all, not watched, watched or sets, the newest first or by name or year                                                   |
 | A movie, a series | The wide picture, the description, Play or Continue, “Mark as watched”. A series has [its seasons and episodes](#the-episodes-of-a-series) under it, and the other series of its story world. What is missing is dashed and can not be pressed |
 | A set             | Its movies, and the parts that are missing                                                                                                                                                                                                     |
 | Notifications     | New episodes, the same list as in Trackema, with a switch for each series                                                                                                                                                                      |
-| Settings          | The folders, the TMDB key, the Trackema account, notifications of Windows, updates and About                                                                                                                                                   |
+| Settings          | One block: the folders, the TMDB key, the Trackema account, notifications of Windows and About. See [below](#settings)                                                                                                                         |
 | Search            | Movies, sets and series, while the viewer types in [the box in the menu](#the-search)                                                                                                                                                          |
 | “Wrong title?”    | Picks another title of TMDB                                                                                                                                                                                                                    |
 
@@ -159,14 +160,51 @@ owner’s word:
   too.
 - **The two questions** in the middle of the window: the next episode, and which copy to play.
 
+## Moving between the large pictures
+
+The owner asked for it on 31 December 2026, after a try: “Try to see how Netflix or TV or Apple TV
+do it, and just do like them.” On the page of Apple TV the picture takes the whole width, and the
+dots lie inside it, in the middle under the buttons. The arrows of its rows are slim and upright,
+and stand in the free margin at the side. Netflix shows its pages only after a login, so it was not
+looked at.
+
+- The picture takes the whole width of the page. No other picture looks in beside it.
+- An arrow stands in the margin inside the picture, on each side, half way down. It is 36 wide, 72
+  high and 14 from the edge, with corners of 15. Words begin at 72, so none is under it.
+- A dot for each title, at most eight, lies in one dark pill inside the picture, 18 from its lower
+  edge and in the middle. A press on a dot goes there.
+- Both are `stage-way`: dark glass that can be seen on a bright picture and on a dark one, and
+  darker while the mouse is on the picture. They stay still while the picture and its words move.
+- They go round: after the last comes the first.
+- The keyboard reaches both arrows, and stops once at the dots, where its arrow keys move them.
+
+## Settings
+
+The owner asked for it on 31 December 2026: “Put them all in one block”. All of it is one raised
+card, at most 1240 wide and in the middle of a wider window, with its title over its left edge.
+
+- A thin line is between two parts. The name of a part is on the left, and its rows are beside it.
+  In a window under 1024 the name is over them.
+- A row says what it is and what it is set to, and has at most one button. All buttons are 192 wide
+  and 42 high, and end on one line at the right.
+- What takes something away, as “Remove key” and “Log out”, is quiet words beside the button.
+- What is asked or typed takes the place of the rows of its part.
+
+## The bar that scrolls
+
+It is ours on every page and in every list, because the one of Windows is gray and has arrows. It is
+12 wide with a thin round bar of `text`, brighter while the mouse is on the page, and wider under
+the mouse. Its room is always there, so nothing moves when a page gets longer. Nothing may set
+`scrollbar-color` or `scrollbar-width`, which would bring back the one of Windows.
+
 ## The search
 
 The owner asked on 29 December 2026 for one that is always at hand. In this look it is in the menu,
 under the logo.
 
-- It is on Home, Movies, Series and the page of the search. The owner did not want it on the others,
-  such as Settings. There its room stays empty, so the menu does not jump. While the library has no
-  titles, it is not there either.
+- It is on Home, Movies, Series and the page of the search. The owner does not want it on the
+  others: “Only where needed”. There its room closes, and the links under it glide up. While the
+  library has no titles, it is not there either.
 - The first letter opens the page of the search, and what is found changes with each letter.
 - The cross, Escape, or taking the letters away leads back to the page that was open before.
 - “Back to search” on a title brings the letters back. Any other page has an empty box.
@@ -226,15 +264,17 @@ The three holes blur into a gray stripe at 16 pixels. From 24 pixels up they are
 
 The newest first. Every choice about the look goes here, with who made it.
 
-| Date        | Choice                                                                                   | By                               |
-| ----------- | ---------------------------------------------------------------------------------------- | -------------------------------- |
-| 31 December | A bar of the window in the style of Forgaya, as in Discord                               | The owner                        |
-| 31 December | “Look 2”, Glass at the side, for Forgaya and Trackema                                    | The owner                        |
-| 31 December | Close to the app of Apple TV, with the glass and the soft raised look                    | The owner                        |
-| 31 December | Mona Sans for titles, because their rules ask for more than Inter alone                  | Shown on the picture they picked |
-| 31 December | The search is in the menu, and the poster on the page of a title became the wide picture | Shown on the picture they picked |
-| 30 December | The first glass look: “This is very, very perfect”                                       | The owner                        |
-| 30 December | A hand cursor, and small animations everywhere                                           | The owner                        |
-| 30 December | No search in Settings                                                                    | The owner                        |
-| 29 December | Softer colors for warnings and errors, as small marks only                               | The owner                        |
-| 27 December | Rows of episodes “similar to how Netflix works”, the logo, and the palette               | The owner                        |
+| Date        | Choice                                                                                         | By                                                                    |
+| ----------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| 31 December | Arrows and dots for the large pictures, a bar that scrolls in our style, Settings in one block | Asked for by the owner after a try, and they said yes to the pictures |
+| 31 December | The search only where it is needed, with no gap on other pages                                 | The owner                                                             |
+| 31 December | A bar of the window in the style of Forgaya, as in Discord                                     | The owner                                                             |
+| 31 December | “Look 2”, Glass at the side, for Forgaya and Trackema                                          | The owner                                                             |
+| 31 December | Close to the app of Apple TV, with the glass and the soft raised look                          | The owner                                                             |
+| 31 December | Mona Sans for titles, because their rules ask for more than Inter alone                        | Shown on the picture they picked                                      |
+| 31 December | The search is in the menu, and the poster on the page of a title became the wide picture       | Shown on the picture they picked                                      |
+| 30 December | The first glass look: “This is very, very perfect”                                             | The owner                                                             |
+| 30 December | A hand cursor, and small animations everywhere                                                 | The owner                                                             |
+| 30 December | No search in Settings                                                                          | The owner                                                             |
+| 29 December | Softer colors for warnings and errors, as small marks only                                     | The owner                                                             |
+| 27 December | Rows of episodes “similar to how Netflix works”, the logo, and the palette                     | The owner                                                             |

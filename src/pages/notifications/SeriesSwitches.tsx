@@ -39,7 +39,7 @@ export function SeriesSwitches({ switches }: SeriesSwitchesProps) {
       <p className="mt-1 text-quiet text-sm">{t('notifications.switchesText')}</p>
       {problem && <div className="mt-4">{problem}</div>}
       {switches.length === 0 && <p className="mt-5">{t('notifications.noSwitches')}</p>}
-      <ul className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-x-8 gap-y-4 -mr-3 overflow-y-auto pr-4 pb-1">
+      <ul className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-x-8 gap-y-4 -mr-5 overflow-y-auto pr-5 pb-1 xl:overflow-y-scroll xl:pr-2">
         {known.map(({ series, isOn, title, poster }) => (
           <li key={series} className="flex items-center gap-3.5">
             <span className="h-14 w-10 shrink-0 overflow-hidden rounded-picture bg-surface">

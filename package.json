@@ -1,7 +1,7 @@
 {
   "name": "forgaya",
   "private": true,
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Your own movies and series, with posters, progress and resume.",
   "author": "Khaled Elmasry",
   "license": "AGPL-3.0-only",

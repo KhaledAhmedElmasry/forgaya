@@ -38,6 +38,13 @@ const UNTIL_DRAWN = `
     .then(() => setTimeout(done, 300));
 `;
 
+/** The links move when the search comes or goes, and a press would miss one that moves. */
+const UNTIL_MENU_IS_STILL = `
+  const done = arguments[0];
+  const moves = document.querySelector('nav').parentElement.getAnimations({ subtree: true });
+  Promise.allSettled(moves.map((move) => move.finished)).then(done);
+`;
+
 /** The size of the page in the window, as in `src-tauri/tauri.conf.json`. */
 export const NORMAL = { width: 1280, height: 760 };
 export const SMALLEST = { width: 960, height: 600 };
@@ -238,6 +245,7 @@ export async function openAppWindow(
       await press(link);
       // The old page may still be leaving, so wait until the new one is there.
       await use(`${link}[@aria-current = "page"]`, async () => {});
+      await page.executeAsyncScript(UNTIL_MENU_IS_STILL);
     },
     words: () => page.findElement(By.css('main')).getText(),
     takePicture,

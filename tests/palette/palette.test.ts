@@ -110,6 +110,17 @@ test('no screen uses a list that the system draws', () => {
   expect(found).toEqual([]);
 });
 
+// With one of these two, Windows draws its own bar again, with arrows and a gray strip.
+test('the bar that scrolls is never the one of the system', () => {
+  const found = globSync('src/**/*.{tsx,css}').filter((file) =>
+    /scrollbar-(?:color|width)\s*:|scrollbar-(?:thin|none)\b/.test(
+      readFileSync(file, 'utf8'),
+    ),
+  );
+
+  expect(found).toEqual([]);
+});
+
 /** The part of a file name after `src/`, the same on every system. */
 const fromSrc = (file: string) => file.replaceAll('\\', '/').replace('src/', '');
 

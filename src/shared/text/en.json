@@ -78,7 +78,6 @@
     "missing_other": "{{count}} parts missing"
   },
   "home": {
-    "showNext": "Show {{title}}",
     "emptyTitle": "Your library is empty",
     "emptyText": "Choose the folder that holds your movies and series, and they will show here.",
     "readyTitle": "Your library is ready",
@@ -133,8 +132,12 @@
     "empty": "Nothing here yet.",
     "new": "Not watched yet",
     "started": "You started this one",
-    "again": "Watch it again",
-    "another": "Another one"
+    "again": "Watch it again"
+  },
+  "stage": {
+    "label": "On top",
+    "before": "Before: {{title}}",
+    "next": "Next: {{title}}"
   },
   "movies": {
     "title": "Movies",
@@ -214,9 +217,10 @@
     "foldersTitle": "Your folders",
     "noFolders": "No folders are chosen yet.",
     "main": "Main folder",
-    "movies": "Movies",
-    "series": "Series",
+    "inIt": "Movies are in “{{movies}}”, and series in “{{series}}”.",
     "changeFolders": "Change folders",
+    "newFiles": "New files",
+    "newFilesText": "Forgaya looks for them each time it opens.",
     "scanAgain": "Scan again",
     "scanning": "Scanning…",
     "nothingNew": "Nothing new. The scan took {{seconds, number(maximumFractionDigits: 2; minimumFractionDigits: 1)}} seconds.",
@@ -364,7 +368,9 @@
     "copied": "The codes are copied.",
     "selected": "The codes are selected. Press Ctrl and C to copy them.",
     "codesSaved": "I saved them",
-    "newCodes": "Generate new codes",
+    "recoveryCodes": "Recovery codes",
+    "recoveryCodesText": "One of them opens your account if you forget your password.",
+    "newCodes": "Get new codes",
     "newCodesText": "A recovery code opens your account if you forget your password. When you generate new ones, the old ones stop working.",
     "yourPassword": "Your Trackema password",
     "generate": "Generate them",
@@ -395,6 +401,8 @@
     "triesAgain": "Forgaya tries again by itself.",
     "syncNow": "Check now",
     "open": "Open Trackema",
+    "website": "Trackema in your browser",
+    "websiteText": "The same list, on any computer or phone.",
     "signOut": "Log out",
     "signOutText": "What you watched stays on this computer and in Trackema. New changes sync again after you log in.",
     "staySignedIn": "Stay logged in"

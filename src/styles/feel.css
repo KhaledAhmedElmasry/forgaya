@@ -96,8 +96,13 @@
   animation: rise-in 260ms var(--ease-arrive);
 }
 
-/* The next one comes into the card from the side where it stood. */
+/* The words of the next one come in from the side that the viewer moves to. */
 @utility animate-stage {
+  animation: stage-in 320ms var(--ease-arrive);
+}
+
+@utility animate-stage-back {
+  --stage-from: -56px;
   animation: stage-in 320ms var(--ease-arrive);
 }
 
@@ -139,7 +144,7 @@
 @keyframes stage-in {
   from {
     opacity: 0;
-    translate: 160px 0;
+    translate: var(--stage-from, 56px) 0;
   }
 }
 

@@ -4,8 +4,8 @@ Last updated: 31 December 2026
 
 **Now:** phase 7 has started, on the owner’s word of 29 December: “You start working on it now.” The
 owner tried 0.9.0 on 30 December: “All good”. On 31 December they asked for a new look, which is in
-0.10.0. They may say stop at any moment. Its steps are [below](#phase-7). Nothing goes to `main`
-without a new yes.
+0.10.0, tried it, and said yes to the pictures of what 0.11.0 changes. They may say stop at any
+moment. Its steps are [below](#phase-7). Nothing goes to `main` without a new yes.
 
 ## Phases
 
@@ -29,6 +29,20 @@ A phase is finished when its tests pass **and** it works when the owner tries it
 | 2   | The missing seasons and episodes of a series, as the missing parts of a movie set                          | Built, and tested in the real window on Linux. **Never tried with the real TMDB**                                 |
 | 3   | The missing series of the same universe. The owner chose “Same story world”, not all of a brand            | Built, with a list of 87 story worlds, and tested in the real window on Linux. **Never tried with the real TMDB** |
 | 4   | A full check of every feature and button, CI on every pull request, version 1                              | Started. Every control of the screens has a test. The owner tried 0.9.0, see below                                |
+
+### Version 0.11.0
+
+The owner tried 0.10.0 on their Windows PC on 31 December 2026 and sent pictures of what to fix. It
+installs and shows their library there. They turned down the first new pictures of Settings and of
+the arrows, and said yes to the second ones: “Yes, build it”. **Nothing of it is proven on Windows
+until the owner tries it.**
+
+| Asked for                                                                                            | State                                                                                                                                                            |
+| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Settings: “fixt this”, then “put them all in one block”                                              | One card with a row for each thing, and all buttons on one line. Tested in five windows                                                                          |
+| Moving between the large pictures: “add something intuitive for it”, then “like Netflix or Apple TV” | Arrows and dots inside the picture, as Apple TV places them. Tested in five windows, also with the keyboard                                                      |
+| The bar that scrolls: “make a good one, more intuitive”                                              | The owner likes it on a picture. Our own on every page and list. Looked at in Chromium 158, the engine of the window on Windows, and in the real window on Linux |
+| The search in the menu: “Only where needed”                                                          | As before, and its gap on the other pages is closed                                                                                                              |
 
 ### Version 0.10.0
 

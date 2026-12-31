@@ -10,8 +10,13 @@ type PictureProps = {
   file: string | null;
 };
 
+type BigPictureProps = PictureProps & {
+  /** It was there already, so it does not come in again. */
+  isStill?: boolean;
+};
+
 /** Fills the card around it. */
-export function BigPicture({ file }: PictureProps) {
+export function BigPicture({ file, isStill = false }: BigPictureProps) {
   const [failed, setFailed] = useState<string | null>(null);
 
   return (
@@ -22,7 +27,7 @@ export function BigPicture({ file }: PictureProps) {
           alt=""
           draggable={false}
           onError={() => setFailed(file)}
-          className="size-full animate-fade object-cover object-[50%_25%]"
+          className={`size-full object-cover object-[50%_25%] ${isStill ? '' : 'animate-fade'}`}
         />
       ) : (
         <Scenery />

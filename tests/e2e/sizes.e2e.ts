@@ -195,3 +195,135 @@ test.each(SIZES)('everything fits in $name', async ({ width, height }) => {
   }
   expect(all).toEqual({});
 });
+
+/** The one block of Settings: how it stands on the page, and what is at its right edge. */
+const BLOCK = `
+  const main = document.querySelector('main');
+  main.scrollTop = 0;
+  const box = (one) => one.getBoundingClientRect();
+  const parts = [...main.querySelectorAll('section')];
+  const block = parts[0].parentElement;
+  const page = box(main);
+  const style = getComputedStyle(main);
+  return {
+    names: parts.map((part) => part.querySelector('h2').textContent),
+    isOne: parts.every((part) => part.parentElement === block),
+    holes: parts.slice(1).map((part, at) => Math.round(box(part).top - box(parts[at]).bottom)),
+    left: Math.round(box(block).left - page.left - parseFloat(style.paddingLeft)),
+    right: Math.round(page.left + main.clientWidth - parseFloat(style.paddingRight) - box(block).right),
+    width: Math.round(box(block).width),
+    title: Math.round(box(main.querySelector('h1')).left - box(block).left),
+    ends: [...block.querySelectorAll('[data-action]')].map((one) => Math.round(box(block).right - box(one).right)),
+  };
+`;
+
+type Block = Record<'left' | 'right' | 'width' | 'title', number> & {
+  names: string[];
+  isOne: boolean;
+  holes: number[];
+  ends: number[];
+};
+
+test('Settings is one block in the middle, and all its buttons end on one line', async () => {
+  await app.open('Settings');
+  for (const { width, height, name } of SIZES) {
+    await app.resize({ width, height });
+    const block = await app.page.executeScript<Block>(BLOCK);
+
+    expect(block.names, name).toEqual([
+      'Your folders',
+      'Names and posters',
+      'Trackema account',
+      'Notifications',
+      'About',
+    ]);
+    expect(block.isOne, name).toBe(true);
+    expect(new Set(block.holes), name).toEqual(new Set([0]));
+    expect(Math.abs(block.left - block.right), name).toBeLessThanOrEqual(1);
+    expect(block.width, name).toBeLessThanOrEqual(1240);
+    expect(block.title, name).toBe(0);
+    expect(block.ends.length, name).toBeGreaterThanOrEqual(6);
+    expect(new Set(block.ends).size, name).toBe(1);
+  }
+});
+
+const boxesOf = (paths: string[]) =>
+  app.page.executeScript<DOMRect[][]>(
+    `return arguments[0].map((path) =>
+       [...document.querySelectorAll(path)].map((one) => one.getBoundingClientRect().toJSON()));`,
+    paths,
+  );
+
+test('the way between the large pictures stands inside the picture, apart from the words', async () => {
+  for (const { width, height } of SIZES) {
+    await app.resize({ width, height });
+    for (const page of ['Home', 'Movies']) {
+      await app.open(page);
+      const where = `${page} at ${width}`;
+      const [cards = [], pages = [], arrows = [], dots = [], words = []] = await boxesOf([
+        'main section[data-stage]',
+        'main ul',
+        'main button[aria-label^="Next: "], main button[aria-label^="Before: "]',
+        'main section[data-stage] fieldset',
+        'main [data-words] :is(h1, h2, p, a, button)',
+      ]);
+      const [card] = cards;
+      const [before, next] = arrows.toSorted((a, b) => a.left - b.left);
+      if (!card || !before || !next || !dots[0]) {
+        throw new Error(`${where}: something of the large picture is not there`);
+      }
+
+      // The picture takes all the width that the page has.
+      expect(card.right, where).toBe(
+        Math.max(...[card, ...pages].map((one) => one.right)),
+      );
+      // Both arrows are as far from their side of the picture, and half way down.
+      expect(before.left - card.left, where).toBeGreaterThanOrEqual(8);
+      expect(card.right - next.right, where).toBeCloseTo(before.left - card.left, 0);
+      for (const { top, bottom } of [before, next]) {
+        expect((top + bottom) / 2, where).toBeCloseTo((card.top + card.bottom) / 2, 0);
+      }
+      // The dots are in the middle, near the lower edge.
+      const [row] = dots;
+      expect((row.left + row.right) / 2, where).toBeCloseTo(
+        (card.left + card.right) / 2,
+        0,
+      );
+      expect(card.bottom - row.bottom, where).toBeGreaterThanOrEqual(12);
+      expect(card.bottom - row.bottom, where).toBeLessThanOrEqual(24);
+
+      expect(words.length).toBeGreaterThan(3);
+      for (const control of [before, next, row]) {
+        for (const word of words) {
+          const isBeside = word.right <= control.left || word.left >= control.right;
+          const isAboveOrUnder = word.bottom <= control.top || word.top >= control.bottom;
+          expect(isBeside || isAboveOrUnder, where).toBe(true);
+        }
+      }
+    }
+  }
+});
+
+test('the bar that scrolls is ours, takes the same room on every page, and has no arrows', async () => {
+  await app.resize({ width: 1280, height: 680 });
+  for (const page of ['Home', 'Movies', 'Notifications', 'Settings']) {
+    await app.open(page);
+    const [bar, step] = await app.page.executeScript<[number, string]>(
+      `const main = document.querySelector('main');
+       return [main.offsetWidth - main.clientWidth, getComputedStyle(main, '::-webkit-scrollbar-button').display];`,
+    );
+    expect(bar, page).toBe(12);
+    expect(step, page).toBe('none');
+  }
+});
+
+test('the menu has no gap on a page without the search', async () => {
+  const top = async () => (await boxesOf(['nav a']))[0]?.[0]?.top ?? 0;
+  await app.open('Home');
+  await expect.poll(top).toBe(168);
+  await app.open('Settings');
+  // The search is 44 high, with 12 under it.
+  await expect.poll(top).toBe(168 - 56);
+  await app.open('Movies');
+  await expect.poll(top).toBe(168);
+});

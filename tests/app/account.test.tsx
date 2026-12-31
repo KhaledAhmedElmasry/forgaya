@@ -210,7 +210,7 @@ test('the codes stay on every page until they are saved', async () => {
 
 async function openCodes(answers: Parameters<typeof rustAnswers>[0] = {}) {
   const opened = openSettings(signedIn(), { new_codes: () => CODES, ...answers });
-  await opened.user.click(await button('Generate new codes'));
+  await opened.user.click(await button('Get new codes'));
   await opened.user.type(
     await screen.findByLabelText('Your Trackema password'),
     `${PASSWORD}{Enter}`,
@@ -447,7 +447,7 @@ test('new codes ask for the password, and say that the old ones stop working', a
   const { asked, user, count } = openSettings(signedIn(), { new_codes: () => CODES });
   const account = await section();
 
-  await user.click(await button('Generate new codes'));
+  await user.click(await button('Get new codes'));
   const warning = account.getByText(/the old ones stop working/);
   expect(noticeMark(warning)).toBe('warning');
   expect(await hasFocusInside()).toBe(true);
@@ -455,7 +455,7 @@ test('new codes ask for the password, and say that the old ones stop working', a
   expect(count('new_codes')).toBe(0);
   expect(await button('Check now')).toBeVisible();
 
-  await user.click(await button('Generate new codes'));
+  await user.click(await button('Get new codes'));
   const box = account.getByLabelText('Your Trackema password');
   expect(box).toHaveAttribute('type', 'password');
   await user.type(box, PASSWORD);
@@ -466,7 +466,7 @@ test('new codes ask for the password, and say that the old ones stop working', a
   // This email was confirmed long ago.
   expect(screen.queryByText(/7 days/)).not.toBeInTheDocument();
   await user.click(await button('I saved them'));
-  expect(await button('Generate new codes')).toBeVisible();
+  expect(await button('Get new codes')).toBeVisible();
   expect(document.body.innerHTML).not.toContain(CODES[0]);
 });
 
@@ -482,7 +482,7 @@ test.each<[Problem, RegExp]>([
         throw problem;
       },
     });
-    await user.click(await button('Generate new codes'));
+    await user.click(await button('Get new codes'));
 
     await user.type(
       await screen.findByLabelText('Your Trackema password'),
@@ -524,7 +524,7 @@ test('closing while the codes are on their way says to wait, and then shows them
         answer = resolve;
       }),
   });
-  await user.click(await button('Generate new codes'));
+  await user.click(await button('Get new codes'));
   await user.type(
     await screen.findByLabelText('Your Trackema password'),
     `${PASSWORD}{Enter}`,

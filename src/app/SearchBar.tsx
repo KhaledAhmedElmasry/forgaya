@@ -26,7 +26,7 @@ export function SearchBar({ text, onType }: SearchBarProps) {
     box.current?.focus();
   };
   return (
-    <search className="relative block">
+    <search className="relative block animate-fade">
       <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-quiet">
         <Icon name="search" size={20} />
       </span>

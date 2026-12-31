@@ -7,7 +7,7 @@
 @import "./feel.css";
 
 @layer base {
-  /* For the few things that Windows draws: a box to tick, and the bars that scroll. */
+  /* For the few things that Windows draws, as a box to tick. */
   :root {
     color-scheme: dark;
   }
@@ -37,6 +37,46 @@
   :focus-visible {
     outline: 2px solid var(--color-text);
     outline-offset: 2px;
+  }
+
+  /*
+   * The bar that scrolls. It is thin until the mouse is on it, and has no arrows and no
+   * strip behind it. Setting `scrollbar-color` or `scrollbar-width` anywhere would bring back
+   * the one of Windows.
+   */
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+
+  ::-webkit-scrollbar-button,
+  ::-webkit-scrollbar-corner {
+    display: none;
+  }
+
+  ::-webkit-scrollbar-track {
+    margin-block: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    min-height: 56px;
+    border: 3px solid transparent;
+    border-radius: 6px;
+    background: --alpha(var(--color-text) / 34%) padding-box;
+  }
+
+  :hover::-webkit-scrollbar-thumb {
+    background-color: --alpha(var(--color-text) / 50%);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    border-width: 1px;
+    background-color: --alpha(var(--color-text) / 78%);
+  }
+
+  ::-webkit-scrollbar-thumb:active {
+    border-width: 1px;
+    background-color: var(--color-text);
   }
 
   /* The window draws its own cross in a search box, which the app does not. */

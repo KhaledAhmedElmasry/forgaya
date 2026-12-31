@@ -79,12 +79,11 @@ test('the banner goes on with what was played last', async () => {
   ).toBeVisible();
   expect(screen.getByText('Season 2, episode 4. You stopped at 27:40.')).toBeVisible();
   const banner = screen.getByRole('region', { name: 'Salt Harbour' });
-  // In its card, the next one beside it, and once more, very soft, behind the window.
+  // In its card, and once more, very soft, behind the window.
   const pictures = [...document.querySelectorAll('[data-picture] img')];
   expect(pictures.map((image) => image.getAttribute('src'))).toEqual([
     addressOf('harbour'),
     addressOf('harbour'),
-    addressOf('ferry'),
   ]);
 
   await user.click(within(banner).getByRole('button', { name: 'Continue' }));
@@ -97,11 +96,11 @@ test('the banner goes on with what was played last', async () => {
   expect(await screen.findByRole('region', { name: 'Season 2' })).toBeVisible();
 });
 
-test('beside the banner is the next one that was started, and a press brings it', async () => {
+test('an arrow brings the next one that was started into the banner', async () => {
   const { asked } = openHome({ movies: [{ movie: FERRY }], series: [HARBOUR] });
   const user = userEvent.setup();
 
-  await user.click(await screen.findByRole('button', { name: 'Show The Long Ferry' }));
+  await user.click(await screen.findByRole('button', { name: 'Next: The Long Ferry' }));
 
   const banner = screen.getByRole('region', { name: 'The Long Ferry' });
   expect(banner).toHaveTextContent('You stopped at 10:00.');
@@ -113,11 +112,25 @@ test('beside the banner is the next one that was started, and a press brings it'
   );
 });
 
-test('with one started title there is nothing beside the banner', async () => {
+test('the way back from a title leads to the banner that was there', async () => {
+  openHome({ movies: [{ movie: FERRY }], series: [HARBOUR] });
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole('button', { name: 'Next: The Long Ferry' }));
+
+  await user.click(screen.getByRole('link', { name: 'Details' }));
+  await screen.findByRole('link', { name: 'All movies' });
+  window.history.back();
+
+  expect(
+    await screen.findByRole('heading', { level: 1, name: 'The Long Ferry' }),
+  ).toBeVisible();
+});
+
+test('with one started title there is nothing to move to', async () => {
   openHome({ movies: [{ movie: FERRY }] });
 
   await screen.findByRole('heading', { level: 1, name: 'The Long Ferry' });
-  expect(screen.queryByRole('button', { name: /^Show The/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^(Next|Before): / })).toBeNull();
 });
 
 test('the banner of a movie says where it stopped, and leads to its details', async () => {

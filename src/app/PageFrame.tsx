@@ -48,11 +48,12 @@ export function PageFrame({ address, isBack, visits, slide, children }: PageFram
   }, [address, visit, visits]);
 
   return (
-    // The room on the left is for the shadow of the cards, which would be cut.
+    // The room on the left is for the shadow of the cards, which would be cut. On the right
+    // it is 20 with the bar that scrolls, which keeps its place when there is nothing to scroll.
     <main
       ref={main}
       data-slide={slide}
-      className="-ml-6 flex min-h-0 flex-1 flex-col overflow-y-auto pt-1 pr-5 pb-5 pl-6"
+      className="-ml-6 flex min-h-0 flex-1 flex-col overflow-y-scroll pt-1 pr-2 pb-5 pl-6"
     >
       <VisitContext value={visit}>{children}</VisitContext>
     </main>
