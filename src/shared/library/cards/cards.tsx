@@ -25,7 +25,7 @@ export const MovieCard = memo(({ movie, isFromSearch = false }: MovieCardProps) 
     isFromSearch={isFromSearch}
   >
     <span className={`${COVER} aspect-2/3`}>
-      <Poster file={movie.poster} icon="movies" />
+      <Poster file={movie.poster} icon="movies" name={movie.title} />
     </span>
   </Card>
 ));
@@ -54,7 +54,7 @@ export const SeriesCard = memo(({ series, isFromSearch = false }: SeriesCardProp
       isFromSearch={isFromSearch}
     >
       <span className={`${COVER} aspect-2/3`}>
-        <Poster file={series.poster} icon="series" />
+        <Poster file={series.poster} icon="series" name={series.title} />
       </span>
     </Card>
   );
@@ -81,7 +81,11 @@ export const SetCard = memo(({ set, isFromSearch = false }: SetCardProps) => {
       <span className="relative block aspect-2/3">
         <span className="absolute inset-0 -top-[9px] -right-2.5 bottom-3 left-3.5 rounded-item bg-line" />
         <span className={`${COVER} absolute! inset-0`}>
-          <Poster file={set.poster ?? set.movies[0]?.poster ?? null} icon="movies" />
+          <Poster
+            file={set.poster ?? set.movies[0]?.poster ?? null}
+            icon="movies"
+            name={set.name}
+          />
         </span>
       </span>
     </Card>

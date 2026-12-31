@@ -312,7 +312,9 @@ test('the search finds movies, sets and series, and is still there on the way ba
   await app.see(`${row('Series')}//a[@aria-label = "Northern Lights 2015"]`);
 
   await app.type('//input[@type = "search"]', 'nothing like this');
-  await app.see('//p[@role = "status" and starts-with(., "Nothing has this name.")]');
+  await app.see(
+    '//p[@role = "status" and starts-with(., "None of your titles has “nothing like this” in its name.")]',
+  );
   await app.takePictures('search-nothing');
 
   // The cross leads back to the page before the search.

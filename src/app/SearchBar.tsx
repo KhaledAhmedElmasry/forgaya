@@ -45,7 +45,7 @@ export function SearchBar({ text, onType }: SearchBarProps) {
             clear();
           }
         }}
-        className="glass h-12 w-full rounded-full pr-12 pl-12 text-text [--glass-depth:42%] placeholder:text-text/75 hover:brightness-115 [&::-webkit-search-cancel-button]:hidden"
+        className="glass h-12 w-full rounded-full pr-12 pl-12 text-text [--glass-depth:42%] placeholder:text-text/75 hover:brightness-115"
       />
       {text !== '' && (
         <button

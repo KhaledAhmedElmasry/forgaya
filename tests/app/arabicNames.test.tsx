@@ -57,8 +57,8 @@ function open(address: string) {
 const names = () => screen.getAllByText(NAME);
 
 test.each([
-  ['Home', '', 4],
-  ['the shelf of movies', '#/movies', 2],
+  ['Home', '', 6],
+  ['the shelf of movies', '#/movies', 3],
   ['the page of a movie', '#/movies/title/tale?year=2011', 1],
   // The title, what it is about, and two episodes.
   ['the page of a series', '#/series/title/tale?year=2011', 4],

@@ -152,3 +152,10 @@
     translate: 24px;
   }
 }
+
+/* Ends where the search bar begins, on the pages that have one. The bar floats over them. */
+@utility beside-search {
+  search ~ main & {
+    margin-right: clamp(350px, calc(33% + 20px), 400px);
+  }
+}

@@ -23,6 +23,7 @@
     "select": "Select",
     "done": "Done",
     "selectAll": "Select all",
+    "deleteChosen_zero": "Delete",
     "deleteChosen_one": "Delete {{count}}",
     "deleteChosen_other": "Delete {{count}}",
     "list": "New episodes",
@@ -196,7 +197,7 @@
     "back": "Back to search",
     "label": "Search your movies and series",
     "clear": "Clear the search",
-    "nothing": "Nothing has this name. Try fewer letters, or the name in another language.",
+    "nothing": "None of your titles has “{{text}}” in its name. Try fewer letters, or the name in another language.",
     "more_one": "And {{count}} more. Type more of the name to find it.",
     "more_other": "And {{count}} more. Type more of the name to find them."
   },

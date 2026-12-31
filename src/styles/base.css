@@ -29,6 +29,11 @@
     outline-offset: 2px;
   }
 
+  /* The window draws its own cross in a search box, which the app does not. */
+  ::-webkit-search-cancel-button {
+    display: none;
+  }
+
   /* The window shows the focus after a dialog also to who uses the mouse. Not here. */
   :root:not([data-keyboard]) :focus-visible:not(input) {
     outline: none;

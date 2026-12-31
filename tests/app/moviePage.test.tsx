@@ -91,7 +91,7 @@ test('a watched movie has a tick on its card, which a screen reader hears', asyn
   ]);
 
   const describes = (name: string) => screen.getByRole('link', { name });
-  await screen.findByText('The Long Ferry');
+  await screen.findByRole('link', { name: 'The Long Ferry 2019' });
   expect(describes('The Long Ferry 2019')).toHaveAccessibleDescription('Watched');
   expect(describes('Paper Boats 2011')).not.toHaveAccessibleDescription();
   // A set has its tick when all of it that is here is watched.

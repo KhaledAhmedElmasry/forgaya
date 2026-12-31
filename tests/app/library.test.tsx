@@ -11,6 +11,7 @@ import {
   series,
   set,
 } from '../setup/rust';
+import { wordsOf } from '../setup/words';
 import { openApp } from './openApp';
 
 const LANTERN = set('Lantern', [movie('Lantern', 2001), movie('Lantern II', 2004)]);
@@ -51,7 +52,7 @@ test('the saved library shows at once, and new files join it after the check', a
   expect(await screen.findByRole('link', { name: 'Paper Boats 2011' })).toBeVisible();
   expect(screen.queryByText('Copper Tide')).not.toBeInTheDocument();
   finishCheck();
-  expect(await screen.findByText('Copper Tide')).toBeVisible();
+  expect(await screen.findByRole('link', { name: /Copper Tide/ })).toBeVisible();
 });
 
 test('a check that finds nothing new does not load the library again', async () => {
@@ -75,7 +76,7 @@ test('a movie shows its title and its year', async () => {
 
   const cards = await screen.findAllByRole('listitem');
 
-  expect(cards.map((card) => card.textContent)).toEqual(['Paper Boats2011', 'Old Reel']);
+  expect(cards.map(wordsOf)).toEqual(['Paper Boats2011', 'Old Reel']);
 });
 
 test('a set of movies is one card, which opens to show its movies, oldest first', async () => {
@@ -88,10 +89,7 @@ test('a set of movies is one card, which opens to show its movies, oldest first'
 
   expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Lantern');
   const cards = screen.getAllByRole('listitem');
-  expect(cards.map((card) => card.textContent)).toEqual([
-    'Lantern2001',
-    'Lantern II2004',
-  ]);
+  expect(cards.map(wordsOf)).toEqual(['Lantern2001', 'Lantern II2004']);
 
   await user.click(screen.getByRole('link', { name: 'All movies' }));
   expect(await screen.findByRole('link', { name: 'Copper Tide 1999' })).toBeVisible();

@@ -15,7 +15,7 @@ export function Page({ title, back, actions, children }: PageProps) {
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
         <h1
           dir="auto"
-          className="text-left font-bold text-[42px] leading-[1.15] tracking-[-0.02em] wrap-anywhere [search~main_&]:mr-[clamp(350px,calc(33%+20px),400px)]"
+          className="text-left font-bold text-[42px] leading-[1.15] tracking-[-0.02em] wrap-anywhere beside-search"
         >
           {title}
         </h1>

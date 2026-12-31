@@ -13,6 +13,7 @@ import {
   UNTOUCHED,
 } from '../setup/rust';
 import { madeUpVlc } from '../setup/vlc';
+import { wordsOf } from '../setup/words';
 import { openApp } from './openApp';
 
 const WATCHED: Watch = { ...UNTOUCHED, watched: true, changedAt: 100 };
@@ -86,7 +87,7 @@ test('Series shows its posters as cards, which open the page of the series', asy
   openApp('#/series');
 
   const cards = await screen.findAllByRole('listitem');
-  expect(cards.map((card) => card.textContent)).toEqual(['Salt Harbour2021', 'Tide']);
+  expect(cards.map(wordsOf)).toEqual(['Salt Harbour2021', 'Tide']);
   await user.click(screen.getByRole('link', { name: 'Salt Harbour 2021' }));
 
   expect(await screen.findByText('A ferry captain comes home.')).toBeVisible();
