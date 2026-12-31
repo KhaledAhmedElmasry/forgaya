@@ -148,12 +148,12 @@ test('the keyboard on a row shows its play button too, but not from the circle',
   await type(Key.ESCAPE);
 
   await type(Key.TAB);
-  expect((await looks()).button).toEqual(['1']);
+  await expect.poll(async () => (await looks()).button).toEqual(['1']);
   await app.takePictures('series-row-keyboard');
   await type(Key.TAB);
-  expect((await looks()).button).toEqual([]);
+  await expect.poll(async () => (await looks()).button).toEqual([]);
   await type(Key.TAB);
-  expect((await looks()).button).toEqual(['2']);
+  await expect.poll(async () => (await looks()).button).toEqual(['2']);
 });
 
 test('the list of seasons opens where it has room', async () => {

@@ -247,7 +247,10 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
   });
 
   const row = (episode: number) => `//ol/li[${episode}]`;
-  /** The rows that have a play button or are lighter, and the one that is next. */
+  /**
+   * The rows that have a play button or are lighter, and the one that is next. The next one
+   * always has both, and no other row keeps them when the mouse leaves.
+   */
   const looks = () => rowsOf(app);
 
   /** The row of an episode in both sizes of the window, with the mouse on it. */
@@ -281,13 +284,13 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
 
     await app.pointAt('//h1');
 
-    expect(await looks()).toEqual({ button: [], lighter: ['2'], next: ['2'] });
+    expect(await looks()).toEqual({ button: ['2'], lighter: ['2'], next: ['2'] });
     await app.takePicture('series-row-started-rest');
     // A mark is no play, and leaves nothing behind either.
     await app.pointAt(`${row(4)}//button[@aria-pressed]`, 'press');
     await app.pointAt(`${row(4)}//button[@aria-pressed = "true"]`, 'press');
     await app.pointAt('//h1');
-    expect(await looks()).toEqual({ button: [], lighter: ['2'], next: ['2'] });
+    expect(await looks()).toEqual({ button: ['2'], lighter: ['2'], next: ['2'] });
     expect(openIn(disk.path)).toBe(0);
   });
 
@@ -302,7 +305,7 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
     expect((await looks()).button).toEqual([]);
     await viewer.close();
     await untilBarIsGone();
-    expect(await looks()).toEqual({ button: [], lighter: ['1'], next: ['1'] });
+    expect(await looks()).toEqual({ button: ['1'], lighter: ['1'], next: ['1'] });
     await app.takePicture('series-row-after-question');
   });
 
@@ -322,7 +325,7 @@ describe.skipIf(missing !== null)('playing in the real VLC', () => {
     await again.close();
     await untilBarIsGone();
     await app.pointAt('//h1');
-    expect((await looks()).button).toEqual([]);
+    expect(await looks()).toEqual({ button: ['3'], lighter: ['3'], next: ['3'] });
   });
 
   test('of two copies the viewer picks one, and Continue opens it again', async () => {
