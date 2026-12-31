@@ -196,46 +196,54 @@ test.each(SIZES)('everything fits in $name', async ({ width, height }) => {
   expect(all).toEqual({});
 });
 
-/** Where the parts of Settings and their titles stand, from the left and the top of the page. */
-const PARTS = `
+/** The one block of Settings: how it stands on the page, and what is at its right edge. */
+const BLOCK = `
   const main = document.querySelector('main');
   main.scrollTop = 0;
-  const page = main.querySelector('h1').closest('.flex-col').getBoundingClientRect();
-  const parts = [...main.querySelectorAll('section')].map((part) => {
-    const [title, card] = [...part.children].map((one) => one.getBoundingClientRect());
-    return {
-      name: part.querySelector('h2').textContent,
-      left: Math.round(card.left - page.left),
-      right: Math.round(page.right - card.right),
-      top: Math.round(card.top),
-      isUnderItsTitle: card.top >= title.bottom && card.left === title.left,
-    };
-  });
-  return parts;
+  const box = (one) => one.getBoundingClientRect();
+  const parts = [...main.querySelectorAll('section')];
+  const block = parts[0].parentElement;
+  const page = box(main);
+  const style = getComputedStyle(main);
+  return {
+    names: parts.map((part) => part.querySelector('h2').textContent),
+    isOne: parts.every((part) => part.parentElement === block),
+    holes: parts.slice(1).map((part, at) => Math.round(box(part).top - box(parts[at]).bottom)),
+    left: Math.round(box(block).left - page.left - parseFloat(style.paddingLeft)),
+    right: Math.round(page.left + main.clientWidth - parseFloat(style.paddingRight) - box(block).right),
+    width: Math.round(box(block).width),
+    title: Math.round(box(main.querySelector('h1')).left - box(block).left),
+    ends: [...block.querySelectorAll('[data-action]')].map((one) => Math.round(box(block).right - box(one).right)),
+  };
 `;
 
-type Part = Record<'left' | 'right' | 'top', number> & {
-  name: string;
-  isUnderItsTitle: boolean;
+type Block = Record<'left' | 'right' | 'width' | 'title', number> & {
+  names: string[];
+  isOne: boolean;
+  holes: number[];
+  ends: number[];
 };
 
-test('Settings has two columns that fill a wide window, and one in a small one', async () => {
+test('Settings is one block in the middle, and all its buttons end on one line', async () => {
   await app.open('Settings');
-  for (const { width, height } of SIZES) {
+  for (const { width, height, name } of SIZES) {
     await app.resize({ width, height });
-    const parts = await app.page.executeScript<Part[]>(PARTS);
-    const first = parts.filter(({ left }) => left === 0).map(({ name }) => name);
-    const last = parts.filter(({ right }) => right === 0).map(({ name }) => name);
+    const block = await app.page.executeScript<Block>(BLOCK);
 
-    expect(parts.every(({ isUnderItsTitle }) => isUnderItsTitle)).toBe(true);
-    if (width < 1280) {
-      expect(first).toEqual(last);
-      expect(first).toHaveLength(5);
-    } else {
-      expect(first).toEqual(['Your folders', 'Names and posters']);
-      expect(last).toEqual(['Trackema account', 'Notifications', 'About']);
-      expect(parts[2]?.top).toBe(parts[0]?.top);
-    }
+    expect(block.names, name).toEqual([
+      'Your folders',
+      'Names and posters',
+      'Trackema account',
+      'Notifications',
+      'About',
+    ]);
+    expect(block.isOne, name).toBe(true);
+    expect(new Set(block.holes), name).toEqual(new Set([0]));
+    expect(Math.abs(block.left - block.right), name).toBeLessThanOrEqual(1);
+    expect(block.width, name).toBeLessThanOrEqual(1240);
+    expect(block.title, name).toBe(0);
+    expect(block.ends.length, name).toBeGreaterThanOrEqual(6);
+    expect(new Set(block.ends).size, name).toBe(1);
   }
 });
 
@@ -246,25 +254,50 @@ const boxesOf = (paths: string[]) =>
     paths,
   );
 
-test('the arrows of the large picture show at once, and no word or button is under them', async () => {
+test('the way between the large pictures stands inside the picture, apart from the words', async () => {
   for (const { width, height } of SIZES) {
     await app.resize({ width, height });
     for (const page of ['Home', 'Movies']) {
       await app.open(page);
-      const [arrows = [], words = []] = await boxesOf([
+      const where = `${page} at ${width}`;
+      const [cards = [], pages = [], arrows = [], dots = [], words = []] = await boxesOf([
+        'main section[data-stage]',
+        'main ul',
         'main button[aria-label^="Next: "], main button[aria-label^="Before: "]',
-        'main section:first-of-type :is(h1, h2, p, a, button)',
+        'main section[data-stage] fieldset',
+        'main [data-words] :is(h1, h2, p, a, button)',
       ]);
+      const [card] = cards;
+      const [before, next] = arrows.toSorted((a, b) => a.left - b.left);
+      if (!card || !before || !next || !dots[0]) {
+        throw new Error(`${where}: something of the large picture is not there`);
+      }
 
-      expect(arrows).toHaveLength(2);
+      // The picture takes all the width that the page has.
+      expect(card.right, where).toBe(
+        Math.max(...[card, ...pages].map((one) => one.right)),
+      );
+      // Both arrows are as far from their side of the picture, and half way down.
+      expect(before.left - card.left, where).toBeGreaterThanOrEqual(8);
+      expect(card.right - next.right, where).toBeCloseTo(before.left - card.left, 0);
+      for (const { top, bottom } of [before, next]) {
+        expect((top + bottom) / 2, where).toBeCloseTo((card.top + card.bottom) / 2, 0);
+      }
+      // The dots are in the middle, near the lower edge.
+      const [row] = dots;
+      expect((row.left + row.right) / 2, where).toBeCloseTo(
+        (card.left + card.right) / 2,
+        0,
+      );
+      expect(card.bottom - row.bottom, where).toBeGreaterThanOrEqual(12);
+      expect(card.bottom - row.bottom, where).toBeLessThanOrEqual(24);
+
       expect(words.length).toBeGreaterThan(3);
-      for (const arrow of arrows) {
-        expect(arrow.left).toBeGreaterThanOrEqual(0);
-        expect(arrow.right).toBeLessThanOrEqual(width);
+      for (const control of [before, next, row]) {
         for (const word of words) {
-          const isBeside = word.right <= arrow.left || word.left >= arrow.right;
-          const isAboveOrUnder = word.bottom <= arrow.top || word.top >= arrow.bottom;
-          expect(isBeside || isAboveOrUnder, `${page} at ${width}`).toBe(true);
+          const isBeside = word.right <= control.left || word.left >= control.right;
+          const isAboveOrUnder = word.bottom <= control.top || word.top >= control.bottom;
+          expect(isBeside || isAboveOrUnder, where).toBe(true);
         }
       }
     }

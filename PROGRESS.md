@@ -36,12 +36,12 @@ The owner tried 0.10.0 on their Windows PC on 31 December 2026 and sent pictures
 installs and shows their library there. These are for the next version. **None of them is proven on
 Windows.**
 
-| Asked for                                                           | State                                                                                                                           |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Settings: “fixt this”, with a picture of it                         | Titles over their cards, in two columns that fill a wide window. Tested in five windows                                         |
-| Moving between the large pictures: “add something intuitive for it” | An arrow on each side and a dot for each title. Tested, also with the keyboard                                                  |
-| The bar that scrolls: “make a good one, more intuitive”             | Our own on every page and list. Looked at in Chromium 158, the engine of the window on Windows, and in the real window on Linux |
-| The search in the menu: “Only where needed”                         | As before, and its gap on the other pages is closed                                                                             |
+| Asked for                                                                                            | State                                                                                                                                                            |
+| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Settings: “fixt this”, then “put them all in one block”                                              | One card with a row for each thing, and all buttons on one line. Tested in five windows                                                                          |
+| Moving between the large pictures: “add something intuitive for it”, then “like Netflix or Apple TV” | Arrows and dots inside the picture, as Apple TV places them. Tested in five windows, also with the keyboard                                                      |
+| The bar that scrolls: “make a good one, more intuitive”                                              | The owner likes it on a picture. Our own on every page and list. Looked at in Chromium 158, the engine of the window on Windows, and in the real window on Linux |
+| The search in the menu: “Only where needed”                                                          | As before, and its gap on the other pages is closed                                                                                                              |
 
 ### Version 0.10.0
 

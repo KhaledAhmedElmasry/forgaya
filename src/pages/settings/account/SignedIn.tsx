@@ -4,7 +4,7 @@ import { type Account, openTrackIt } from '@/shared/bridge/account';
 import { useText } from '@/shared/text';
 import { Button } from '@/shared/ui/Button';
 import { TextButton } from '@/shared/ui/TextButton';
-import { TrackItMark } from '@/shared/ui/TrackItMark';
+import { Row } from '../Part';
 import { ConfirmEmail } from './ConfirmEmail';
 import { NewCodes } from './NewCodes';
 import { StepProblem } from './StepProblem';
@@ -43,48 +43,58 @@ export function SignedIn({ account, onStep }: SignedInProps) {
   }
   return (
     <>
-      <div className="flex w-full items-center gap-5">
-        <div className="grid size-14 shrink-0 place-items-center rounded-item sunk">
-          <TrackItMark size={27} />
-        </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <p className="wrap-anywhere">
-            <span className="sr-only">{t('account.signedInAs')} </span>
-            <span className="select-text font-bold">{email}</span>
-          </p>
-          <SyncLine sync={sync} isAsked={isAsked} />
-        </div>
-      </div>
-      {!isVerified && <ConfirmEmail email={email} />}
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-        <div className="flex gap-3">
-          <Button
-            look="second"
-            aria-disabled={isSyncing}
-            // The syncs that come later are not the ones that were asked for.
-            onBlur={() => setAsked(false)}
-            onClick={() => {
-              if (!isSyncing) {
-                setAsked(true);
-                run(syncNow);
-              }
-            }}
-          >
-            {t('account.syncNow')}
-          </Button>
-          <Button look="second" onClick={() => show('leaving')}>
-            {t('account.signOut')}
-          </Button>
-        </div>
-        <div className="flex flex-wrap gap-6">
-          <TextButton onClick={() => openWebsite()}>{t('account.open')}</TextButton>
-          <TextButton onClick={() => show('newCodes')}>
-            {t('account.newCodes')}
-          </TextButton>
-        </div>
-      </div>
-      {hasNoBrowser && <p className="select-text">{t('account.pageFailed')}</p>}
+      <Row
+        action={
+          <>
+            <TextButton onClick={() => show('leaving')}>
+              {t('account.signOut')}
+            </TextButton>
+            <Button
+              look="second"
+              aria-disabled={isSyncing}
+              // The syncs that come later are not the ones that were asked for.
+              onBlur={() => setAsked(false)}
+              onClick={() => {
+                if (!isSyncing) {
+                  setAsked(true);
+                  run(syncNow);
+                }
+              }}
+            >
+              {t('account.syncNow')}
+            </Button>
+          </>
+        }
+      >
+        <p className="wrap-anywhere">
+          <span className="sr-only">{t('account.signedInAs')} </span>
+          <span className="select-text font-bold">{email}</span>
+        </p>
+        <SyncLine sync={sync} isAsked={isAsked} />
+      </Row>
       <StepProblem problem={problem} />
+      {!isVerified && <ConfirmEmail email={email} />}
+      <Row
+        name={t('account.recoveryCodes')}
+        action={
+          <Button look="second" onClick={() => show('newCodes')}>
+            {t('account.newCodes')}
+          </Button>
+        }
+      >
+        <p className="text-quiet text-sm">{t('account.recoveryCodesText')}</p>
+      </Row>
+      <Row
+        name={t('account.website')}
+        action={
+          <Button look="second" onClick={() => openWebsite()}>
+            {t('account.open')}
+          </Button>
+        }
+      >
+        <p className="text-quiet text-sm">{t('account.websiteText')}</p>
+        {hasNoBrowser && <p className="select-text">{t('account.pageFailed')}</p>}
+      </Row>
     </>
   );
 }

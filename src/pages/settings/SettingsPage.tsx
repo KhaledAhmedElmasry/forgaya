@@ -7,26 +7,22 @@ import { DesktopNotices } from './DesktopNotices';
 import { TmdbKey } from './TmdbKey';
 import { YourFolders } from './YourFolders';
 
-const COLUMN = 'flex min-w-0 flex-col gap-[34px]';
-
+/** All of it is one block, in the middle of a window that is wider than the block reads well. */
 export function SettingsPage() {
   const { t } = useText();
   const { library } = useLibrary();
 
   return (
-    <Page title={t('settings.title')}>
-      {/* Two columns in a wide window, so no card is mostly empty. They are read one by one. */}
-      <div className="grid items-start gap-x-6 gap-y-[34px] xl:grid-cols-2">
-        <div className={COLUMN}>
+    <div className="mx-auto w-full max-w-[1240px]">
+      <Page title={t('settings.title')}>
+        <div className="raised rounded-card [--button-height:42px]">
           {library !== undefined && <YourFolders folders={library?.folders ?? null} />}
           <TmdbKey />
-        </div>
-        <div className={COLUMN}>
           <TrackItAccount />
           <DesktopNotices />
           <About />
         </div>
-      </div>
-    </Page>
+      </Page>
+    </div>
   );
 }

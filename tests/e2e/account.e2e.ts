@@ -197,7 +197,7 @@ test('the reminder to confirm the email goes away once that is done', async () =
 
 test('new codes come for the password, and the old ones end', async () => {
   const old = account().recoveryCodes();
-  await press('Generate new codes');
+  await press('Get new codes');
   await app.type(`${CARD}//input[@name = "password"]`, 'madeup9999');
   await press('Generate them');
   await app.see(`${CARD}//p[starts-with(., "This is not your Trackema password.")]`);
@@ -452,7 +452,7 @@ test('passwords, sign-ins, the key and the files are in none of the wrong places
 
 test('closing anyway closes, and then the codes are gone', async () => {
   await app.open('Settings');
-  await press('Generate new codes');
+  await press('Get new codes');
   await app.type(`${CARD}//input[@name = "password"]`, PASSWORD);
   await press('Generate them');
   await app.see(`${CARD}//h3[. = "Your recovery codes"]`);
