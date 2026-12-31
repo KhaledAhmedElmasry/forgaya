@@ -264,17 +264,17 @@ The three holes blur into a gray stripe at 16 pixels. From 24 pixels up they are
 
 The newest first. Every choice about the look goes here, with who made it.
 
-| Date        | Choice                                                                                         | By                                                                                   |
-| ----------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| 31 December | Arrows and dots for the large pictures, a bar that scrolls in our style, Settings in one block | Asked for by the owner after a try. They like the bar. The rest waits for their word |
-| 31 December | The search only where it is needed, with no gap on other pages                                 | The owner                                                                            |
-| 31 December | A bar of the window in the style of Forgaya, as in Discord                                     | The owner                                                                            |
-| 31 December | “Look 2”, Glass at the side, for Forgaya and Trackema                                          | The owner                                                                            |
-| 31 December | Close to the app of Apple TV, with the glass and the soft raised look                          | The owner                                                                            |
-| 31 December | Mona Sans for titles, because their rules ask for more than Inter alone                        | Shown on the picture they picked                                                     |
-| 31 December | The search is in the menu, and the poster on the page of a title became the wide picture       | Shown on the picture they picked                                                     |
-| 30 December | The first glass look: “This is very, very perfect”                                             | The owner                                                                            |
-| 30 December | A hand cursor, and small animations everywhere                                                 | The owner                                                                            |
-| 30 December | No search in Settings                                                                          | The owner                                                                            |
-| 29 December | Softer colors for warnings and errors, as small marks only                                     | The owner                                                                            |
-| 27 December | Rows of episodes “similar to how Netflix works”, the logo, and the palette                     | The owner                                                                            |
+| Date        | Choice                                                                                         | By                                                                    |
+| ----------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| 31 December | Arrows and dots for the large pictures, a bar that scrolls in our style, Settings in one block | Asked for by the owner after a try, and they said yes to the pictures |
+| 31 December | The search only where it is needed, with no gap on other pages                                 | The owner                                                             |
+| 31 December | A bar of the window in the style of Forgaya, as in Discord                                     | The owner                                                             |
+| 31 December | “Look 2”, Glass at the side, for Forgaya and Trackema                                          | The owner                                                             |
+| 31 December | Close to the app of Apple TV, with the glass and the soft raised look                          | The owner                                                             |
+| 31 December | Mona Sans for titles, because their rules ask for more than Inter alone                        | Shown on the picture they picked                                      |
+| 31 December | The search is in the menu, and the poster on the page of a title became the wide picture       | Shown on the picture they picked                                      |
+| 30 December | The first glass look: “This is very, very perfect”                                             | The owner                                                             |
+| 30 December | A hand cursor, and small animations everywhere                                                 | The owner                                                             |
+| 30 December | No search in Settings                                                                          | The owner                                                             |
+| 29 December | Softer colors for warnings and errors, as small marks only                                     | The owner                                                             |
+| 27 December | Rows of episodes “similar to how Netflix works”, the logo, and the palette                     | The owner                                                             |
