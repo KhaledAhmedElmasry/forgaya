@@ -28,7 +28,7 @@ export function MarkSeriesButton({ videos, episodes, watched }: MarkSeriesButton
   const words = watched ? t('playing.markNotWatched') : t('playing.markWatched');
   return (
     <>
-      <Button look="second" onClick={() => setAsking(true)}>
+      <Button look="glass" onClick={() => setAsking(true)}>
         {words}
       </Button>
       {isAsking && (

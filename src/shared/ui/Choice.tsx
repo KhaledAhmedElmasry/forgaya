@@ -131,7 +131,7 @@ export function Choice<Id extends string | number>(props: ChoiceProps<Id>) {
           }
         }}
         onBlur={close}
-        className="raised presses flex h-[46px] items-center gap-4 rounded-control pr-4 pl-5 font-bold hover:brightness-115"
+        className="raised presses flex h-[46px] items-center gap-3 rounded-full pr-4 pl-5 font-bold hover:brightness-115"
       >
         {options[chosen]?.name}
         <Icon name="down" size={18} />
@@ -146,7 +146,7 @@ export function Choice<Id extends string | number>(props: ChoiceProps<Id>) {
           // The keyboard stays on the button.
           onMouseDown={(event) => event.preventDefault()}
           style={{ maxHeight: height }}
-          className={`glass absolute [--glass-depth:66%] w-max min-w-full animate-pop overflow-y-auto rounded-item p-1.5 ${isAtEnd ? 'right-0' : 'left-0'} ${isAbove ? 'bottom-[calc(100%+8px)]' : 'top-[calc(100%+8px)]'}`}
+          className={`glass absolute [--glass-depth:66%] w-max min-w-full animate-pop overflow-y-auto rounded-item p-2 ${isAtEnd ? 'right-0' : 'left-0'} ${isAbove ? 'bottom-[calc(100%+8px)]' : 'top-[calc(100%+8px)]'}`}
         >
           {options.map(({ id: key, name, facts, isQuiet }, index) => (
             // biome-ignore lint/a11y/useKeyWithClickEvents: the button has the keyboard
@@ -160,13 +160,15 @@ export function Choice<Id extends string | number>(props: ChoiceProps<Id>) {
               data-current={index === current || undefined}
               onPointerMove={() => setCurrent(index)}
               onClick={() => choose(index)}
-              className="flex items-baseline justify-between gap-10 whitespace-nowrap rounded-control px-4 py-2 aria-selected:font-bold aria-selected:text-main data-current:bg-text/12"
+              className="flex items-baseline justify-between gap-10 whitespace-nowrap rounded-picture px-4 py-2 not-aria-selected:data-current:bg-text/12 aria-selected:chosen aria-selected:font-bold"
             >
-              <span className={isQuiet ? 'text-info' : ''}>{name}</span>
+              <span className={isQuiet && index !== chosen ? 'text-quiet' : ''}>
+                {name}
+              </span>
               {facts !== undefined && (
                 <>
                   <span className="sr-only">, </span>
-                  <span className="font-normal text-sm">{facts}</span>
+                  <span className="font-normal text-sm tabular-nums">{facts}</span>
                 </>
               )}
             </li>

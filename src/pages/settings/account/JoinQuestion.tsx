@@ -29,7 +29,7 @@ export function JoinQuestion({ email, before }: JoinQuestionProps) {
         >
           {t('account.joinAll')}
         </Button>
-        <p id={`${id}-all`} className="text-info text-sm">
+        <p id={`${id}-all`} className="text-quiet text-sm">
           {t('account.joinAllText')}
         </p>
       </div>
@@ -42,7 +42,7 @@ export function JoinQuestion({ email, before }: JoinQuestionProps) {
         >
           {t('account.joinNew')}
         </Button>
-        <p id={`${id}-new`} className="text-info text-sm">
+        <p id={`${id}-new`} className="text-quiet text-sm">
           {t('account.joinNewText')}
         </p>
       </div>

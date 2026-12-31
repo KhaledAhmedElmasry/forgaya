@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
 import type { Universe } from '@/shared/bridge/library';
 import { madeUpLibrary, NOTHING_NEW, rustAnswers, season, series } from '../setup/rust';
+import { wordsOf } from '../setup/words';
 import { openApp } from './openApp';
 
 const LOW = series('Low Tide', 2010, [season(1, [1])]);
@@ -34,11 +35,11 @@ test('the page of a series shows the others of its story world, oldest first', a
 
   const found = part() as HTMLElement;
   expect(within(found).getByText('Tide World: you have 2 of 4 series')).toBeVisible();
-  expect(
-    within(found)
-      .getAllByRole('listitem')
-      .map((item) => item.textContent),
-  ).toEqual(['High Tide2015You don’t have it', 'Ebb2020', 'Flood2024You don’t have it']);
+  expect(within(found).getAllByRole('listitem').map(wordsOf)).toEqual([
+    'High Tide2015You don’t have it',
+    'Ebb2020',
+    'Flood2024You don’t have it',
+  ]);
 });
 
 test('one that is there opens its page, and a missing one can not be pressed', async () => {

@@ -65,8 +65,8 @@ test('the card and the page of a series say what is missing', async () => {
 
   await app.see('//p[contains(., "1 season and 2 episodes missing")]');
   expect(await missing()).toEqual([
-    '2 Dead Calm You don’t have it',
-    '5 Sign Off You don’t have it',
+    '2. Dead Calm You don’t have it',
+    '5. Sign Off You don’t have it',
   ]);
   await app.takePictures('missing-episodes');
 });

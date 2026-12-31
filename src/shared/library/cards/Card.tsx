@@ -57,7 +57,7 @@ function HelpNote({ id }: NoteProps) {
   const { t } = useText();
 
   return (
-    <span id={id} className="block text-main text-sm">
+    <span id={id} className="block font-bold text-sm">
       {t('help.needs')}
     </span>
   );
@@ -67,7 +67,7 @@ function Tick({ id }: NoteProps) {
   const { t } = useText();
 
   return (
-    <span className="glass-dot absolute top-[11px] right-[11px] flex size-8 items-center justify-center rounded-full text-main">
+    <span className="absolute top-[11px] right-[11px] flex size-[30px] items-center justify-center rounded-full bg-text text-deep shadow-[0_4px_12px_var(--color-deep)]">
       <Icon name="tick" size={18} />
       <span id={id} hidden>
         {t('play.watched')}
@@ -87,12 +87,12 @@ export function Caption({ title, children }: CaptionProps) {
     <>
       <span
         dir="auto"
-        className="mt-3.5 line-clamp-2 text-left font-bold leading-snug wrap-anywhere"
+        className="mt-3 line-clamp-2 text-left font-bold leading-snug wrap-anywhere"
       >
         {title}
       </span>
       {children !== null && (
-        <span className="mt-0.5 block text-info text-sm">{children}</span>
+        <span className="mt-0.5 block text-quiet text-sm">{children}</span>
       )}
     </>
   );

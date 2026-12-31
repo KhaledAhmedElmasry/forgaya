@@ -20,7 +20,7 @@ export function TrackItAccount() {
   const { card, goOn, ...follow } = useKeyboardIn(step);
 
   return (
-    <Section title={t('account.title')}>
+    <Section isBeside title={t('account.title')}>
       <div
         ref={card}
         tabIndex={-1}
@@ -37,7 +37,7 @@ export function TrackItAccount() {
           <SignedIn account={account} onStep={goOn} />
         )}
         {(step === 'signedOut' || step === 'signedIn') && hasKey === false && (
-          <p className="max-w-2xl text-info">{t('account.needsNames')}</p>
+          <p className="max-w-2xl text-quiet">{t('account.needsNames')}</p>
         )}
       </div>
     </Section>

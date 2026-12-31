@@ -26,10 +26,10 @@ export function UniversePart({ series }: UniversePartProps) {
   const have = universe.series.length;
   return (
     <section aria-labelledby={id} className="mt-3">
-      <h2 id={id} className="font-bold text-2xl">
+      <h2 id={id} className="title-part">
         {t('series.universe')}
       </h2>
-      <p className="mt-1 mb-5 text-info">
+      <p className="mt-1 mb-5 text-quiet">
         {t('series.universeHolds', {
           name: universe.name,
           have,

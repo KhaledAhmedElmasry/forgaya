@@ -12,7 +12,7 @@ import { useAgo } from './useAgo';
 const BEFORE_THE_NAME = 'New Episode: ';
 
 /** Covers the whole row, so all of it can be pressed. */
-const WHOLE_ROW = 'after:absolute after:inset-0 after:rounded-panel';
+const WHOLE_ROW = 'after:absolute after:inset-0 after:rounded-item';
 
 type NoticeRowProps = {
   notice: NewsNotice;
@@ -73,7 +73,7 @@ export function NoticeRow({
 
   return (
     <li
-      className={`relative flex animate-rise items-center gap-[18px] rounded-panel p-3 pr-4 hover:brightness-110 ${
+      className={`relative flex animate-rise items-center gap-[18px] rounded-item p-2.5 pr-4 hover:brightness-110 ${
         isRead ? 'sunk' : 'raised'
       }`}
     >
@@ -86,7 +86,7 @@ export function NoticeRow({
           className="ml-1 size-5 shrink-0 accent-main"
         />
       )}
-      <div className="h-16 w-28 shrink-0 overflow-hidden rounded-item bg-surface">
+      <div className="h-16 w-28 shrink-0 overflow-hidden rounded-picture bg-surface">
         <Poster file={series?.backdrop ?? series?.poster ?? null} icon="series" />
       </div>
       <div className="min-w-0 flex-1">
@@ -97,10 +97,10 @@ export function NoticeRow({
           <WhatHappened notice={notice} />
         </p>
       </div>
-      <p className="shrink-0 text-right text-info text-sm">
+      <p className="shrink-0 text-right text-quiet text-sm">
         {ago(notice.madeAt)}
         {!isRead && (
-          <span className="block font-bold text-main">{t('notifications.new')}</span>
+          <span className="block font-bold text-text">{t('notifications.new')}</span>
         )}
       </p>
       {!isChoosing && (
@@ -108,7 +108,7 @@ export function NoticeRow({
           type="button"
           aria-label={t('notifications.delete')}
           onClick={onDelete}
-          className="presses relative z-10 grid size-10 shrink-0 place-items-center rounded-full text-info hover:bg-text/10 hover:text-text"
+          className="presses relative z-10 grid size-10 shrink-0 place-items-center rounded-full text-quiet hover:bg-text/10 hover:text-text"
         >
           <Icon name="close" size={16} />
         </button>

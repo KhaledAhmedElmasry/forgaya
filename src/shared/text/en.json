@@ -23,6 +23,7 @@
     "select": "Select",
     "done": "Done",
     "selectAll": "Select all",
+    "deleteChosen_zero": "Delete",
     "deleteChosen_one": "Delete {{count}}",
     "deleteChosen_other": "Delete {{count}}",
     "list": "New episodes",
@@ -77,6 +78,7 @@
     "missing_other": "{{count}} parts missing"
   },
   "home": {
+    "showNext": "Show {{title}}",
     "emptyTitle": "Your library is empty",
     "emptyText": "Choose the folder that holds your movies and series, and they will show here.",
     "readyTitle": "Your library is ready",
@@ -112,6 +114,12 @@
     "seriesQuestion": "Which folder has your series?",
     "scan": "Scan my folders"
   },
+  "window": {
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore",
+    "close": "Close the window"
+  },
   "shelf": {
     "show": "Show",
     "all": "All",
@@ -142,6 +150,7 @@
     "emptyText": "Every series in your series folder will show here, with its seasons and episodes.",
     "all": "All series",
     "holds": "$t(count.seasons, {\"count\": {{seasons}} }), $t(count.episodes, {\"count\": {{episodes}} })",
+    "holdsWatched": "$t(count.seasons, {\"count\": {{seasons}} }), $t(series.watched, {\"watched\": {{watched}}, \"all\": {{all}} })",
     "holdsZips": "$t(count.seasons, {\"count\": {{seasons}} }), still zipped",
     "season": "Season {{number}}",
     "specials": "Specials",
@@ -196,7 +205,7 @@
     "back": "Back to search",
     "label": "Search your movies and series",
     "clear": "Clear the search",
-    "nothing": "Nothing has this name. Try fewer letters, or the name in another language.",
+    "nothing": "None of your titles has “{{text}}” in its name. Try fewer letters, or the name in another language.",
     "more_one": "And {{count}} more. Type more of the name to find it.",
     "more_other": "And {{count}} more. Type more of the name to find them."
   },

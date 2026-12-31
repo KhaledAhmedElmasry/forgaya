@@ -28,7 +28,7 @@ type EpisodeRowProps = {
 };
 
 /** Quiet words. On the lighter row they would be too dark to read. */
-const QUIET = 'text-info group-hover:text-text group-aria-current:text-text';
+const QUIET = 'text-quiet group-hover:text-text group-aria-current:text-text';
 
 /**
  * Shows for the row under the mouse, and for the one that the keyboard is on. A press of
@@ -71,7 +71,7 @@ export function EpisodeRow({
     // Always as high as this, so no row moves when its description comes.
     <li
       aria-current={isNext || undefined}
-      className="group relative isolate flex h-24 items-center raised rounded-item pr-[23px] transition-[filter,scale] has-[[data-row]:active:not([aria-disabled=true])]:scale-[0.99] hover:brightness-125 aria-current:brightness-125"
+      className="group relative isolate flex h-[88px] items-center gap-[18px] rounded-item p-2.5 pr-5 transition-[background-color,scale] has-[[data-row]:active:not([aria-disabled=true])]:scale-[0.99] hover:bg-text/7 aria-current:h-28 aria-current:bg-text/11 aria-current:shadow-[inset_0_1px_0_--alpha(var(--color-text)/22%)]"
     >
       {/* It lies over the row, and what else can be pressed lies over it. */}
       <button
@@ -84,38 +84,30 @@ export function EpisodeRow({
         onClick={() => play()}
         className="absolute inset-0 z-10 rounded-item"
       />
-      {isNext && <span className="absolute left-0 h-14 w-1 rounded-full bg-main" />}
-      <span
-        className={`w-16 shrink-0 pl-1 text-center font-bold ${QUIET} ${numbers.length > 3 ? 'text-base' : 'text-xl'}`}
-      >
-        {numbers}
-      </span>
-      <span className="relative block h-[72px] w-32 shrink-0">
-        <span className="block size-full overflow-hidden rounded-[12px] bg-surface">
-          <Poster file={still} icon="series" />
-        </span>
+      <span className="relative block aspect-video h-full shrink-0 overflow-hidden rounded-picture bg-surface">
+        <Poster file={still} icon="series" />
         {!isOpen && <MiniPlayButton />}
         {watch.position && (
-          <span className="absolute inset-x-0 top-[calc(100%+4px)]">
+          <span className="absolute inset-x-2.5 bottom-2">
             <ProgressBar position={watch.position} isLine />
           </span>
         )}
       </span>
-      <div className="mx-5 flex min-w-0 flex-1 items-start justify-between gap-6">
+      <div className="flex min-w-0 flex-1 items-center justify-between gap-6">
         <div className="min-w-0 max-w-[640px]">
-          <p
-            id={`${id}-name`}
-            dir="auto"
-            className="line-clamp-2 text-left font-bold text-[17px] leading-[22px] wrap-anywhere"
-          >
-            {name}
+          <p className="line-clamp-2 text-left font-bold leading-snug wrap-anywhere group-aria-current:text-lg">
+            {/* One without a name says its number itself. */}
+            {episode.title !== null && <span className="tabular-nums">{numbers}. </span>}
+            <span id={`${id}-name`} dir="auto">
+              {name}
+            </span>
           </p>
           {(isKnown(episode) || overview !== undefined) && (
             // It keeps the room of its two lines, also while it is not there.
             <p
               id={`${id}-overview`}
               dir="auto"
-              className="mt-0.5 line-clamp-2 min-h-[38px] text-left text-sm text-text/75 leading-[19px] wrap-anywhere"
+              className="mt-0.5 line-clamp-2 min-h-[38px] text-left text-quiet text-sm leading-[19px] group-aria-current:text-text wrap-anywhere"
             >
               {overview}
             </p>
@@ -123,11 +115,11 @@ export function EpisodeRow({
         </div>
         {/* In a usual window it is as wide as its longest words, so the description beside
             it keeps its lines when the episode starts. */}
-        <div className="flex shrink-0 flex-col items-end gap-0.5 whitespace-nowrap text-sm leading-[22px] min-[1100px]:min-w-[156px]">
+        <div className="flex shrink-0 flex-col items-end gap-0.5 whitespace-nowrap text-sm leading-[22px] tabular-nums min-[1100px]:min-w-[156px]">
           <p id={`${id}-time`} className={QUIET}>
             <Length episode={episode} />
           </p>
-          {isOpen && <p className="font-bold text-main">{t('playing.open')}</p>}
+          {isOpen && <p className="font-bold">{t('playing.open')}</p>}
           {isStarted && !isOpen && (
             <button
               type="button"
@@ -137,7 +129,7 @@ export function EpisodeRow({
                 row.current?.focus();
                 play({ fromStart: true });
               }}
-              className={`relative z-20 rounded-control hover:text-main focus-visible:opacity-100 ${WITH_ROW}`}
+              className={`relative z-20 rounded-control underline-offset-4 hover:underline focus-visible:opacity-100 ${WITH_ROW}`}
             >
               {t('playing.fromStart')}
             </button>
@@ -152,12 +144,12 @@ export function EpisodeRow({
   );
 }
 
-/** Only shows that the row plays. What is pressed is the row. */
+/** Only shows that the row plays, always on the one to go on with. What is pressed is the row. */
 function MiniPlayButton() {
   return (
     <span
       aria-hidden="true"
-      className={`absolute inset-0 m-auto flex size-10 items-center justify-center rounded-full bg-main text-deep ${WITH_ROW}`}
+      className={`glass-dot absolute inset-0 m-auto flex size-10 items-center justify-center rounded-full transition-opacity group-aria-current:opacity-100 ${WITH_ROW}`}
     >
       <Icon name="play" size={20} />
     </span>

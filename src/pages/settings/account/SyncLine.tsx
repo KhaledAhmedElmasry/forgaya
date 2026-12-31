@@ -24,7 +24,7 @@ export function SyncLine({ sync, isAsked }: SyncLineProps) {
           </Notice>
         </div>
       )}
-      <p className="text-info text-sm">
+      <p className="text-quiet text-sm">
         {sync.state === 'running' ? (
           t('account.syncing')
         ) : (

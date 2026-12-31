@@ -58,7 +58,7 @@ test.each([
 ])('a movie that was started says how much is left', async (minutes, says) => {
   openWith(PAGE, () => [{ movie: ferry({ watch: stoppedAt(600, 600 + minutes * 60) }) }]);
 
-  expect(await screen.findByText(says)).toBeVisible();
+  expect(await screen.findByText(/ left$/)).toHaveTextContent(`, ${says}`);
   expect(screen.getByRole('button', { name: 'Continue' })).toBeVisible();
 });
 
@@ -91,7 +91,7 @@ test('a watched movie has a tick on its card, which a screen reader hears', asyn
   ]);
 
   const describes = (name: string) => screen.getByRole('link', { name });
-  await screen.findByText('The Long Ferry');
+  await screen.findByRole('link', { name: 'The Long Ferry 2019' });
   expect(describes('The Long Ferry 2019')).toHaveAccessibleDescription('Watched');
   expect(describes('Paper Boats 2011')).not.toHaveAccessibleDescription();
   // A set has its tick when all of it that is here is watched.

@@ -11,7 +11,7 @@ export function CardGrid({ label, children }: CardGridProps) {
   return (
     <ul
       aria-label={label}
-      className="grid grid-cols-[repeat(auto-fill,minmax(clamp(180px,17vw,260px),1fr))] gap-x-[30px] gap-y-[34px]"
+      className="grid grid-cols-[repeat(auto-fill,minmax(clamp(180px,17vw,260px),1fr))] gap-x-[22px] gap-y-[30px]"
     >
       {children}
     </ul>

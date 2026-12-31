@@ -31,18 +31,18 @@ export function SeriesSwitches({ switches }: SeriesSwitchesProps) {
   return (
     <section
       aria-labelledby={id}
-      className="flex flex-col raised rounded-card p-6 xl:sticky xl:top-0 xl:max-h-[calc(100vh-60px)]"
+      className="flex flex-col raised rounded-card p-6 xl:sticky xl:top-0 xl:max-h-[calc(100vh-40px)]"
     >
-      <h2 id={id} className="font-bold text-xl">
+      <h2 id={id} className="title-part">
         {t('notifications.switches')}
       </h2>
-      <p className="mt-1 text-info text-sm">{t('notifications.switchesText')}</p>
+      <p className="mt-1 text-quiet text-sm">{t('notifications.switchesText')}</p>
       {problem && <div className="mt-4">{problem}</div>}
       {switches.length === 0 && <p className="mt-5">{t('notifications.noSwitches')}</p>}
-      <ul className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-x-8 gap-y-4 overflow-y-auto pr-1 pb-1">
+      <ul className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-x-8 gap-y-4 -mr-3 overflow-y-auto pr-4 pb-1">
         {known.map(({ series, isOn, title, poster }) => (
           <li key={series} className="flex items-center gap-3.5">
-            <span className="h-14 w-10 shrink-0 overflow-hidden rounded-[9px] bg-surface">
+            <span className="h-14 w-10 shrink-0 overflow-hidden rounded-picture bg-surface">
               <Poster file={poster} icon="series" />
             </span>
             <span dir="auto" className="min-w-0 flex-1 text-left font-bold wrap-anywhere">
@@ -57,7 +57,7 @@ export function SeriesSwitches({ switches }: SeriesSwitchesProps) {
         ))}
       </ul>
       {unknown > 0 && (
-        <p className="mt-5 text-info text-sm">
+        <p className="mt-5 text-quiet text-sm">
           {t('notifications.moreSwitches', { count: unknown })}
         </p>
       )}

@@ -11,6 +11,7 @@ import {
   series,
   set,
 } from '../setup/rust';
+import { wordsOf } from '../setup/words';
 import { openApp } from './openApp';
 
 const BOATS = 'C:\\data\\posters\\boats.jpg';
@@ -39,6 +40,33 @@ test('a card shows its poster, and still shows its name when the picture is brok
   expect(boats).toHaveTextContent('Paper Boats2011');
 });
 
+test('a card without a picture carries its name where the picture would be', async () => {
+  rustAnswers({
+    library: () =>
+      madeUpLibrary({
+        movies: [
+          { movie: movie('Old Reel', null) },
+          { movie: movie('Paper Boats', 2011, { poster: BOATS }) },
+          { movie: movie('مدينة الأحلام', 1980) },
+        ],
+      }),
+    check_library: () => NOTHING_NEW,
+  });
+  openApp('#/movies');
+
+  const cards = await screen.findAllByRole('link', { name: /Reel|Boats|الأحلام/ });
+  const cover = (name: string) =>
+    cards
+      .find((card) => card.getAttribute('aria-label')?.startsWith(name))
+      ?.querySelector('[data-cover]');
+
+  expect(cover('Old Reel')).toHaveTextContent('Old Reel');
+  expect(cover('مدينة الأحلام')?.querySelector('[dir]')).toHaveAttribute('dir', 'auto');
+  expect(cover('Paper Boats')).toBeNull();
+  // A screen reader hears the name once.
+  expect(cover('Old Reel')).toHaveAttribute('aria-hidden', 'true');
+});
+
 test('a set says which parts are missing, in the order they came out', async () => {
   const lantern = set(
     'Lantern',
@@ -60,7 +88,7 @@ test('a set says which parts are missing, in the order they came out', async () 
   );
 
   const cards = await screen.findAllByRole('listitem');
-  expect(cards.map((card) => card.textContent)).toEqual([
+  expect(cards.map(wordsOf)).toEqual([
     'Lantern2001',
     'Lantern II2004You don’t have this part',
     'Lantern III2007',

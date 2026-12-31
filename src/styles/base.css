@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter/wght.css";
+@import "@fontsource-variable/mona-sans/wdth.css";
 @import "./tokens.css";
+@import "./letters.css";
 @import "./material.css";
 @import "./feel.css";
 
@@ -24,9 +26,22 @@
     cursor: default;
   }
 
+  ::selection {
+    background: --alpha(var(--color-main) / 35%);
+  }
+
+  input {
+    caret-color: var(--color-main);
+  }
+
   :focus-visible {
-    outline: 2px solid var(--color-main);
+    outline: 2px solid var(--color-text);
     outline-offset: 2px;
+  }
+
+  /* The window draws its own cross in a search box, which the app does not. */
+  ::-webkit-search-cancel-button {
+    display: none;
   }
 
   /* The window shows the focus after a dialog also to who uses the mouse. Not here. */

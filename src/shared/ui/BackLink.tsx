@@ -16,7 +16,7 @@ export function BackLink({ to, children }: BackLinkProps) {
       to={to}
       state={BACK}
       draggable={false}
-      className="presses inline-flex items-center gap-1.5 font-bold text-main hover:text-text"
+      className="presses inline-flex items-center gap-1.5 font-bold hover:underline hover:underline-offset-4"
     >
       <Icon name="back" size={16} />
       <span dir="auto">{children}</span>

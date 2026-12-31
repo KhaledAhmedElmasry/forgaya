@@ -148,9 +148,11 @@ test.each([
 test('when nothing has the name, it says so', async () => {
   const { user, box } = await openSearch();
 
-  await user.type(box, 'zebra');
+  await user.type(box, 'zebra <&>');
 
-  expect(screen.getByRole('status')).toHaveTextContent('Nothing has this name');
+  expect(screen.getByRole('status')).toHaveTextContent(
+    'None of your titles has “zebra <&>” in its name.',
+  );
   expect(screen.queryByRole('region')).not.toBeInTheDocument();
 });
 

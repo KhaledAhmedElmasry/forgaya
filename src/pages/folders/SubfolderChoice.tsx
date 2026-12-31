@@ -20,12 +20,12 @@ export function SubfolderChoice({
 
   return (
     <fieldset>
-      <legend className="mb-4 font-bold text-xl">{question}</legend>
+      <legend className="mb-4 title-part">{question}</legend>
       <div className="flex flex-wrap gap-3">
         {subfolders.map((subfolder) => (
           <label
             key={subfolder}
-            className="flex items-center gap-3 presses raised rounded-item px-4 py-3 wrap-anywhere has-enabled:hover:brightness-115 has-checked:text-main has-checked:outline-2 has-checked:outline-main has-disabled:opacity-40"
+            className="flex items-center gap-3 presses raised rounded-item px-4 py-3 wrap-anywhere has-enabled:hover:brightness-115 has-checked:font-bold has-checked:outline-2 has-checked:outline-text has-disabled:opacity-40"
           >
             <input
               type="radio"

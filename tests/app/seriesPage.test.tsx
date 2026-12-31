@@ -13,6 +13,7 @@ import {
   UNTOUCHED,
 } from '../setup/rust';
 import { madeUpVlc } from '../setup/vlc';
+import { wordsOf } from '../setup/words';
 import { openApp } from './openApp';
 
 const WATCHED: Watch = { ...UNTOUCHED, watched: true, changedAt: 100 };
@@ -86,7 +87,7 @@ test('Series shows its posters as cards, which open the page of the series', asy
   openApp('#/series');
 
   const cards = await screen.findAllByRole('listitem');
-  expect(cards.map((card) => card.textContent)).toEqual(['Salt Harbour2021', 'Tide']);
+  expect(cards.map(wordsOf)).toEqual(['Salt Harbour2021', 'Tide']);
   await user.click(screen.getByRole('link', { name: 'Salt Harbour 2021' }));
 
   expect(await screen.findByText('A ferry captain comes home.')).toBeVisible();
@@ -97,15 +98,16 @@ test('the page says how much there is, and how far the viewer is', async () => {
   openPage(() => HARBOUR);
 
   // Specials are episodes, but no season. A file with two episodes counts as two.
-  expect(await screen.findByText('2021 to 2024, 3 seasons, 8 episodes')).toBeVisible();
-  expect(screen.getByText('4 of 8 watched')).toBeVisible();
+  expect(
+    await screen.findByText('2021 to 2024, 3 seasons, 4 of 8 watched'),
+  ).toBeVisible();
   expect(screen.getByRole('button', { name: 'Continue S2 E2' })).toBeVisible();
 });
 
 test.each([
-  ['goes on', 2021, null, '2021, 1 season, 1 episode'],
-  ['came and went in one year', 2021, 2021, '2021, 1 season, 1 episode'],
-  ['has no year', null, null, '1 season, 1 episode'],
+  ['goes on', 2021, null, '2021, 1 season, 0 of 1 watched'],
+  ['came and went in one year', 2021, 2021, '2021, 1 season, 0 of 1 watched'],
+  ['has no year', null, null, '1 season, 0 of 1 watched'],
 ])('a series that %s has no end year', async (_, year, lastYear, says) => {
   openPage(() => series('Tide', year, [season(1, [1])], { lastYear }));
 
@@ -119,11 +121,11 @@ test('it opens on the season of the next episode', async () => {
   expect(seasonButton()).toHaveTextContent('Season 2');
 
   const [first, next, last] = rows('Season 2');
-  expect(first).toHaveTextContent('1Slack Water46 min');
-  expect(next).toHaveTextContent('2Northern Line45 min, 17 min left');
+  expect(first).toHaveTextContent('1. Slack Water46 min');
+  expect(next).toHaveTextContent('2. Northern Line45 min, 17 min left');
   expect(next).toHaveAttribute('aria-current', 'true');
   expect(first).not.toHaveAttribute('aria-current');
-  expect(last).toHaveTextContent('3Episode 3');
+  expect(last).toHaveTextContent(/^Episode 3/);
 });
 
 test('another season shows its own episodes, also two in one file', async () => {
@@ -135,7 +137,7 @@ test('another season shows its own episodes, also two in one file', async () => 
 
   expect(seasonButton()).toHaveTextContent('Season 1');
   expect(screen.queryByRole('region', { name: 'Season 2' })).not.toBeInTheDocument();
-  expect(rows('Season 1')[1]).toHaveTextContent('2–3Episodes 2–3');
+  expect(rows('Season 1')[1]).toHaveTextContent(/^Episodes 2–3/);
 });
 
 test('a season that is only zips says to unzip it', async () => {
@@ -256,7 +258,7 @@ test('the whole series can be marked as watched, and the page shows it', async (
 
   await markAll(user);
 
-  expect(await screen.findByText('3 of 3 watched')).toBeVisible();
+  expect(await screen.findByText(/, 3 of 3 watched$/)).toBeVisible();
   const place = (season: number, episode: number) => ({
     title: tide().key,
     episode: { season, episode },
@@ -412,8 +414,8 @@ test('what happens in an episode is under its name', async () => {
   expect(row('Play S2 E1, Slack Water')).toHaveAccessibleDescription(
     '46 min The tide stands still, and so does she.',
   );
-  expect(second).toHaveTextContent(/^2Northern Line45 min, 17 min left/);
-  expect(third).toHaveTextContent('3Episode 3Two bells ring at once.');
+  expect(second).toHaveTextContent(/^2\. Northern Line45 min, 17 min left/);
+  expect(third).toHaveTextContent('Episode 3Two bells ring at once.');
 });
 
 test('the page does not wait for what happens in the episodes', async () => {
@@ -513,7 +515,7 @@ test('when the last episode of a season is over, the page goes on with the next'
 test('a series that has only specials says nothing about seasons', async () => {
   openPage(() => series('Tide', 2013, [season(0, [1, 2])]));
 
-  expect(await screen.findByText('2013, 2 episodes')).toBeVisible();
+  expect(await screen.findByText('2013, 0 of 2 watched')).toBeVisible();
 });
 
 test('the season that was chosen is still open after a look at the match', async () => {
@@ -562,6 +564,6 @@ test('the page follows a series whose folder turns out to be part of another', a
   });
   openApp('#/series/title/tidetwo');
 
-  expect(await screen.findByText('2 seasons, 2 episodes')).toBeVisible();
+  expect(await screen.findByText('2 seasons, 0 of 2 watched')).toBeVisible();
   expect(window.location.hash).toBe('#/series/title/tide');
 });

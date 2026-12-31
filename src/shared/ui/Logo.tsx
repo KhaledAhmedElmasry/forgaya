@@ -6,8 +6,8 @@ export function Logo() {
 
   return (
     <div className="flex items-center gap-2.5">
-      <LogoMark size={30} />
-      <span className="font-bold text-[23px] leading-7">{t('app.name')}</span>
+      <LogoMark size={26} />
+      <span className="title-part">{t('app.name')}</span>
     </div>
   );
 }

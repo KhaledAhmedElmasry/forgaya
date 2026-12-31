@@ -15,7 +15,7 @@ export function MarkButton({ videos, watched }: MarkButtonProps) {
   const { mark } = usePlayingStore();
 
   return (
-    <Button look="second" onClick={() => mark(videos, !watched)}>
+    <Button look="glass" onClick={() => mark(videos, !watched)}>
       {watched ? t('playing.markNotWatched') : t('playing.markWatched')}
     </Button>
   );

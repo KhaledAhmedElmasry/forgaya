@@ -1,7 +1,14 @@
 import { renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { By } from 'selenium-webdriver';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { type AppWindow, makeTestFolder, openAppWindow } from './appWindow';
+import {
+  type AppWindow,
+  makeTestFolder,
+  NORMAL,
+  openAppWindow,
+  SMALLEST,
+} from './appWindow';
 import { fillInFolders } from './folders';
 import { makeMedia } from './madeUpMedia';
 
@@ -45,14 +52,14 @@ test('a set is one card that opens to show its movies', async () => {
 test('a series opens to show the episodes of the season that is chosen', async () => {
   await app.open('Series');
   await app.press('//a[starts-with(@aria-label, "Northern Lights")]');
-  await app.see('//section[h2[. = "Season 1"]]//li[8]');
+  await app.see('//section[@aria-label = "Season 1"]//li[8]');
 
   await app.press('//button[@role = "combobox" and . = "Season 1"]');
   await app.press('//li[@role = "option" and starts-with(., "Season 2")]');
 
-  await app.see('//section[h2[. = "Season 2"]]//li[6]');
-  const names = [1, 2, 3, 4, 5, 6].flatMap((n) => [`${n}`, `Episode ${n}`]);
-  expect(await app.lines('//section[h2[. = "Season 2"]]/ol')).toEqual(names);
+  await app.see('//section[@aria-label = "Season 2"]//li[6]');
+  const names = [1, 2, 3, 4, 5, 6].map((n) => `Episode ${n}`);
+  expect(await app.lines('//section[@aria-label = "Season 2"]/ol')).toEqual(names);
   await app.takePicture('series-found');
 });
 
@@ -106,5 +113,15 @@ test('after a restart without the drive, the library is still there', async () =
   );
   await app.open('Movies');
   await app.see('//li[contains(., "Winter Compass")]');
+  // All of its words can be read, also in the smallest window.
+  for (const size of [NORMAL, SMALLEST]) {
+    await app.resize(size);
+    const notice = await app.page.findElement(By.xpath('//main//p[@role = "alert"]'));
+    const bar = await app.page.findElement(By.css('search'));
+    const [words, search] = [await notice.getRect(), await bar.getRect()];
+    const isBeside = words.x >= search.x + search.width;
+    expect(isBeside || words.y >= search.y + search.height).toBe(true);
+  }
+  await app.resize(NORMAL);
   await app.takePicture('drive-missing');
 });

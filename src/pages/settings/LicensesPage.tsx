@@ -25,7 +25,7 @@ export function LicensesPage() {
       title={t('settings.licenses')}
       back={<BackLink to="/settings">{t('settings.title')}</BackLink>}
     >
-      <p className="whitespace-pre-wrap text-info text-sm wrap-anywhere select-text">
+      <p className="whitespace-pre-wrap text-quiet text-sm wrap-anywhere select-text">
         {words}
       </p>
     </Page>

@@ -1,9 +1,8 @@
-import { type ReactNode, useMemo } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import type { Movie, Series } from '@/shared/bridge/library';
 import { useText } from '@/shared/text';
-import { Button, ButtonLink } from '@/shared/ui/Button';
+import { ButtonLink } from '@/shared/ui/Button';
 import { Hero } from '@/shared/ui/Hero';
-import { Icon } from '@/shared/ui/Icon';
 import { useKept } from '@/shared/visits/visit';
 import { linkToTitle } from '../titles';
 import { offersFrom, reasonFor } from './offers';
@@ -24,6 +23,7 @@ export function OnTop<Title extends Movie | Series>(props: OnTopProps<Title>) {
   const [first] = offers;
   // It stays when it is played or marked, though it would not be offered then.
   const [chosen, choose] = useKept('offer', first && linkToTitle(first.key));
+  const [presses, setPresses] = useState(0);
   const title = titles.find(({ key }) => linkToTitle(key) === chosen) ?? first;
 
   if (title === undefined) {
@@ -32,22 +32,28 @@ export function OnTop<Title extends Movie | Series>(props: OnTopProps<Title>) {
   const next = offers[(offers.indexOf(title) + 1) % offers.length];
   return (
     <Hero
-      label={t(`shelf.${reasonFor(title)}`)}
       title={title.title}
-      text={factsOf(title)}
+      text={[t(`shelf.${reasonFor(title)}`), factsOf(title)].filter(Boolean).join(', ')}
       overview={title.overview}
       picture={title.backdrop}
+      presses={presses}
+      next={
+        next === undefined || next === title
+          ? undefined
+          : {
+              label: t('shelf.another'),
+              picture: next.backdrop,
+              onPress: () => {
+                setPresses(presses + 1);
+                choose(linkToTitle(next.key));
+              },
+            }
+      }
     >
       {playOf(title)}
       <ButtonLink look="glass" to={linkToTitle(title.key)}>
         {t('home.details')}
       </ButtonLink>
-      {next !== undefined && next !== title && (
-        <Button look="glass" onClick={() => choose(linkToTitle(next.key))}>
-          <Icon name="again" size={18} />
-          {t('shelf.another')}
-        </Button>
-      )}
     </Hero>
   );
 }

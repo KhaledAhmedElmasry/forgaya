@@ -38,7 +38,7 @@ export function HelpPage() {
             {files.map(({ path, reason }) => (
               <li key={path} className="px-6 py-4">
                 <p className="wrap-anywhere">{path}</p>
-                <p className="mt-0.5 text-info text-sm">{t(`help.unclear.${reason}`)}</p>
+                <p className="mt-0.5 text-quiet text-sm">{t(`help.unclear.${reason}`)}</p>
               </li>
             ))}
           </List>
@@ -56,11 +56,7 @@ export function HelpPage() {
         </Section>
       )}
       {titles.length + files.length + unreadable.length === 0 && (
-        <EmptyState
-          icon="search"
-          title={t('help.emptyTitle')}
-          text={t('help.emptyText')}
-        />
+        <EmptyState title={t('help.emptyTitle')} text={t('help.emptyText')} />
       )}
     </Page>
   );
@@ -83,10 +79,10 @@ function TitleRow({ title }: { title: Title }) {
         <span dir="auto" className="font-bold wrap-anywhere">
           {title.fileTitle}
         </span>
-        <span className="ml-3 text-info text-sm group-hover:text-text">
+        <span className="ml-3 text-quiet text-sm group-hover:text-text">
           {t(`help.${title.key.kind}`)}
         </span>
-        <span className="mt-0.5 block text-info text-sm group-hover:text-text">
+        <span className="mt-0.5 block text-quiet text-sm group-hover:text-text">
           {title.state === 'unsure' ? t('help.unsure') : t('help.notFound')}
         </span>
       </Link>

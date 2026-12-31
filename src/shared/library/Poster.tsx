@@ -8,17 +8,19 @@ type PosterProps = {
   file: string | null;
   /** Shows when there is no picture. */
   icon: IconName;
+  /** Stands there too when there is no picture, so cards without one are told apart. */
+  name?: string;
 };
 
 /** Fills the box around it with a picture. The name has to be beside it. */
-export function Poster({ file, icon }: PosterProps) {
+export function Poster({ file, icon, name }: PosterProps) {
   const [failed, setFailed] = useState<string | null>(null);
 
   if (file === null) {
-    return <Blank icon={icon} />;
+    return <Blank icon={icon} name={name} />;
   }
   if (failed === file) {
-    return <TryAgain icon={icon} onNews={() => setFailed(null)} />;
+    return <TryAgain icon={icon} name={name} onNews={() => setFailed(null)} />;
   }
   return (
     <img
@@ -33,7 +35,23 @@ export function Poster({ file, icon }: PosterProps) {
   );
 }
 
-function Blank({ icon }: Pick<PosterProps, 'icon'>) {
+function Blank({ icon, name }: Pick<PosterProps, 'icon' | 'name'>) {
+  if (name !== undefined) {
+    return (
+      <span
+        data-cover
+        aria-hidden="true"
+        className="flex size-full flex-col justify-between p-[9%]"
+      >
+        <span dir="auto" className="line-clamp-5 title-part wrap-anywhere">
+          {name}
+        </span>
+        <span className="text-quiet">
+          <Icon name={icon} size={24} />
+        </span>
+      </span>
+    );
+  }
   return (
     <span className="flex size-full items-center justify-center text-line">
       <Icon name={icon} size={44} />
@@ -41,7 +59,7 @@ function Blank({ icon }: Pick<PosterProps, 'icon'>) {
   );
 }
 
-type TryAgainProps = Pick<PosterProps, 'icon'> & {
+type TryAgainProps = Pick<PosterProps, 'icon' | 'name'> & {
   onNews: () => void;
 };
 
@@ -49,7 +67,7 @@ type TryAgainProps = Pick<PosterProps, 'icon'> & {
  * Names come before their pictures, so each newer library is a new try. Only a picture
  * that failed listens for it, and not every picture on the shelf.
  */
-function TryAgain({ icon, onNews }: TryAgainProps) {
+function TryAgain({ icon, name, onNews }: TryAgainProps) {
   const library = useSavedLibrary();
   const failedIn = useRef(library);
 
@@ -59,5 +77,5 @@ function TryAgain({ icon, onNews }: TryAgainProps) {
     }
   });
 
-  return <Blank icon={icon} />;
+  return <Blank icon={icon} name={name} />;
 }

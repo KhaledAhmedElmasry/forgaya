@@ -35,7 +35,7 @@ export function CopyChoice({ versions, onChoose, onClose }: CopyChoiceProps) {
           </li>
         ))}
       </ul>
-      <div className="mt-6 flex justify-end">
+      <div className="mt-6">
         <Button look="second" onClick={onClose}>
           {t('playing.cancel')}
         </Button>
@@ -50,7 +50,7 @@ function Facts({ version: { path, size } }: { version: Version }) {
 
   return (
     <span className="flex gap-3 font-bold">
-      {quality !== null && <span className="text-main">{quality}</span>}
+      {quality !== null && <span>{quality}</span>}
       <span>
         {size >= GIGABYTE
           ? t('playing.gigabytes', { size: size / GIGABYTE })

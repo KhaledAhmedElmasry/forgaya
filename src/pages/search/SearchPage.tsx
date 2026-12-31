@@ -51,7 +51,7 @@ function SearchIn({ library, text }: SearchInProps) {
 
   return (
     <div ref={top} className="flex flex-col gap-6">
-      <Results found={found} />
+      <Results found={found} text={typed} />
     </div>
   );
 }
@@ -59,16 +59,21 @@ function SearchIn({ library, text }: SearchInProps) {
 /** Nobody looks through more than this, and drawing them would slow the typing. */
 const MOST = 60;
 
-function Results({ found }: { found: Found[] }) {
+type ResultsProps = {
+  found: Found[];
+  text: string;
+};
+
+function Results({ found, text }: ResultsProps) {
   const { t } = useText();
   const series = found.filter((hit) => 'series' in hit);
   const movies = found.filter((hit) => !('series' in hit));
 
   return (
     <>
-      <p role="status" className="-mt-2 text-info">
+      <p role="status" className="-mt-6 max-w-2xl wrap-anywhere">
         {found.length === 0
-          ? t('search.nothing')
+          ? t('search.nothing', { text: text.trim() })
           : t('count.titles', { count: found.length })}
       </p>
       <Hits title={t('movies.title')} hits={movies} />
@@ -98,7 +103,7 @@ function Hits({ title, hits }: HitsProps) {
           </li>
         ))}
       </CardGrid>
-      {more > 0 && <p className="text-info">{t('search.more', { count: more })}</p>}
+      {more > 0 && <p className="text-quiet">{t('search.more', { count: more })}</p>}
     </Section>
   );
 }

@@ -69,7 +69,7 @@ test('the hand shows over all that can be pressed, and the page slides', async (
 
   await window.open('Series');
   await window.press('//a[starts-with(@aria-label, "Northern Lights")]');
-  await window.see('//section[h2[. = "Season 1"]]//li[8]');
+  await window.see('//section[@aria-label = "Season 1"]//li[8]');
   await check('a series', 16);
 });
 

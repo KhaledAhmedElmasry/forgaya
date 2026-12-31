@@ -27,7 +27,6 @@ export function NotificationsPage() {
   return (
     <Page title={t('notifications.title')}>
       <EmptyState
-        icon="bell"
         title={isIn ? t('notifications.notReady') : t('notifications.loggedOut')}
         text={isIn ? t('notifications.notReadyText') : t('notifications.loggedOutText')}
       >
@@ -98,9 +97,8 @@ function NewsPage({ news }: { news: News }) {
       {problem}
       <div className="grid flex-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
         {hasNone ? (
-          <div className="flex min-h-[340px] flex-col self-stretch">
+          <div>
             <EmptyState
-              icon="bell"
               title={t('notifications.empty')}
               text={t('notifications.emptyText')}
             />

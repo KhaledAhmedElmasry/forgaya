@@ -17,14 +17,14 @@ export function DesktopNotices() {
     return null;
   }
   return (
-    <Section title={t('notifications.title')}>
+    <Section isBeside title={t('notifications.title')}>
       <div className="flex flex-col gap-4 raised rounded-card p-6">
         <div className="flex items-center justify-between gap-6">
           <div>
             <p id={`${id}-name`} className="font-bold">
               {t('notifications.onDesktop')}
             </p>
-            <p id={`${id}-text`} className="mt-0.5 text-info text-sm">
+            <p id={`${id}-text`} className="mt-0.5 text-quiet text-sm">
               {t('notifications.onDesktopText')}
             </p>
           </div>

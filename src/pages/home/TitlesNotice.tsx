@@ -30,7 +30,7 @@ export function TitlesNotice() {
         </Row>
       )}
       {matching.state === 'running' && matching.progress.total > 0 && (
-        <p role="status" className="raised rounded-item px-6 py-4 text-info">
+        <p role="status" className="raised rounded-item px-6 py-4 text-quiet">
           {t('home.matching', matching.progress)}
         </p>
       )}

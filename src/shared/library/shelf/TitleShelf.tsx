@@ -38,7 +38,8 @@ export function TitleShelf<Card>({ title, shelf, children }: TitleShelfProps<Car
   }));
   return (
     <>
-      <div className="mt-4 mb-1 flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-4 min-[1100px]:gap-x-6">
+        <h1 className="title-box mr-auto">{title}</h1>
         <Tabs
           label={t('shelf.show')}
           tabs={tabs.filter(({ id, count }) => id !== 'sets' || count > 0)}
@@ -54,7 +55,7 @@ export function TitleShelf<Card>({ title, shelf, children }: TitleShelfProps<Car
         />
       </div>
       {shown.length === 0 ? (
-        <p className="sunk rounded-item px-6 py-5 text-info">{t('shelf.empty')}</p>
+        <p className="sunk rounded-item px-6 py-5">{t('shelf.empty')}</p>
       ) : (
         <LongGrid label={title} items={shown}>
           {({ id, card }) => <li key={id}>{children(card)}</li>}

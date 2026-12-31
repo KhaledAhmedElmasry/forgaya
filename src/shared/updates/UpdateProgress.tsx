@@ -14,7 +14,7 @@ export function UpdateProgress({ done, total }: Progress) {
       : t('updates.downloadingPart', { percent: Math.floor((done / total) * 100) });
   };
   return (
-    <p role="status" className="text-info">
+    <p role="status" className="text-quiet">
       {words()}
     </p>
   );

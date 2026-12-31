@@ -39,13 +39,13 @@ const ROWS = `
   const numbers = (is) =>
     [...document.querySelectorAll('ol > li')]
       .filter(is)
-      .map((row) => row.innerText.trim().split('\\n')[0]);
+      .map((row) => row.innerText.match(/\\d+/)[0]);
   return {
     button: numbers((row) => {
       const button = [...row.querySelectorAll('span[aria-hidden=true]')].find((one) => one.querySelector(':scope > svg'));
       return button !== undefined && getComputedStyle(button).opacity !== '0';
     }),
-    lighter: numbers((row) => getComputedStyle(row).filter !== 'none'),
+    lighter: numbers((row) => getComputedStyle(row).backgroundColor !== 'rgba(0, 0, 0, 0)'),
     next: numbers((row) => row.hasAttribute('aria-current')),
   };
 `;

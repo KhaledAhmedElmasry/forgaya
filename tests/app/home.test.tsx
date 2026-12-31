@@ -79,9 +79,12 @@ test('the banner goes on with what was played last', async () => {
   ).toBeVisible();
   expect(screen.getByText('Season 2, episode 4. You stopped at 27:40.')).toBeVisible();
   const banner = screen.getByRole('region', { name: 'Salt Harbour' });
-  const pictures = [...document.querySelectorAll('.big-picture img')];
+  // In its card, the next one beside it, and once more, very soft, behind the window.
+  const pictures = [...document.querySelectorAll('[data-picture] img')];
   expect(pictures.map((image) => image.getAttribute('src'))).toEqual([
     addressOf('harbour'),
+    addressOf('harbour'),
+    addressOf('ferry'),
   ]);
 
   await user.click(within(banner).getByRole('button', { name: 'Continue' }));
@@ -94,6 +97,29 @@ test('the banner goes on with what was played last', async () => {
   expect(await screen.findByRole('region', { name: 'Season 2' })).toBeVisible();
 });
 
+test('beside the banner is the next one that was started, and a press brings it', async () => {
+  const { asked } = openHome({ movies: [{ movie: FERRY }], series: [HARBOUR] });
+  const user = userEvent.setup();
+
+  await user.click(await screen.findByRole('button', { name: 'Show The Long Ferry' }));
+
+  const banner = screen.getByRole('region', { name: 'The Long Ferry' });
+  expect(banner).toHaveTextContent('You stopped at 10:00.');
+  await user.click(within(banner).getByRole('button', { name: 'Continue' }));
+  await waitFor(() =>
+    expect(asked.find(({ command }) => command === 'play_video')?.args).toMatchObject({
+      request: { video: { title: FERRY.key } },
+    }),
+  );
+});
+
+test('with one started title there is nothing beside the banner', async () => {
+  openHome({ movies: [{ movie: FERRY }] });
+
+  await screen.findByRole('heading', { level: 1, name: 'The Long Ferry' });
+  expect(screen.queryByRole('button', { name: /^Show The/ })).toBeNull();
+});
+
 test('the banner of a movie says where it stopped, and leads to its details', async () => {
   openHome({ movies: [{ movie: { ...FERRY, watch: stoppedAt(3725, 7440, 5) } }] });
   const user = userEvent.setup();
@@ -101,7 +127,7 @@ test('the banner of a movie says where it stopped, and leads to its details', as
   expect(await screen.findByText('You stopped at 1:02:05.')).toBeVisible();
   await user.click(screen.getByRole('link', { name: 'Details' }));
 
-  expect(await screen.findByText('1 h 2 left')).toBeVisible();
+  expect(await screen.findByText(/, 1 h 2 left$/)).toBeVisible();
 });
 
 test('while VLC has it open, the banner does not say that it stopped', async () => {

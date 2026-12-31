@@ -157,7 +157,7 @@ test('one can be deleted, and it comes back if that did not work', async () => {
 test('several can be selected and deleted together', async () => {
   const { asked, user } = open();
   await user.click(await screen.findByRole('button', { name: 'Select' }));
-  expect(screen.getByRole('button', { name: 'Delete 0' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled();
 
   await user.click(screen.getByRole('checkbox', { name: 'Paper Strings' }));
   expect(screen.getByRole('button', { name: 'Delete 1' })).toBeEnabled();
