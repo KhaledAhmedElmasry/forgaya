@@ -12,7 +12,7 @@ export function YourFolders({ folders }: YourFoldersProps) {
   const { t } = useText();
 
   return (
-    <Section isBeside title={t('settings.foldersTitle')}>
+    <Section title={t('settings.foldersTitle')}>
       <div className="flex flex-col items-start gap-5 raised rounded-card p-6">
         {folders === null ? (
           <>
@@ -49,8 +49,8 @@ function ChosenFolders({ folders }: { folders: LibraryFolders }) {
         <ButtonLink look="second" to="/folders">
           {t('settings.changeFolders')}
         </ButtonLink>
-        {scan.state === 'done' && <ScanResult check={scan.check} />}
       </div>
+      {scan.state === 'done' && <ScanResult check={scan.check} />}
     </>
   );
 }

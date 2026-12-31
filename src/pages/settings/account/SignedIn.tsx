@@ -43,17 +43,20 @@ export function SignedIn({ account, onStep }: SignedInProps) {
   }
   return (
     <>
-      <div className="flex w-full flex-wrap items-center gap-5">
+      <div className="flex w-full items-center gap-5">
         <div className="grid size-14 shrink-0 place-items-center rounded-item sunk">
           <TrackItMark size={27} />
         </div>
-        <div className="flex min-w-60 flex-1 flex-col gap-0.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <p className="wrap-anywhere">
             <span className="sr-only">{t('account.signedInAs')} </span>
             <span className="select-text font-bold">{email}</span>
           </p>
           <SyncLine sync={sync} isAsked={isAsked} />
         </div>
+      </div>
+      {!isVerified && <ConfirmEmail email={email} />}
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
         <div className="flex gap-3">
           <Button
             look="second"
@@ -73,11 +76,12 @@ export function SignedIn({ account, onStep }: SignedInProps) {
             {t('account.signOut')}
           </Button>
         </div>
-      </div>
-      {!isVerified && <ConfirmEmail email={email} />}
-      <div className="flex flex-wrap gap-x-6 gap-y-2">
-        <TextButton onClick={() => openWebsite()}>{t('account.open')}</TextButton>
-        <TextButton onClick={() => show('newCodes')}>{t('account.newCodes')}</TextButton>
+        <div className="flex flex-wrap gap-6">
+          <TextButton onClick={() => openWebsite()}>{t('account.open')}</TextButton>
+          <TextButton onClick={() => show('newCodes')}>
+            {t('account.newCodes')}
+          </TextButton>
+        </div>
       </div>
       {hasNoBrowser && <p className="select-text">{t('account.pageFailed')}</p>}
       <StepProblem problem={problem} />

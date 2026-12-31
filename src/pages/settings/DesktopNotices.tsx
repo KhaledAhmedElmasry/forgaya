@@ -17,7 +17,7 @@ export function DesktopNotices() {
     return null;
   }
   return (
-    <Section isBeside title={t('notifications.title')}>
+    <Section title={t('notifications.title')}>
       <div className="flex flex-col gap-4 raised rounded-card p-6">
         <div className="flex items-center justify-between gap-6">
           <div>

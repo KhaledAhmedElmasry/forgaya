@@ -20,7 +20,7 @@ export function TrackItAccount() {
   const { card, goOn, ...follow } = useKeyboardIn(step);
 
   return (
-    <Section isBeside title={t('account.title')}>
+    <Section title={t('account.title')}>
       <div
         ref={card}
         tabIndex={-1}

@@ -17,7 +17,7 @@ export function TmdbKey() {
   const goOn = () => card.current?.focus();
 
   return (
-    <Section isBeside title={t('tmdb.title')}>
+    <Section title={t('tmdb.title')}>
       <div
         ref={card}
         tabIndex={-1}

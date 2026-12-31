@@ -11,7 +11,7 @@ export function About() {
   const version = useAppVersion();
 
   return (
-    <Section isBeside title={t('settings.aboutTitle')}>
+    <Section title={t('settings.aboutTitle')}>
       <div className="flex flex-col gap-5 raised rounded-card p-6">
         <div className="flex items-center justify-between">
           <Logo />

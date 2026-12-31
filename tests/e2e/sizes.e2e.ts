@@ -195,3 +195,46 @@ test.each(SIZES)('everything fits in $name', async ({ width, height }) => {
   }
   expect(all).toEqual({});
 });
+
+/** Where the parts of Settings and their titles stand, from the left and the top of the page. */
+const PARTS = `
+  const main = document.querySelector('main');
+  main.scrollTop = 0;
+  const page = main.querySelector('h1').closest('.flex-col').getBoundingClientRect();
+  const parts = [...main.querySelectorAll('section')].map((part) => {
+    const [title, card] = [...part.children].map((one) => one.getBoundingClientRect());
+    return {
+      name: part.querySelector('h2').textContent,
+      left: Math.round(card.left - page.left),
+      right: Math.round(page.right - card.right),
+      top: Math.round(card.top),
+      isUnderItsTitle: card.top >= title.bottom && card.left === title.left,
+    };
+  });
+  return parts;
+`;
+
+type Part = Record<'left' | 'right' | 'top', number> & {
+  name: string;
+  isUnderItsTitle: boolean;
+};
+
+test('Settings has two columns that fill a wide window, and one in a small one', async () => {
+  await app.open('Settings');
+  for (const { width, height } of SIZES) {
+    await app.resize({ width, height });
+    const parts = await app.page.executeScript<Part[]>(PARTS);
+    const first = parts.filter(({ left }) => left === 0).map(({ name }) => name);
+    const last = parts.filter(({ right }) => right === 0).map(({ name }) => name);
+
+    expect(parts.every(({ isUnderItsTitle }) => isUnderItsTitle)).toBe(true);
+    if (width < 1280) {
+      expect(first).toEqual(last);
+      expect(first).toHaveLength(5);
+    } else {
+      expect(first).toEqual(['Your folders', 'Names and posters']);
+      expect(last).toEqual(['Trackema account', 'Notifications', 'About']);
+      expect(parts[2]?.top).toBe(parts[0]?.top);
+    }
+  }
+});
